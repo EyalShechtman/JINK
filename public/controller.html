@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#161637">
+<title>Jink Court · Phone racket</title>
+<style>
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { --ink:#161637; --paper:#fff1cf; --red:#ff492d; margin:0; background:var(--ink); color:var(--paper); font:600 17px/1.4 system-ui,sans-serif; text-align:center }
+main { margin:auto; width:min(100%,460px); padding:max(14px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom)); min-height:100svh; display:flex; flex-direction:column }
+header, #hands, #steps { display:flex; align-items:center; justify-content:space-between }
+header { font-size:15px }
+h1,h2 { margin:0; font:italic 1000 clamp(29px,8.5vw,39px)/1.05 "Avenir Next",system-ui,sans-serif; letter-spacing:-.055em; text-wrap:balance }
+h1 { display:flex; align-items:center; font-size:25px }
+h1 svg { width:80px; margin-right:6px; fill:var(--red) }
+figure { margin:auto 0; padding:14px 0 }
+#poster { display:block; width:100%; height:auto }
+#sweep,#side,#back { display:none }
+.practice #sweep,.edge #side,.screen #back { display:inline }
+.edge #front,.screen #front { display:none }
+#face { font-size:15px; background:var(--paper); color:var(--ink); padding:5px }
+#steps { margin-top:12px; gap:4px; font-size:13px; color:#c5bce0 }
+#steps span { flex:1; border-top:4px solid #514974; padding-top:4px }
+#steps .done { border-color:var(--paper) }
+#steps .current { color:#ff9471; border-color:var(--red) }
+p { margin:10px auto 16px; text-wrap:pretty; max-width:37ch }
+#cue { color:#ff9471; margin:0 auto 7px; font-weight:800 }
+progress { width:100%; height:14px; accent-color:var(--red) }
+section { margin:auto 0 }
+footer { padding-top:10px }
+button { font:inherit; font-weight:850; color:var(--ink); border:0; padding:15px; cursor:pointer; touch-action:manipulation; width:100%; background:var(--red); border-radius:5px }
+button:active { transform:translateY(2px) }
+button:focus-visible { outline:3px solid #ffa481; outline-offset:3px }
+#hands { gap:6px; margin-bottom:12px }
+#hands button { padding:11px; font-size:16px; background:#35335c; color:var(--paper) }
+#hands [aria-pressed=true] { background:var(--paper); color:var(--ink) }
+#labOffer { display:flex; align-items:center; gap:12px; margin:12px 0; text-align:left }
+#labOffer small { min-width:0; overflow-wrap:anywhere; font-size:13px; color:#ddd6f1 }
+#record { margin-top:8px; font-size:16px }
+#record, #lab, #resetHeading { background:#35335c; color:var(--paper) }
+#logging { margin-top:8px; text-wrap:pretty }
+#logging.off { background:var(--paper); color:var(--ink); padding:8px; font-weight:850 }
+#record.cloud { background:var(--paper); color:var(--ink); font-size:17px }
+footer:has(#record.cloud:not([hidden])) #motion { background:#35335c; color:var(--paper) }
+main:has(#record.cloud:not([hidden])) #poster { max-height:21svh }
+#lab { width:auto; flex:none; padding:12px }
+#readout { margin:auto 0; font-variant-numeric:tabular-nums }
+#phase { display:block; color:#ff9471; font-size:clamp(42px,14vw,64px); text-transform:capitalize }
+#resetHeading { margin-bottom:8px }
+#leave { color:#c5bce0; background:none; font-size:15px }
+@media(max-width:360px) {
+  #labOffer { gap:8px; margin:8px 0 }
+  #lab { padding:10px 8px; font-size:15px }
+}
+@media(max-height:690px) {
+  #poster { max-height:33svh }
+  figure { padding:8px 0 }
+  p { font-size:15px; margin:7px auto }
+  #hands { margin-bottom:8px }
+  button { padding:11px }
+}
+</style>
+<main>
+<header><h1><svg viewBox="0 0 98 28" role="img" aria-label="JINK">
+<path d="M3 2H30L25 20Q23 27 14 27H0L2 20H13Q16 20 17 17L19 9H1ZM34 2H43L36 27H27ZM47 2H55L61 14L64 2H73L66 27H58L52 15L49 27H40ZM77 2H86L83 12L92 2H98L88 15L94 27H84L81 18L78 27H70Z"/>
+</svg>Court</h1><span id="mode">Phone racket</span></header>
+<small id="logging" role="status" hidden></small>
+<div id="labOffer" hidden>
+<button id="lab" aria-describedby="privacy">Motion Lab</button>
+<small id="privacy">Only in Lab, live sensor readings pass through a temporary relay to your laptop. Otherwise they stay on this phone.</small>
+</div>
+<div id="readout" hidden>
+<strong id="phase">Waiting</strong>
+<span id="metrics"></span>
+</div>
+<figure>
+<svg id="poster" viewBox="0 0 360 230" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1">
+    <stop stop-color="#7766ac"/><stop offset=".55" stop-color="#ffa481"/><stop offset="1" stop-color="#ff492d"/>
+  </linearGradient>
+  <pattern id="windows" width="12" height="10" patternUnits="userSpaceOnUse">
+    <path stroke="#ffa481" stroke-width="3" d="M1 5H7"/>
+  </pattern>
+  <pattern id="rail" width="76" height="25" patternUnits="userSpaceOnUse">
+    <path fill="#fff1cf" d="M1 0H75V24H1Z"/>
+    <path stroke="#161637" stroke-width="8" stroke-dasharray="12 3" d="M4 9H74"/>
+    <path stroke="#ff492d" stroke-width="4" d="M1 18H75"/>
+  </pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0H360V230H0Z"/>
+<circle fill="#fff1cf" cx="103" cy="85" r="62"/>
+<path fill="#ff492d" d="M0 60L146 56L0 65ZM360 34L213 43L360 41ZM0 46L91 44L0 49Z"/>
+<path fill="#554876" d="M0 150V84H19V98H66V79H85V111H111V92H240V78H257V109H283V99H340V72H360V150Z"/>
+<g fill="#161637">
+  <path d="M0 160V110H28V75H50V121H87V102H114V141H246V111H269V88H291V124H313V59H350V108H360V160Z"/>
+  <path fill="url(#windows)" d="M31 79H48V116H31ZM316 63H345V108H316ZM88 106H110V131H88Z"/>
+  <path stroke="#161637" stroke-width="2" d="M326 59V22M332 59V38M0 88L360 134M0 102L360 144"/>
+  <g transform="translate(0 4) rotate(-4 180 144)">
+    <path d="M-5 149H365V160H-5ZM45 158H56V190H45ZM300 158H311V190H300Z"/>
+    <path fill="url(#rail)" d="M-5 125H365V150H-5Z"/>
+  </g>
+  <path fill="#ff492d" d="M0 183H360V230H0Z"/>
+  <path stroke="#fff1cf" stroke-width="3" d="M87 186H273L360 230H0Z"/>
+  <path stroke="#fff1cf" stroke-width="2" d="M46 207H314"/>
+</g>
+<path id="sweep" fill="#ff492d" stroke="#161637" stroke-width="4" d="M320 80Q189 -18 64 52L61 30L20 86L92 91L78 72Q182 10 320 80Z"/>
+<g stroke="#161637" stroke-width="4" stroke-linejoin="round">
+  <g id="palm" fill="#ffa481">
+    <path d="M157 230L161 204Q133 177 146 130L213 123Q244 131 228 185L222 199L235 230"/>
+    <path fill="#ff492d" d="M144 232L150 203L225 191L243 232"/>
+    <path stroke="#fff1cf" stroke-width="7" d="M154 218L229 206"/>
+  </g>
+  <g id="front">
+    <rect x="143" y="38" width="74" height="145" rx="13" fill="#fff1cf"/>
+    <rect x="150" y="45" width="60" height="131" rx="8" fill="#373260"/>
+    <path stroke-linecap="round" d="M173 52H187"/>
+    <circle cx="180" cy="91" r="21" fill="#ff492d"/>
+    <path fill="none" stroke="#fff1cf" d="M163 83Q183 83 176 109M184 73Q177 98 197 98"/>
+  </g>
+  <g id="back" fill="#ff492d">
+    <rect x="143" y="38" width="74" height="145" rx="13"/>
+    <circle cx="158" cy="54" r="7" fill="#554876"/><circle cx="158" cy="72" r="7" fill="#554876"/>
+    <path fill="#fff1cf" stroke="none" d="M168 82H196L191 101Q189 109 180 109H163L165 101H179L182 90H166Z"/>
+  </g>
+  <g id="side">
+    <path fill="#fff1cf" d="M139 4H221V43H139ZM130 43H230L223 49H137Z"/>
+    <path fill="#ff492d" d="M180 53L201 75H188V91H172V75H159Z"/>
+    <path fill="#ff492d" d="M170 98H190L195 179H165Z"/>
+    <path stroke="#fff1cf" stroke-width="6" d="M173 102L170 156"/>
+    <path fill="#fff1cf" d="M156 78H105V63L69 89L105 115V100H156Z"/>
+  </g>
+  <g id="fingers" fill="#ffa481">
+    <path d="M147 182Q126 163 136 134Q142 125 151 133L167 159Q173 173 157 170ZM222 183L234 146L212 115Q200 105 193 120L201 139L185 150Q176 163 191 167L211 157"/>
+  </g>
+</g>
+</svg>
+<div id="face" hidden></div>
+<div id="steps" hidden><span>Hold</span><span>Edge</span><span>Forehand</span><span>Backhand</span></div>
+</figure>
+<section aria-live="polite">
+<div id="cue"></div>
+<h2 id="state">Choose your hand</h2>
+<p id="hint">Face the laptop, grip firmly and clear space for two short swings. Your laptop receives grip angles, swings and shot direction via a relay and an optional direct local link.</p>
+<progress hidden max="1" value="0" aria-label="Steady grip"></progress>
+</section>
+<footer>
+<div id="hands" role="group" aria-label="Playing hand" hidden>
+<button id="left" aria-pressed="false">Left hand</button>
+<button id="right" aria-pressed="true">Right hand</button>
+</div>
+<button id="motion" hidden>Enable motion</button>
+<button id="record" aria-describedby="logging" hidden>Enable motion with recording</button>
+<div id="labControls" hidden>
+<button id="resetHeading">Reset heading</button>
+<button id="exitLab">Exit to training</button>
+</div>
+<button id="leave" hidden>Disconnect</button>
+</footer>
+</main>
+<script src="/fast.js"></script>
+<script type="module">
+import { createMotionTracker } from './motion-core.js'
+import { createWrist } from './wrist.js'
+
+const find = selector => document.querySelector(selector)
+const state = find('#state')
+const hint = find('#hint')
+const cue = find('#cue')
+const motion = find('#motion')
+const record = find('#record')
+const leave = find('#leave')
+const hands = find('#hands')
+const steps = find('#steps')
+const labels = document.querySelectorAll('#steps span')
+const progress = find('progress')
+const art = find('#poster')
+const faceLabel = find('#face')
+const labOffer = find('#labOffer')
+const labControls = find('#labControls')
+const readout = find('#readout')
+const logging = find('#logging')
+const token = location.hash.slice(1)
+const localToken = /^[a-f0-9]{48}$/.test(token)
+const cloudToken = /^[a-f0-9]{80}$/.test(token)
+const requested = localToken && location.search && new URLSearchParams(location.search).get('debug') === '1'
+const traceRequested = requested && new URLSearchParams(location.search).get('trace') === '1'
+const recordMode = new URLSearchParams(location.search).get('record')
+const cloudRecording = cloudToken && recordMode === 'cloud'
+const recordOffer = cloudRecording || (cloudToken && recordMode === '1')
+let recordRequested = false
+history.replaceState(null, '', location.pathname)
+
+let socket, wrist, check, lastData, lastCoach, lastReason, orientation = null
+let paired = false, ended = false, playing = false, hand = 'right'
+let direct, linked = false, packetSeq = 0
+let pendingContact, lastGrip, nextGrip = 0, relayTime = -Infinity
+
+let warningSince, warningReason
+let tracker, lastPose, lastDisplay, correctionUntil
+let wakeLock, requestingLock = false
+
+let debug = false, summary, flushTimer, previousMotion, windowStart
+
+let trace = false, seq = 0, nextTrace = 0, attempted = false
+const traceTimes = []
+const pendingSetup = []
+
+function setup(outcome) {
+  if ((!traceRequested && !recordRequested) || ended || tracker) return
+  const fields = { outcome, hand, ms: Math.round(performance.now()) }
+  if (paired && !trace) return
+  if (pendingSetup.length >= 16) pendingSetup.shift()
+  pendingSetup.push(fields)
+  if (trace) flushSetup()
+}
+
+function flushSetup() {
+  while (pendingSetup.length && socket.readyState === WebSocket.OPEN && socket.bufferedAmount <= 2048)
+    diagnostic('setup', pendingSetup.shift())
+}
+
+function visibility() {
+  setup(document.hidden ? 'hidden' : 'visible')
+}
+
+const rounded = n => Number.isFinite(n) ? Math.round(n * 10000) / 10000 : null
+const angles = v => [rounded(v?.alpha), rounded(v?.beta), rounded(v?.gamma)]
+const axes = v => [rounded(v?.x), rounded(v?.y), rounded(v?.z)]
+
+function traceMotion(event, now, portrait, { gate, stage, face, armed, progress }) {
+  // Count skipped samples too. Allow clock jitter without accumulating a burst after a pause.
+  seq++
+  if (pendingSetup.length) flushSetup()
+  // Leave room for gameplay while allowing a just-sent swing or summary.
+  if (now + 1 < nextTrace || socket.readyState !== WebSocket.OPEN || socket.bufferedAmount > 1024) return
+  if (traceTimes.length === 120) {
+    if (rounded(now - traceTimes[0]) < 1000) return
+    traceTimes.shift()
+  }
+  traceTimes.push(now)
+  nextTrace = Math.max(now - 1, nextTrace) + 1000 / 120
+  const packet = JSON.stringify({
+    type: 'trace', seq, ms: rounded(now),
+    age: Number.isFinite(orientation?.timeStamp) ? rounded(now - orientation.timeStamp) : null,
+    o: angles(orientation), a: axes(event.acceleration), b: axes(event.accelerationIncludingGravity),
+    g: angles(event.rotationRate), portrait, gate, stage, face, armed, progress: rounded(progress), hand,
+  })
+  if (packet.length < 512) socket.send(packet)
+}
+
+function diagnostic(event, fields) {
+  if (cloudToken && event !== 'setup') return
+  if (!debug || ended || tracker || socket.readyState !== WebSocket.OPEN || socket.bufferedAmount > 2048) return
+  socket.send(JSON.stringify({ type: 'diag', event, ms: Math.round(performance.now()), ...fields }))
+}
+
+function flush() {
+  const now = performance.now()
+  // Timers may fire slightly early.
+  const elapsed = now - windowStart
+  if (elapsed < 200) {
+    flushTimer = setTimeout(flush, Math.ceil(200 - elapsed))
+    return
+  }
+  diagnostic('sample', { ...summary, hz: Math.round(summary.count * 1000 / elapsed),
+    peak: Math.round(summary.peak * 100) / 100, turn: Math.round(summary.turn),
+    buffer: socket.bufferedAmount })
+  windowStart = now
+  summary = undefined
+}
+
+const success = id => id === 'swing' || id === 'practice' || id === 'trained'
+
+function summarize({ acceleration: a, rotationRate: r }, now, portrait, status) {
+  if (!summary) {
+    summary = { count: 0, peak: 0, turn: 0, gap: 0 }
+    flushTimer = setTimeout(flush, Math.max(0, Math.ceil(windowStart + 200 - now)))
+  }
+  const speed = Math.hypot(a?.x, a?.y, a?.z) || 0
+  const turn = Math.hypot(r?.alpha, r?.beta, r?.gamma) || 0
+  const { stage, face, reason, gate, armed } = status
+  // A short recognition can precede a much stronger follow-through.
+  if (success(gate) || (!success(summary.gate) && speed >= summary.peak)) {
+    const stroke = (gate === 'swing' || gate === 'practice')
+      ? (face === 'screen') === (hand === 'right') ? 'forehand' : 'backhand'
+      : undefined
+    Object.assign(summary, { stage, face, reason, gate, armed, hand, portrait, stroke })
+  }
+  summary.count++
+  summary.peak = Math.max(summary.peak, speed)
+  summary.turn = Math.max(summary.turn, turn)
+  summary.gap = Math.max(summary.gap, Math.round(now - previousMotion))
+  previousMotion = now
+  if (Number.isFinite(orientation?.timeStamp))
+    summary.age = Math.max(summary.age ?? 0, Math.round(now - orientation.timeStamp))
+}
+
+async function keepAwake() {
+  if (!paired || ended || document.hidden || requestingLock || wakeLock || !navigator.wakeLock) return
+  requestingLock = true
+  try {
+    const lock = await navigator.wakeLock.request('screen')
+    if (ended || document.hidden) await lock.release()
+    else {
+      wakeLock = lock
+      lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null })
+    }
+  } catch {
+    // Some browsers or battery settings prevent keeping the screen on.
+  } finally {
+    requestingLock = false
+  }
+}
+
+function show(title, text, prompt = '') {
+  if (state.textContent !== title) state.textContent = title
+  if (hint.textContent !== text) hint.textContent = text
+  if (cue.textContent !== prompt) cue.textContent = prompt
+}
+
+function illustrate(stage) {
+  const practice = stage === 'forehand' || stage === 'backhand'
+  const fromRight = (hand === 'right') === (stage === 'forehand')
+  const flip = 'translate(360 0) scale(-1 1)'
+  for (const id of ['#palm', '#fingers']) find(id).setAttribute('transform', hand === 'left' ? flip : '')
+  find('#sweep').setAttribute('transform', fromRight ? '' : flip)
+  for (const id of ['#front', '#back']) {
+    find(id).setAttribute('transform', practice ? 'rotate(' + (fromRight ? 65 : -65) + ' 180 150)' : '')
+  }
+  art.classList.toggle('practice', practice)
+  art.classList.toggle('edge', stage === 'edge' || stage === 'ready')
+  // The player sees the case when the laptop sees the screen.
+  art.classList.toggle('screen', practice && fromRight)
+}
+
+function action(label, handler) {
+  motion.hidden = false
+  motion.textContent = label
+  motion.onclick = handler
+}
+
+function stop() {
+  retry = undefined
+  if (summary) clearTimeout(flushTimer)
+  summary = undefined
+  playing = false
+  warningReason = undefined
+  pendingContact = undefined
+  lastGrip = undefined
+  nextGrip = 0
+  relayTime = -Infinity
+  correctionUntil = undefined
+  window.removeEventListener('devicemotion', sample)
+  window.removeEventListener('devicemotion', track)
+  if (tracker) {
+    tracker = null
+    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'lab', active: false }))
+    readout.hidden = labControls.hidden = true
+    find('figure').hidden = false
+  }
+  window.removeEventListener('deviceorientation', orient)
+  orientation = null
+  clearInterval(check)
+  progress.hidden = steps.hidden = faceLabel.hidden = true
+  illustrate()
+  wrist?.reset()
+}
+
+function end() {
+  if (ended) return
+  setup('disconnect')
+  ended = true
+  if (traceRequested || recordOffer) document.removeEventListener('visibilitychange', visibility)
+  logging.hidden = true
+  stop()
+  record.hidden = motion.hidden = leave.hidden = hands.hidden = true
+  labOffer.hidden = true
+  document.removeEventListener('visibilitychange', keepAwake)
+  wakeLock?.release().catch(() => {})
+  direct?.close()
+  socket?.close()
+  find('#mode').textContent = 'Phone racket'
+  show(paired ? 'Disconnected' : 'Pairing ended', 'Scan a fresh code on the court to play.')
+}
+
+function announce({ stage, reason, face }) {
+  const data = JSON.stringify({ type: 'coach', stage, hand, reason, face })
+  if (data === lastCoach || socket.readyState !== WebSocket.OPEN) return false
+  socket.send(data)
+  lastReason = reason
+  lastCoach = data
+  return true
+}
+
+function recenter() {
+  setup('reset')
+  stop()
+  announce({ stage: 'neutral' })
+  hands.hidden = false
+  find('#mode').textContent = 'Phone racket'
+  show('Reset your grip', 'Choose your hand, then follow the laptop through both strokes again.')
+  action('Start practice', calibrate)
+}
+
+const readyGrip = 'Point the top edge toward the laptop, glass to your left.'
+const steering = 'Your racket face and swing path at contact steer the ball.'
+const guidance = readyGrip + ' ' + steering
+
+function sendGrip({ stage, reason, grip }, now, backlog) {
+  if (!direct || !playing || tracker || stage !== 'ready' || !grip || document.hidden ||
+      reason === 'sensor' || reason === 'orientation' || socket.readyState !== WebSocket.OPEN) return
+  if (now + 1 < nextGrip) return
+  const { side, lift, roll } = grip
+  if (lastGrip && now - lastGrip.time < 250 && Math.abs(side - lastGrip.side) < .01 &&
+      Math.abs(lift - lastGrip.lift) < .01 && Math.abs(roll - lastGrip.roll) < .01) return
+  const relay = !backlog && now - relayTime >= 49
+  if (!linked && !relay) return
+  const packet = { type: 'grip', seq: ++packetSeq, side, lift, roll, hand }
+  if (!linked || !direct.send(packet)) {
+    if (!relay) return
+    socket.send(JSON.stringify(packet))
+    relayTime = now
+  }
+  lastGrip = { side, lift, roll, time: now }
+  nextGrip = Math.max(now, nextGrip) + 1000 / 60
+}
+
+function sendShot(packet) {
+  const delivered = direct?.send(packet)
+  // A face change can queue a coach packet just before contact.
+  if (socket.bufferedAmount > 4096) return delivered
+  socket.send(JSON.stringify(packet))
+  return true
+}
+
+function send({ aim, spin, power, stroke }) {
+  pendingContact = undefined
+  if (!playing || socket.readyState !== WebSocket.OPEN) return setup('blocked')
+  const seq = ++packetSeq
+  if (!sendShot({ type: 'swing', seq, hand, stroke, aim, spin, power })) return setup('buffered')
+  // Grip updates can advance packetSeq before the sweep reaches contact.
+  pendingContact = { seq, hand, time: performance.now() }
+  correctionUntil = undefined
+  setup('sent')
+  show(stroke === 'forehand' ? 'Forehand' : 'Backhand', guidance, Math.round(power * 100) + '% power')
+}
+
+function refine(aim) {
+  const shot = pendingContact
+  pendingContact = undefined
+  if (!shot || !playing || shot.hand !== hand || performance.now() - shot.time > 95 ||
+      socket.readyState !== WebSocket.OPEN || !Number.isFinite(aim) || Math.abs(aim) > 1) return
+  sendShot({ type: 'contact', seq: shot.seq, hand, aim })
+}
+
+function connect() {
+  show('Pairing…', 'Keep your phone upright.')
+  try {
+    // Only the public room ID belongs in the upgrade URL. Send the credential in join.
+    const route = cloudToken ? '/racket?room=' + token.slice(0, 32) : '/racket'
+    socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + route)
+  } catch { return end() }
+  socket.onopen = () => {
+    if (ended) return
+    setup('join')
+    socket.send(JSON.stringify({ type: 'join', token, trace: traceRequested || undefined, record: recordRequested || undefined,
+      cloud: (recordRequested && cloudRecording) || undefined }))
+  }
+  socket.onmessage = event => {
+    if (ended) return
+    const reply = JSON.parse(event.data)
+    if (paired) {
+      if (reply.type === 'retryPrompt' && playing) {
+        retry = reply.id ? { id: reply.id, after: performance.now() + 250 } : undefined
+        correctionUntil = undefined
+        if (retry) retryPrompt()
+        else show('Ready to play', guidance, 'Swing when prompted')
+      }
+      if (reply.type === 'signal') direct?.signal(reply)
+      return
+    }
+    if (!reply.paired) return
+    const recording = recordOffer && recordRequested && reply.record === true
+    debug = recording || (requested && reply.debug === true)
+    if (debug) find('#privacy').textContent = 'Lab streams live readings to your laptop. Diagnostic logging pauses in Lab.'
+    paired = true
+    trace = recording || (traceRequested && debug && reply.trace === true)
+    if (trace) setup('paired')
+    else pendingSetup.length = 0
+    if (typeof globalThis.courtDirect === 'function') {
+      direct = globalThis.courtDirect('phone', socket, () => {}, active => { linked = active })
+    }
+    leave.hidden = labOffer.hidden = false
+    document.addEventListener('visibilitychange', keepAwake)
+    keepAwake()
+    calibrate()
+  }
+  socket.onclose = end
+}
+
+function coach({ stage, reason, face }) {
+  faceLabel.hidden = !face
+  faceLabel.textContent = face ? 'Facing laptop · ' + face : ''
+  if (stage === 'ready') {
+    if (!playing) {
+      playing = true
+      steps.hidden = progress.hidden = true
+      illustrate(stage)
+      show('Ready to play', guidance, 'Swing when prompted')
+      action('Recenter', recenter)
+    }
+    if (reason === 'upright' || reason === 'orientation' || reason === 'sensor') {
+      correctionUntil = undefined
+      show(reason === 'upright' ? 'Reset your grip' : 'Checking sensors…', readyGrip)
+    } else if (reason === 'face' || reason === 'weak') {
+      // A rejection may last just one sensor tick. Keep its cue readable.
+      correctionUntil = performance.now() + 750
+      show(reason === 'face' ? 'Check the face' : 'Sweep more firmly',
+        reason === 'face' ? 'Turn the glass or case toward the laptop during the sweep. ' + steering :
+          'Start edge-on. Sweep through contact in one smooth motion, then pause before trying again.')
+    } else if (!cue.textContent && !correctionUntil) show('Ready to play', guidance, 'Swing when prompted')
+    return
+  }
+  const index = ['neutral', 'edge', 'forehand', 'backhand'].indexOf(stage)
+  labels.forEach((label, i) => {
+    label.classList.toggle('current', i === index)
+    label.classList.toggle('done', i < index)
+  })
+  progress.hidden = index > 1
+  illustrate(stage)
+  if (reason === 'sensor') return show('Checking motion…', 'Waiting for gravity and acceleration.')
+  if (reason === 'orientation') return show('Checking orientation…', 'Waiting for your phone’s direction.')
+  if (reason === 'upright') return stage === 'neutral'
+    ? show('Hold upright', 'Keep the screen toward you and the top edge up.')
+    : show('Reset your grip', readyGrip)
+  if (stage === 'neutral') return show('Screen toward you', 'Face the laptop. Keep the case toward the laptop until the bar fills.', 'Step 1 of 4 · Hold upright')
+  if (stage === 'edge') return show('Glass to your left', 'Lower the top edge toward the laptop. Keep the glass facing left until the bar fills.', 'Step 2 of 4')
+
+  const fromRight = (stage === 'forehand') === (hand === 'right')
+  const direction = fromRight ? 'right to left' : 'left to right'
+  const strikingFace = fromRight ? 'glass' : 'case'
+  const prompts = { weak: 'Sweep more firmly', similar: 'Reverse direction', rest: 'Rest edge-on', face: 'Check the racket face' }
+  show(stage === 'forehand' ? 'Forehand' : 'Backhand',
+    'Sweep naturally from ' + direction + ' for a straight shot. Face the ' + strikingFace + ' toward the laptop at contact, then reset with the tip forward and glass left.',
+    prompts[reason] || 'Swing now')
+}
+
+function orient(event) { orientation = event }
+
+function resetHeading() {
+  tracker.reset()
+  orientation = null
+  lastDisplay = -Infinity
+  lastData = performance.now()
+  find('#phase').textContent = 'Waiting'
+  find('#metrics').textContent = 'Waiting for fresh readings'
+}
+
+function track(event) {
+  const now = performance.now()
+  const pose = tracker.sample(event, now, orientation)
+  if (!pose) return
+  lastData = now
+  const { q, a, g, phase, ms, hz } = pose
+  if (now - lastDisplay >= 100) {
+    lastDisplay = now
+    find('#phase').textContent = phase
+    find('#metrics').textContent = Math.hypot(...a).toFixed(1) + ' m/s² · ' +
+      Math.round(Math.hypot(...g)) + ' °/s · ' + Math.round(hz) + ' Hz'
+  }
+  // Process every sample locally. Never queue a pose behind another packet.
+  if (now - lastPose < 1000 / 24 || socket.readyState !== WebSocket.OPEN || socket.bufferedAmount) return
+  socket.send(JSON.stringify({ type: 'pose', q, a, g, phase, ms, hz }))
+  lastPose = now
+}
+
+find('#lab').onclick = () => {
+  if (!paired || ended || tracker || socket.readyState !== WebSocket.OPEN) return
+  stop()
+  lastCoach = undefined
+  logging.hidden = true
+  setup('labEnter')
+  tracker = createMotionTracker()
+  lastPose = -Infinity
+  resetHeading()
+  socket.send(JSON.stringify({ type: 'lab', active: true }))
+  labOffer.hidden = motion.hidden = hands.hidden = find('figure').hidden = true
+  readout.hidden = labControls.hidden = false
+  find('#mode').textContent = 'Motion Lab'
+  show('Try any angle', 'Tilt, turn or lay the phone flat. To reset heading, hold it upright with the screen toward you and tap below.', 'Sharing live readings with your laptop')
+  window.addEventListener('deviceorientation', orient)
+  window.addEventListener('devicemotion', track)
+  check = setInterval(() => {
+    if (performance.now() - lastData < 1500) return
+    find('#phase').textContent = 'Paused'
+    find('#metrics').textContent = 'Check motion and orientation access'
+  }, 500)
+}
+find('#resetHeading').onclick = resetHeading
+find('#exitLab').onclick = () => {
+  stop()
+  setup('labExit')
+  calibrate()
+}
+
+// Suppress brief sensor dips during a swing without changing the detector or trace.
+function coaching(status, now) {
+  const { stage, reason } = status
+  const warning = stage === 'ready' && ['sensor', 'orientation', 'upright'].includes(reason)
+  if (!warning) warningReason = undefined
+  else if (warningReason !== reason) {
+    warningReason = reason
+    warningSince = now
+  }
+  if ((reason === 'still' && stage !== 'neutral') || (warning && now - warningSince < 150))
+    return { ...status, reason: undefined }
+  return status
+}
+
+let retry
+function retryPrompt() {
+  show('Rally over', 'Tip the phone forward, then raise it upright and hold briefly. A swing works too.',
+    retry.hold != null ? 'Hold upright…' : retry.lowered ? 'Raise upright' : 'Tip forward to retry')
+}
+
+// The vertical component of the top edge is sin(beta), independent of yaw
+// and the calibrated swing plane. Require a fresh dip before every hold.
+function checkRetry(event, now, stale) {
+  const r = retry
+  const beta = orientation?.beta
+  if (now - r.last > 150 || document.hidden || stale || !Number.isFinite(beta) ||
+      !(now - orientation.timeStamp <= 150) || now < r.after) {
+    r.dip = undefined
+    r.lowered = false
+    r.hold = undefined
+    r.last = now
+    return retryPrompt()
+  }
+  r.last = now
+  const up = Math.sin(beta * Math.PI / 180)
+  const a = event.acceleration
+  const steady = a && [a.x, a.y, a.z].every(Number.isFinite) && Math.hypot(a.x, a.y, a.z) < 3
+  if (up < .55 && steady) {
+    r.dip ??= now
+    if (now - r.dip >= 80) r.lowered = true
+  } else r.dip = undefined
+  if (r.lowered && up > .84 && steady) {
+    r.hold ??= now
+    if (now - r.hold >= 400 && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 4096) {
+      socket.send(JSON.stringify({ type: 'retry', id: r.id }))
+      r.lowered = false
+      r.hold = undefined
+    }
+  } else r.hold = undefined
+  retryPrompt()
+}
+
+function sample(event) {
+  const angle = screen.orientation?.angle ?? window.orientation ?? 0
+  const now = performance.now()
+  // Check the previous queue before this tick adds higher-priority swings and traces.
+  const backlog = socket.bufferedAmount
+  const status = wrist.sample(event, now, angle === 0, orientation)
+  // Keep local diagnostic ordering. Cloud recording yields to gameplay packets.
+  if (trace && localToken) traceMotion(event, now, angle === 0, status)
+  if (debug && localToken) summarize(event, now, angle === 0, status)
+  if (status.reason !== 'sensor' && status.reason !== 'orientation') lastData = now
+  progress.value = status.progress
+  const expired = now >= correctionUntil
+  if (expired) correctionUntil = undefined
+  const feedback = coaching(status, now)
+  if (announce(feedback) || expired) coach(feedback)
+  const stale = now - event.timeStamp > 150
+  if (retry) checkRetry(event, now, stale)
+  if (status.grip && !stale) sendGrip(status, now, backlog)
+  if (trace && cloudToken) traceMotion(event, now, angle === 0, status)
+}
+
+function calibrate() {
+  logging.hidden = !debug && !recordOffer
+  logging.classList.toggle('off', recordOffer && !debug)
+  if (recordOffer && !debug) {
+    logging.textContent = (cloudRecording ? 'Cloud recording OFF' : 'Recording OFF') +
+      (recordRequested ? ' · Recording unavailable' : ' · Playing without recording')
+  }
+  if (debug) {
+    logging.textContent = cloudRecording
+      ? 'Recording active · Check cloud upload status on your laptop. Paused in Lab.'
+      : cloudToken
+      ? 'Recording active · Sending motion and orientation samples and setup events to your laptop. Paused in Lab.'
+      : trace
+      ? 'Diagnostics active · Your Mac is logging detailed orientation and motion samples through the relay.'
+      : 'Diagnostics active · Your Mac is logging motion summaries and game events.'
+    setup('start')
+    windowStart = previousMotion = performance.now()
+    diagnostic('state', { outcome: 'enabled', hand })
+  }
+  labOffer.hidden = false
+  motion.hidden = hands.hidden = true
+  find('#mode').textContent = hand === 'left' ? 'Left hand' : 'Right hand'
+  wrist = createWrist(send, hand, refine)
+  steps.hidden = false
+  progress.value = 0
+  const initial = { stage: 'neutral' }
+  announce(initial)
+  coach(initial)
+  lastData = performance.now()
+  window.addEventListener('deviceorientation', orient)
+  window.addEventListener('devicemotion', sample)
+  check = setInterval(() => {
+    if (performance.now() - lastData < 3000) return
+    const reason = lastReason === 'orientation' ? 'orientation' : 'sensor'
+    const missingOrientation = reason === 'orientation' && performance.now() - previousMotion < 3000
+    diagnostic('state', { outcome: missingOrientation ? 'noOrientation' : 'noMotion' })
+    stop()
+    announce({ stage: 'neutral', reason })
+    show(reason === 'orientation' ? 'No orientation readings' : 'No motion readings',
+      'Check motion and orientation access in your phone browser.')
+    action('Retry motion', enable)
+  }, 500)
+}
+
+function offerMotion() {
+  action(recordOffer ? 'Enable motion without recording' : attempted ? 'Retry motion' : 'Enable motion', enable)
+  if (!recordOffer) return
+  logging.hidden = record.hidden = false
+  if (cloudRecording) {
+    record.classList.toggle('cloud', true)
+    record.textContent = 'Enable motion with cloud recording'
+  }
+  logging.textContent = cloudRecording
+    ? 'Cloud recording is OFF until you opt in. If enabled, your laptop saves detailed motion and orientation samples, setup and game events in private cloud storage for 7 days. Recording pauses in Lab.'
+    : 'Optional recording sends detailed motion and orientation samples and setup events through the relay to your laptop, where you can save the log. Recording pauses in Lab.'
+  record.onclick = () => {
+    recordRequested = true
+    document.addEventListener('visibilitychange', visibility)
+    return enable()
+  }
+}
+
+async function enable() {
+  record.hidden = true
+  setup(attempted ? 'retry' : 'enable')
+  attempted = true
+  labOffer.hidden = true
+  motion.hidden = hands.hidden = true
+  try {
+    // Both calls must run inside the tap, before awaiting either permission.
+    const grants = await Promise.all([DeviceMotionEvent, DeviceOrientationEvent].map(
+      async sensor => sensor.requestPermission ? sensor.requestPermission() : 'granted'))
+    if (grants.some(value => value !== 'granted')) throw Error()
+    setup('granted')
+    if (!ended) paired ? calibrate() : connect()
+  } catch {
+    if (ended) return
+    setup('denied')
+    labOffer.hidden = !paired
+    diagnostic('state', { outcome: 'blocked' })
+    show('Motion blocked', 'Allow motion and orientation in your browser settings, then try again.')
+    hands.hidden = false
+    if (paired) action('Retry motion', enable)
+    else {
+      if (recordRequested) {
+        recordRequested = false
+        pendingSetup.length = 0
+        document.removeEventListener('visibilitychange', visibility)
+      }
+      offerMotion()
+    }
+  }
+}
+
+if (!localToken && !cloudToken) show('Scan to play', 'Scan the code on the court with your phone.')
+else if (!window.isSecureContext || !window.DeviceMotionEvent || !window.DeviceOrientationEvent)
+  show('Motion unavailable', 'Open the secure HTTPS link in a phone browser with motion and orientation sensors.')
+else {
+  hands.hidden = false
+  for (const side of ['left', 'right']) {
+    find('#' + side).onclick = () => {
+      hand = side
+      setup(side)
+      find('#left').setAttribute('aria-pressed', hand === 'left')
+      find('#right').setAttribute('aria-pressed', hand === 'right')
+      illustrate()
+      if (paired) announce({ stage: 'neutral' })
+    }
+  }
+  leave.onclick = end
+  if (requested) {
+    logging.hidden = false
+    logging.textContent = traceRequested
+      ? 'Enabling motion sends detailed orientation and motion samples, setup and game events through the relay to your Mac for logging. Logging pauses in Lab.'
+      : 'Enabling motion lets your Mac log motion summaries and game events for troubleshooting. Raw readings stay off the log.'
+    if (traceRequested) {
+      motion.setAttribute('aria-describedby', 'logging')
+      setup('open')
+      setup('scan')
+      document.addEventListener('visibilitychange', visibility)
+    }
+  }
+  offerMotion()
+  window.addEventListener('pagehide', end)
+}
+</script>
+</html>

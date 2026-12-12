@@ -1,0 +1,41 @@
+# Deploy Jink Court to Cloudflare Workers
+
+Use this setup to play from a public HTTPS address. The laptop and phone can be on different networks. For a private Wi-Fi game, use the [local relay](phone.md).
+
+## Check locally
+
+Use Node 24 and npm from the repository root. The lockfile pins Wrangler 4.173.1.
+
+```sh
+npm ci
+npm test
+npm run build
+npx wrangler deploy --dry-run
+npx wrangler d1 execute jink-court-replays --local --file=cloudflare/replays.sql
+```
+
+Check the dry run for the `COURTS` Durable Object, `ASSETS`, `REPLAYS` (D1) and the `ARCHIVES` and `UPLOADS` rate limiters. The last command initializes the local replay tables. If using a custom `--persist-to` directory, pass it to both schema setup and Wrangler dev. Run `npm run cf:dev` to serve the Worker and built assets. Open the printed URL on the laptop and choose **Pair phone**. A localhost QR code points back to the scanning device. For a two-device check, use the deployed HTTPS URL below.
+
+## Publish
+
+1. Use a Cloudflare account with Workers, Durable Objects and D1 access and a configured workers.dev subdomain. Run `npx wrangler login` and verify the target account with `npx wrangler whoami`. If you have multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` to the intended account ID.
+2. Run `npx wrangler d1 list` and check that the `REPLAYS` binding in [wrangler.jsonc](../wrangler.jsonc) matches the ID of `jink-court-replays` in that account. If the database is absent, run `npx wrangler d1 create jink-court-replays` and set the binding's `database_id` to the returned ID.
+3. Initialize the remote database with `npx wrangler d1 execute jink-court-replays --remote --file=cloudflare/replays.sql`. The [schema](../cloudflare/replays.sql) creates missing session and part tables and a start-time index. The separate `Court` SQLite migration only provisions the Durable Object. Keep its initial tag and append new tags for future [class migrations](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/).
+4. Run `npm run cf:deploy`. This rebuilds the game and publishes the **jink-court** Worker and static assets together. Use the stable HTTPS URL printed by Wrangler for each play session.
+5. Open the root URL on the laptop. Select **Pair phone**, scan within two minutes and tap **Enable motion** in the phone browser. Allow motion and orientation. Follow the grip cues and verify both practice swings. Enter Motion Lab, check that readings follow the phone, then exit and verify that calibration restarts. Disconnect and pair again with a fresh code.
+
+## Routing and privacy
+
+The laptop connects to `/racket`. Each pairing gets one SQLite-backed Durable Object. The QR link carries the 80-character token in the fragment of `/controller.html`. The phone clears the fragment, connects to `/racket?room=<first 32 hex characters>` and sends the full token in its WebSocket join message. Keep the QR code private. The remaining 48 characters are secret. The local relay uses a standalone 48-character token and both devices connect to `/racket`.
+
+Keep both devices on the same origin as the relay. A 403 during upgrade can indicate a mismatched Origin. If motion is unavailable, check HTTPS and browser permissions. The [static asset headers](https://developers.cloudflare.com/workers/static-assets/headers/) allow same-origin motion sensors.
+
+The Worker relays coaching and swings, plus live sensor readings during Motion Lab. If a release interrupts pairing, reload the laptop and scan a new code.
+
+## Recording and logs
+
+Recording is off by default. Add `?record=1` to the laptop URL for a laptop-only log or `?record=cloud` for automatic private uploads. The QR link carries the mode. The phone must choose **Enable motion with recording** and both devices must request the same mode. Declining still pairs for play. Motion Lab samples are excluded. If the Worker cannot create a cloud archive, the pair connects with recording off.
+
+For cloud recording, only the laptop receives the session UUID and upload token. D1 stores a hash of the token. The laptop sends same-origin `POST /replay` requests with bearer authorization, `X-Session`, a zero-based `X-Part` and an uncompressed `application/x-ndjson` body of up to 60,000 bytes. The Worker validates each batch and stores it gzip-compressed. There is no public read route. The hourly cleanup deletes sessions older than seven days along with their parts. See [private replay retrieval](phone.md#retrieve-a-private-replay) for Wrangler access, export and replay checks.
+
+Workers Logs are enabled for aggregate replay counts, cleanup totals and fixed failure or rate-limit messages. Keep invocation logs and traces disabled. Keep URLs, QR links, tokens, headers and motion payloads out of logs.
