@@ -1,5 +1,7 @@
 # Jink Court
 
+[![Court checks](https://github.com/EyalShechtman/JINK/actions/workflows/court.yml/badge.svg?branch=main)](https://github.com/EyalShechtman/JINK/actions/workflows/court.yml)
+
 Play a single-player rooftop tennis rally in a WebGL 2 browser. Use a phone with motion and orientation sensors as your racket. No camera is required.
 
 ## Run locally
@@ -24,3 +26,7 @@ For optional [Cloudflare hosting](docs/cloudflare.md), replace the all-zero D1 d
 ## Dependencies
 
 Three.js, qrcode, sirv and ws use the MIT license. Nunito uses the SIL Open Font License 1.1. See the installed packages for license terms and retain applicable notices when distributing builds.
+
+## Shipping changes
+
+Push a branch or open a pull request to run the [Court workflow](.github/workflows/court.yml). With [production configured](docs/cloudflare.md#github-actions), merging to main deploys the game after checks pass.

@@ -39,3 +39,19 @@ Recording is off by default. Add `?record=1` to the laptop URL for a laptop-only
 For cloud recording, only the laptop receives the session UUID and upload token. D1 stores a hash of the token. The laptop sends same-origin `POST /replay` requests with bearer authorization, `X-Session`, a zero-based `X-Part` and an uncompressed `application/x-ndjson` body of up to 60,000 bytes. The Worker validates each batch and stores it gzip-compressed. There is no public read route. The hourly cleanup deletes sessions older than seven days along with their parts. See [private replay retrieval](phone.md#retrieve-a-private-replay) for Wrangler access, export and replay checks.
 
 Workers Logs are enabled for aggregate replay counts, cleanup totals and fixed failure or rate-limit messages. Keep invocation logs and traces disabled. Keep URLs, QR links, tokens, headers and motion payloads out of logs.
+
+## GitHub Actions
+
+Court tests pushes and pull requests with Node 24, builds the game, runs a Wrangler dry run and exercises gameplay against a disposable local database.
+
+### One-time production setup
+
+1. Set up the Cloudflare account and database as described above. Keep the all-zero D1 placeholder in Git.
+2. Create a GitHub environment named **production** and allow deployments only from the branch **main**. Add environment secrets **CLOUDFLARE_ACCOUNT_ID**, **D1_DATABASE_ID** and **CLOUDFLARE_API_TOKEN**. Use an [account-scoped Workers token](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/). Set the environment variable **COURT_URL** to the HTTPS origin without a trailing slash.
+3. Set the repository Actions variable **CLOUDFLARE_DEPLOY_ENABLED** to **true**. Run **Actions → Court → Run workflow** on main to verify the first deployment.
+
+### Routine releases
+
+Merge a reviewed change to main or push directly to it. A passing check on the current commit triggers a production build, injects the database ID into a temporary config and publishes the Worker and assets together. The final step checks the live HTML and exercises pairing and gameplay. A failed live check needs attention because the release has already been published.
+
+To pause future deployments while keeping checks active, set **CLOUDFLARE_DEPLOY_ENABLED** to **false**. To restore a previous build, revert the change on main and let the workflow deploy the revert. Apply any new database migrations separately before releasing code that requires them.
