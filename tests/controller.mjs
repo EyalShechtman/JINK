@@ -45,14 +45,14 @@ function phone(permission = 'granted', token = 'a'.repeat(48), search = '') {
   }
   context.window = context
   runInNewContext(script.replace(/^import .*$/gm, ''), context)
-  function feed(alpha, z = 0, duration = 100, missingMotion = false, beta = 90, gamma = 0) {
+  function feed(alpha, z = 0, duration = 100, missingMotion = false, beta = 90, gamma = 0, spin = 0) {
     for (let i = 0; i < duration; i += 20) {
       time += 20
       if (alpha !== null) listeners.deviceorientation?.({ alpha, beta, gamma, timeStamp: time })
       listeners.devicemotion?.(missingMotion ? {} : {
         acceleration: { x: 0, y: 0, z },
         accelerationIncludingGravity: { x: 0, y: 9.81, z },
-        rotationRate: { alpha: 0, beta: 0, gamma: 0 },
+        rotationRate: { alpha: 0, beta: 0, gamma: spin },
       })
       check?.()
     }
@@ -358,7 +358,7 @@ test('retry needs a fresh dip and steady raise after loss, independent of swing 
   const retries = () => packets.filter(p => p.type === 'retry')
   const dip = () => feed(0, 0, 100, false, 10)
   prompt(7)
-  assert.match(elements['#hint'].textContent, /raise it upright/)
+  assert.match(elements['#hint'].textContent, /any angle/)
   dip()
   feed(0, 0, 900)
   feed(0, 9, 300, false, 10)
@@ -376,4 +376,42 @@ test('retry needs a fresh dip and steady raise after loss, independent of swing 
   feed(0, 0, 600)
   assert.equal(retries().length, 1)
   assert.equal(elements['#state'].textContent, 'Ready to play')
+})
+
+test('a short swing at either angle can start play without a trained stroke or rearm', async () => {
+  for (const [tilt, spin] of [[90, 180], [-25, -180]]) {
+    const { click, pair, feed, practice, elements, packets } = phone()
+    await click()
+    const ws = pair()
+    practice()
+    const prompt = id => ws.onmessage({ data: JSON.stringify({ type: 'retryPrompt', id }) })
+    const move = (z, ms, rate) => feed(0, z, ms, false, tilt, 0, rate)
+    prompt(6)
+    assert.equal(elements['#state'].textContent, 'Swing to play')
+    move(6, 500, spin) // practice follow-through spanning the initial delay
+    move(0, 600, 0)
+    move(6, 20, spin) // bump
+    move(0, 200, spin) // rotation alone
+    move(6, 200, 0) // translation alone
+    const retries = () => packets.filter(p => p.type === 'retry')
+    assert.deepEqual(retries(), [])
+    move(6, 100, spin)
+    prompt(0)
+    move(6, 600, spin)
+    assert.deepEqual(retries(), [{ type: 'retry', id: 6 }])
+  }
+})
+
+test('a reversal between fast swings can start play while the phone is still accelerating', async () => {
+  const { click, pair, feed, practice, packets } = phone()
+  await click()
+  const ws = pair()
+  practice()
+  ws.onmessage({ data: JSON.stringify({ type: 'retryPrompt', id: 8 }) })
+  const move = (rate, ms) => feed(20, 11, ms, false, -30, 0, rate)
+  move(320, 520)
+  move(78, 60)
+  assert.ok(!packets.some(p => p.type === 'retry'))
+  move(-190, 80)
+  assert.deepEqual(packets.filter(p => p.type === 'retry'), [{ type: 'retry', id: 8 }])
 })

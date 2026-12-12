@@ -82,7 +82,7 @@ test('host routes signaling after pairing, updates stats and retires callbacks o
   ui.direct(swing(1))
   assert.equal(stats['data-route'], undefined)
   assert.equal(ui.element('menu').hidden, false)
-  assert.deepEqual(ui.sent, [{ type: 'host' }])
+  assert.deepEqual(ui.sent, [{ type: 'host' }, { type: 'retryPrompt', id: 1 }])
 })
 
 test('ready hand only, with cooldown and delayed duplicate rejection on both paths', async () => {
@@ -137,7 +137,7 @@ test('fresh grips reach idle and live frames, expire and remain intact in replay
   direct(grip(8, 1))
   advance(live.length)
   assert.deepEqual(frames, live)
-  assert.deepEqual(sent, [{ type: 'host' }, { type: 'retryPrompt', id: 1 }, { type: 'retryPrompt', id: 0 }])
+  assert.deepEqual(sent, [{ type: 'host' }, ...[1, 0, 2, 0].map(id => ({ type: 'retryPrompt', id }))])
 })
 
 test('relay-only pairing still supports sequenced swings and grips after direct setup fails', async () => {
@@ -185,9 +185,9 @@ test('relay-only retry consumes its prompt once and leaves no queued shot', asyn
   await relay(ready)
   await relay({ ...swing(1), type: undefined })
   advance(250)
-  assert.deepEqual(sent.at(-1), { type: 'retryPrompt', id: 1 })
-  await relay({ type: 'retry', id: 1 })
-  await relay({ type: 'retry', id: 1 })
+  assert.deepEqual(sent.at(-1), { type: 'retryPrompt', id: 2 })
+  await relay({ type: 'retry', id: 2 })
+  await relay({ type: 'retry', id: 2 })
   assert.equal(element('menu').hidden, true)
   assert.deepEqual(sent.at(-1), { type: 'retryPrompt', id: 0 })
   assert.deepEqual(shots, [])

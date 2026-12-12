@@ -438,8 +438,10 @@ function sendShot(packet) {
 function send({ aim, spin, power, stroke }) {
   pendingContact = undefined
   if (!playing || socket.readyState !== WebSocket.OPEN) return setup('blocked')
+  if (performance.now() < menuLock) return
   const seq = ++packetSeq
   if (!sendShot({ type: 'swing', seq, hand, stroke, aim, spin, power })) return setup('buffered')
+  if (retry) retry.sent = performance.now()
   // Grip updates can advance packetSeq before the sweep reaches contact.
   pendingContact = { seq, hand, time: performance.now() }
   correctionUntil = undefined
@@ -475,6 +477,7 @@ function connect() {
       if (reply.type === 'retryPrompt' && playing) {
         retry = reply.id ? { id: reply.id, after: performance.now() + 250 } : undefined
         correctionUntil = undefined
+        illustrate(retry ? 'forehand' : 'ready')
         if (retry) retryPrompt()
         else show('Ready to play', guidance, 'Swing when prompted')
       }
@@ -620,40 +623,55 @@ function coaching(status, now) {
 }
 
 let retry
+let menuLock = 0
 function retryPrompt() {
-  show('Rally over', 'Tip the phone forward, then raise it upright and hold briefly. A swing works too.',
-    retry.hold != null ? 'Hold upright…' : retry.lowered ? 'Raise upright' : 'Tip forward to retry')
+  show('Swing to play', 'One short swing to either side. Hold the phone at any angle.',
+    retry.hold != null ? 'Hold still…' : 'Ready')
 }
 
-// The vertical component of the top edge is sin(beta), independent of yaw
-// and the calibrated swing plane. Require a fresh dip before every hold.
+// Menu only. Require sustained rotation and acceleration together so a single
+// bump or a slow grip adjustment cannot serve. No heading or racket rearm gate.
 function checkRetry(event, now, stale) {
   const r = retry
-  const beta = orientation?.beta
-  if (now - r.last > 150 || document.hidden || stale || !Number.isFinite(beta) ||
-      !(now - orientation.timeStamp <= 150) || now < r.after) {
-    r.dip = undefined
+  if (now - r.last > 150 || document.hidden || stale || now < r.after || now - r.sent < 550) {
+    r.dip = r.hold = r.sweep = r.quiet = undefined
+    r.fresh = false
     r.lowered = false
-    r.hold = undefined
     r.last = now
     return retryPrompt()
   }
   r.last = now
-  const up = Math.sin(beta * Math.PI / 180)
   const a = event.acceleration
-  const steady = a && [a.x, a.y, a.z].every(Number.isFinite) && Math.hypot(a.x, a.y, a.z) < 3
+  const g = event.rotationRate
+  const speed = g && Math.hypot(g.alpha, g.beta, g.gamma)
+  const force = a && [a.x, a.y, a.z].every(Number.isFinite) ? Math.hypot(a.x, a.y, a.z) : NaN
+  // Ignore an ongoing practice stroke or missed shot. A brief slowdown
+  // between strokes is enough, regardless of the phone's orientation.
+  if (Number.isFinite(speed) && speed < 100) {
+    r.quiet ??= now
+    if (now - r.quiet >= 32) r.fresh = true
+  } else r.quiet = undefined
+  if (r.fresh && speed >= 150 && force >= 3.5) r.sweep ??= now
+  else r.sweep = undefined
+
+  // Keep the original quiet lift shortcut for returning players.
+  const up = now - orientation?.timeStamp <= 150 && Number.isFinite(orientation?.beta)
+    ? Math.sin(orientation.beta * Math.PI / 180) : NaN
+  const steady = force < 3
+  if (!Number.isFinite(up)) r.lowered = false
   if (up < .55 && steady) {
     r.dip ??= now
     if (now - r.dip >= 80) r.lowered = true
   } else r.dip = undefined
-  if (r.lowered && up > .84 && steady) {
-    r.hold ??= now
-    if (now - r.hold >= 400 && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 4096) {
-      socket.send(JSON.stringify({ type: 'retry', id: r.id }))
-      r.lowered = false
-      r.hold = undefined
-    }
-  } else r.hold = undefined
+  if (r.lowered && up > .84 && steady) r.hold ??= now
+  else r.hold = undefined
+  if ((now - r.sweep >= 32 || now - r.hold >= 400) &&
+      socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 4096) {
+    socket.send(JSON.stringify({ type: 'retry', id: r.id }))
+    r.sent = now
+    // The regular detector can recognize the same swing a few frames later.
+    menuLock = now + 350
+  }
   retryPrompt()
 }
 

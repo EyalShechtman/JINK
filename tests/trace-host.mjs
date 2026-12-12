@@ -116,7 +116,7 @@ test('trace records setup through scoring and excludes Lab samples', async () =>
   assert.deepEqual(outcomes('setup').slice(-3), ['labEnter', 'labExit', 'disconnect'])
   assert.ok(element('court').child.removed)
   assert.deepEqual(sent.filter(p => p.type === 'retryPrompt'),
-    [1, 0].map(id => ({ type: 'retryPrompt', id })))
+    [1, 0, 2, 0].map(id => ({ type: 'retryPrompt', id })))
   for (const packet of sent.filter(p => p.type !== 'retryPrompt')) {
     assert.equal(packet.type, 'diag')
     assert.ok(Buffer.byteLength(JSON.stringify(packet)) < 512)

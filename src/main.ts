@@ -238,8 +238,8 @@ function guide({ stage, hand, face }: Coach, reason: Coach['reason']) {
 function phonePrompt(message = '', fresh = false) {
   const connected = phone?.connected ?? false
   const coach = phone?.coach
-  // A new results screen (including replay exit) invalidates delayed gestures.
-  const retry = connected && coach?.stage === 'ready' && mode === 'end' && !document.hidden && !inLab
+  // Only a fresh, visible start or results screen accepts the simpler gesture.
+  const retry = connected && coach?.stage === 'ready' && (mode === 'home' || mode === 'end') && !document.hidden && !inLab
   if (phone && retry !== !!phone.retryId) {
     phone.retryId = retry ? ++retrySequence : undefined
     phone.promptRetry?.(phone.retryId ?? 0)
@@ -252,12 +252,12 @@ function phonePrompt(message = '', fresh = false) {
   el('phone').querySelector('span')!.textContent = connected ? 'Disconnect' : 'Pair phone'
   el('phone').setAttribute('aria-pressed', String(connected))
   const prefix = mode === 'paused' ? 'Paused · ' : target ? 'Beat ' + target + ' returns · ' : ''
-  const action = mode === 'paused' ? 'resume' : mode === 'end' ? 'retry' : 'start'
+  const action = mode === 'paused' ? 'resume' : mode === 'end' ? 'play again' : 'start'
   el('hint').textContent = prefix + (!connected
     ? 'Scan the QR code to practice with your phone as the racket.'
-    : retry ? 'Tip the phone forward, then raise it upright and hold briefly to retry.'
+    : retry ? 'One short swing, either direction. Any phone angle.'
     : 'Swing as you practiced to hit straight. As you swing, turn the striking face left or right at contact.')
-  el('status').textContent = !connected ? message : !coach ? 'Waiting for phone…' : training ? '' : retry ? 'Swing to retry or raise and hold' : 'Swing to ' + action
+  el('status').textContent = !connected ? message : !coach ? 'Waiting for phone…' : training ? '' : 'Swing to ' + action
   const stage = coach ? coach.stage + coach.hand : ''
   if (stage !== fixStage || mode === 'replay') {
     fixUntil = 0
@@ -272,7 +272,7 @@ function phonePrompt(message = '', fresh = false) {
     fixUntil = rejected ? performance.now() + 1300 : 0
   }
   if (training && coach) guide(coach, reason)
-  if (coach?.stage === 'ready' && mode !== 'replay' && !retry) {
+  if (coach?.stage === 'ready' && mode !== 'replay' && (!retry || reason === 'sensor' || reason === 'orientation')) {
     if (reason && reason !== 'rest') el('liveFix').textContent = corrections[reason]
     else if (performance.now() >= fixUntil) el('liveFix').textContent = ''
   } else el('liveFix').textContent = ''
@@ -337,7 +337,7 @@ el('phone').onclick = () => {
   }, message => {
     if (current !== phone || !current.connected) return
     if (message.type === 'retry') {
-      if (mode !== 'end' || inLab || document.hidden || current.coach?.stage !== 'ready' ||
+      if ((mode !== 'end' && mode !== 'home') || inLab || document.hidden || current.coach?.stage !== 'ready' ||
           !current.retryId || message.id !== current.retryId) return
       current.log?.({ event: 'receive', mode, score: game.frame.score, outcome: 'serve' })
       start()

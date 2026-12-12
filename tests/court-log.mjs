@@ -65,7 +65,7 @@ test('court needs both debug request and paired acknowledgement', async () => {
     await ui.swing()
     ui.advance(200)
     assert.equal(ui.element('court').child, undefined)
-    assert.deepEqual(ui.sent, [])
+    assert.deepEqual(ui.sent, [1, 0].map(id => ({ type: 'retryPrompt', id })))
   }
 })
 
@@ -85,7 +85,7 @@ test('court separates arrival from scoring and records a missed window only once
   assert.equal(sent.filter(d => d.event === 'cue' && d.outcome === 'ready').length, 2)
   assert.ok(sent.some(d => d.event === 'frame' && d.fps === 60 && d.gap === 17))
   assert.deepEqual(sent.filter(p => p.type === 'retryPrompt'),
-    [1].map(id => ({ type: 'retryPrompt', id })))
+    [1, 0, 2].map(id => ({ type: 'retryPrompt', id })))
   for (const packet of sent.filter(p => p.type !== 'retryPrompt')) {
     assert.equal(packet.type, 'diag')
     assert.ok(Buffer.byteLength(JSON.stringify(packet)) < 512)

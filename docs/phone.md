@@ -27,11 +27,11 @@ Run `npm ci`, `npm test` and `npm run build`. For a local QR check, run `npm run
    | Right | Right to left, glass toward laptop | Left to right, case toward laptop |
    | Left | Left to right, case toward laptop | Right to left, glass toward laptop |
 
-7. **Play and steer.** Swing once when prompted to start. Your player moves to the ball and adjusts position for the stroke. You can stay in place. At **Swing!**, make one compact sweep. Turning the phone in place alone won’t hit the ball.
+7. **Play and steer.** When you see **Swing to start**, make one short swing to either side. Any phone angle works for starting. Your player moves to the ball and adjusts position for the stroke. You can stay in place. At **Swing!**, make one compact sweep. Turning the phone in place alone won’t hit the ball.
 
    For a straight shot, repeat the swing you practiced. To send the ball left or right, angle the striking face and sweep through contact toward that side. The game compares the face and path at contact with your practice swing for that stroke. Swing strength relative to practice controls power. Vertical motion estimates spin. Neither changes the landing side.
 
-8. **Play again.** When the result appears, point the top of the phone toward the laptop, then raise it upright and hold for about half a second. Return to your ready position for the incoming ball. A practice swing also starts a new rally. Your best score and calibration carry over.
+8. **Play again.** At **Swing to play again**, make the same short swing. No special grip is required. You can also point the top edge toward the laptop, then toward the ceiling and hold for half a second. Return to your ready position for the incoming ball. Your best score and calibration carry over.
 
 9. To change grip, choose **Recenter** on the phone. Play pauses and shots are disabled. Confirm your hand and select **Start practice**. Repeat both holds and practice strokes, then swing to resume. Use **Disconnect** or close either page to end the connection. After a disconnect, scan a new code and train again. A lost network may take about 20 seconds to detect.
 
