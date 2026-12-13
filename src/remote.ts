@@ -57,8 +57,9 @@ export type SetupLog = (outcome: 'open' | 'qr' | 'paired' | 'hidden' | 'visible'
 export function openRemote(onSwing: SwingHandler,
   onStatus: (message: string, log?: CourtLog, setup?: SetupLog, timeline?: (data: object) => void, promptRetry?: (id: number) => void) => void, onCoach: (coach: Coach) => void,
   onMotion?: (message: MotionMessage) => void, onGrip?: (grip: Grip) => void, requestCloud = false,
-  onContact?: (aim: number, seq: number) => void): () => void {
-  const flags = new URLSearchParams(location.search)
+  onContact?: (aim: number, seq: number) => void,
+  seat?: { player: 0 | 1; show: (link: HTMLAnchorElement) => void }): () => void {
+  const flags = new URLSearchParams(seat ? '' : location.search)
   const cloud = requestCloud || flags.get('record') === 'cloud'
   const record = cloud || flags.get('record') === '1'
   const opened = Math.round(performance.now())
@@ -92,8 +93,10 @@ export function openRemote(onSwing: SwingHandler,
     stop()
     replacement = openRemote(onSwing, onStatus, onCoach, onMotion, onGrip, true, onContact)
   }
-  document.body.append(dialog)
-  dialog.showModal()
+  if (!seat) {
+    document.body.append(dialog)
+    dialog.showModal()
+  }
   let socket: WebSocket | undefined
   let stopped = false
   let paired = false
@@ -204,6 +207,7 @@ export function openRemote(onSwing: SwingHandler,
         if (offer) url.searchParams.set('record', cloud ? 'cloud' : '1')
         if (debug) url.searchParams.set('debug', '1')
         if (trace) url.searchParams.set('trace', '1')
+        if (seat) url.searchParams.set('player', String(seat.player + 1))
         url.hash = msg.token
         const canvas = document.createElement('canvas')
         try {
@@ -226,6 +230,10 @@ export function openRemote(onSwing: SwingHandler,
         else if (debug) info.textContent += ' If enabled, the server will log motion summaries and game timing.'
         link.href = url.href
         link.replaceChildren(canvas, 'Open controller')
+        if (seat) {          canvas.removeAttribute('style')
+          link.setAttribute('aria-label', 'Pair player ' + (seat.player + 1))
+          seat.show(link)
+        }
         setup('qr')
       } else if (!paired && msg.paired === true) {
         paired = true
@@ -255,7 +263,7 @@ export function openRemote(onSwing: SwingHandler,
             recording?.host({ ...data, build: data.event === 'state' && data.outcome === 'enabled' ? build : undefined,
               route: path, ...delivery, buffer: socket?.bufferedAmount })
           }
-        } else if (record || diagnostics || trace || cloudToken) {
+        } else if (!seat && (record || diagnostics || trace || cloudToken)) {
           notice = document.createElement('small')
           notice.id = 'courtLog'
           notice.setAttribute('role', 'status')
