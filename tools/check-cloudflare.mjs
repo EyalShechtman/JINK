@@ -77,7 +77,7 @@ const exit = { type: 'lab', active: false }
 const pose = { type: 'pose', q: [0, 0, 0, 1], a: [1, 2, 3], g: [4, 5, 6], phase: 'peak', ms: 100, hz: 60 }
 
 async function happyPath() {
-  for (const [path, marker] of [['/', 'Rally challenge'], ['/controller.html', 'Phone racket']]) {
+  for (const [path, marker] of [['/', 'Jink Court · Tennis &amp; Table Tennis'], ['/controller.html', 'Phone racket']]) {
     const response = await fetch(new URL(path, base), { signal, redirect: 'error' })
     assert(response.ok && (await response.text()).includes(marker), 'Missing asset ' + path)
   }

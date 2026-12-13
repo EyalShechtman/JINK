@@ -18,7 +18,7 @@ npx wrangler deploy --dry-run
 npx wrangler d1 execute jink-court-replays --local --file=cloudflare/replays.sql
 ```
 
-Check the dry run for the `COURTS` Durable Object, `ASSETS`, `REPLAYS` (D1) and the `ARCHIVES` and `UPLOADS` rate limiters. The last command initializes the local replay tables. If using a custom `--persist-to` directory, pass it to both schema setup and Wrangler dev. Run `npm run cf:dev` to serve the Worker and built assets. Open the printed URL on the laptop and choose **Pair phone**. A localhost QR code points back to the scanning device. For a two-device check, use the deployed HTTPS URL below.
+Check the dry run for the `COURTS` Durable Object, `ASSETS`, `REPLAYS` (D1) and the `ARCHIVES` and `UPLOADS` rate limiters. The last command initializes the local replay tables. If using a custom `--persist-to` directory, pass it to both schema setup and Wrangler dev. Run `npm run cf:dev` to serve the Worker and built assets. Open the printed URL on the laptop and choose **Tennis**. A localhost QR code points back to the scanning device. For a two-device check, use the deployed HTTPS URL below.
 
 ## Provision a new deployment
 
@@ -26,7 +26,7 @@ Check the dry run for the `COURTS` Durable Object, `ASSETS`, `REPLAYS` (D1) and 
 2. Run `npx wrangler d1 list` and check that the `REPLAYS` binding in [wrangler.jsonc](../wrangler.jsonc) matches the ID of `jink-court-replays` in that account. If the database is absent, run `npx wrangler d1 create jink-court-replays` and set the binding's `database_id` to the returned ID.
 3. Initialize the remote database with `npx wrangler d1 execute jink-court-replays --remote --file=cloudflare/replays.sql`. The [schema](../cloudflare/replays.sql) creates missing session and part tables and a start-time index. The separate `Court` SQLite migration only provisions the Durable Object. Keep its initial tag and append new tags for future [class migrations](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/).
 4. Configure [GitHub Actions](#github-actions) for the new environment and run the workflow on main. Use the stable HTTPS URL for play.
-5. Open the root URL on the laptop. Select **Pair phone**, scan within two minutes and tap **Enable motion** in the phone browser. Allow motion and orientation. Follow the grip cues and verify both practice swings. Enter Motion Lab, check that readings follow the phone, then exit and verify that calibration restarts. Disconnect and pair again with a fresh code.
+5. Open the root URL on the laptop. Select **Tennis**, scan within two minutes and tap **Enable motion** in the phone browser. Allow motion and orientation. Follow the grip cues and verify both practice swings. Enter Motion Lab, check that readings follow the phone, then exit and verify that calibration restarts. Disconnect and pair again with a fresh code.
 
 ## Routing and privacy
 
