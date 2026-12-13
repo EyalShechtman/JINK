@@ -7,7 +7,7 @@ import { strokeSide, type Frame } from './rally'
 
 type ArtFrame = Frame & { dt: number; ball: THREE.Vector3 }
 
-export function createArt(scene:THREE.Scene) {
+export function lightCourt(scene:THREE.Scene) {
   const sun = new THREE.DirectionalLight(0xffd5a4,3.3)
   sun.position.set(-14,14,-12)
   sun.castShadow = true
@@ -21,6 +21,10 @@ export function createArt(scene:THREE.Scene) {
   const rim = new THREE.DirectionalLight(0xfff2d5,.78)
   rim.position.set(3,4,8)
   scene.add(rim)
+}
+
+export function createArt(scene:THREE.Scene) {
+  lightCourt(scene)
   court(scene)
   const train = rooftop(scene)
   const map = contactMap()

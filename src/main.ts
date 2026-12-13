@@ -254,7 +254,7 @@ function phonePrompt(message = '', fresh = false) {
   const prefix = mode === 'paused' ? 'Paused · ' : target ? 'Beat ' + target + ' returns · ' : ''
   const action = mode === 'paused' ? 'resume' : mode === 'end' ? 'play again' : 'start'
   el('hint').textContent = prefix + (!connected
-    ? 'Scan the QR code to practice with your phone as the racket.'
+    ? 'Select Pair phone, then scan the QR code for solo practice.'
     : retry ? 'One short swing, either direction. Any phone angle.'
     : 'Swing as you practiced to hit straight. As you swing, turn the striking face left or right at contact.')
   el('status').textContent = !connected ? message : !coach ? 'Waiting for phone…' : training ? '' : 'Swing to ' + action

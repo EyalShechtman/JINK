@@ -25,7 +25,8 @@ export default {
       console.error('replay upload failed')
       return status(503)
     })
-    if (url.pathname !== '/racket') {
+    const match = url.pathname === '/match'
+    if (!match && url.pathname !== '/racket') {
       if (url.pathname === '/') url.pathname = '/index.html'
       return env.ASSETS.fetch(new Request(url, request))
     }
@@ -37,13 +38,14 @@ export default {
     // Only this entry point can allocate the host side of a room.
     const room = url.searchParams.get('room') ?? randomHex(16)
     url.pathname = url.search ? '/join' : '/host/' + room
+    if (match) url.pathname = '/match' + url.pathname
     url.search = ''
-    return env.COURTS.getByName(room).fetch(new Request(url, request))
+    return env.COURTS.getByName(match ? 'match:' + room : room).fetch(new Request(url, request))
   },
 }
 
-function parse(data) {
-  if (typeof data !== 'string' || data.length > 512 || new TextEncoder().encode(data).length > 512) return
+function parse(data, max = 512) {
+  if (typeof data !== 'string' || data.length > max || new TextEncoder().encode(data).length > max) return
   try { return JSON.parse(data) } catch { return }
 }
 
@@ -60,7 +62,9 @@ export class Court extends DurableObject {
   }
 
   async fetch(request) {
-    const path = new URL(request.url).pathname
+    const route = new URL(request.url).pathname
+    const match = route.startsWith('/match/')
+    const path = match ? route.slice(6) : route
     const host = path.startsWith('/host/')
     const sockets = this.sockets()
     const waiting = sockets.some(ws => ws.deserializeAttachment().role === 'waiting')
@@ -70,7 +74,7 @@ export class Court extends DurableObject {
       ws.close(1008)
     } else {
       this.ctx.acceptWebSocket(ws)
-      ws.serializeAttachment({ role: host ? 'host' : 'join', room: path.slice(6), until: Date.now() + handshakeMs })
+      ws.serializeAttachment({ match, role: host ? 'host' : 'join', room: path.slice(6), until: Date.now() + handshakeMs })
       await this.schedule()
     }
     return new Response(null, { status: 101, webSocket: client })
@@ -81,6 +85,21 @@ export class Court extends DurableObject {
     const state = ws.deserializeAttachment()
     const now = Date.now()
     if (now >= state.until) return this.alarm()
+    // Once paired, all object keys belong to the game, including type and token.
+    if (state.role === 'player') {
+      const msg = parse(data, 5120)
+      if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return this.disconnect(ws, 1008)
+      if (now - state.windowStart >= 1000) {
+        state.windowStart = now
+        state.count = 0
+      }
+      if (++state.count > 60) return this.disconnect(ws, 1008)
+      ws.serializeAttachment(state)
+      const peer = this.sockets().find(s => s !== ws && s.deserializeAttachment().role === 'player')
+      if (!peer) return this.disconnect(ws, 1000)
+      if (!(peer.bufferedAmount > 10240)) peer.send(data)
+      return
+    }
     const msg = parse(data)
     if (msg?.type === 'diag' || msg?.type === 'trace') {
       if (state.role !== 'phone' || !state.record || state.lab || data.length >= 512) return
@@ -94,7 +113,7 @@ export class Court extends DurableObject {
     }
     if (state.role === 'host' && msg?.type === 'host') {
       const token = state.room + randomHex(24)
-      ws.serializeAttachment({ role: 'waiting', record: msg.record === true, cloud: msg.cloud === true, token, until: now + pairingMs })
+      ws.serializeAttachment({ role: 'waiting', match: state.match, record: msg.record === true, cloud: msg.cloud === true, token, until: now + pairingMs })
       ws.send(JSON.stringify({ token }))
       return this.schedule()
     }
@@ -105,6 +124,17 @@ export class Court extends DurableObject {
       if (!invite || now >= invite.until || invite.token !== msg.token) return this.disconnect(ws, 1008)
 
       const until = now + sessionMs
+      if (invite.match) {
+        for (const socket of sockets) {
+          if (socket !== host && socket !== ws) {
+            socket.close(1008)
+            continue
+          }
+          socket.serializeAttachment({ role: 'player', until, windowStart: now, count: 0 })
+          socket.send('{"paired":true}')
+        }
+        return this.schedule()
+      }
       let record = invite.record === true && msg.record === true && !!invite.cloud === (msg.cloud === true)
       let archive
       if (record && invite.cloud) {

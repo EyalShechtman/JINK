@@ -131,12 +131,18 @@ export function attachRelay(server, { pairingMs = 120_000, host, externalOrigin,
   if (log) server.once('close', () => log.close())
   const pending = new Map()
   const relay = new WebSocketServer({ noServer: true, maxPayload: 512 })
+  const matches = new WebSocketServer({ noServer: true, maxPayload: 5120 })
+  const invites = new Map()
   server.on('upgrade', (req, socket, head) => {
     // Pin both values in proxy mode. Forwarding headers never select the origin.
     const { origin, host: requestHost } = req.headers
     const allowed = externalOrigin
       ? origin === externalOrigin && requestHost === externalHost && req.socket.localAddress === host
       : requestHost && origin === (req.socket.encrypted ? 'https://' : 'http://') + requestHost
+    if (allowed && /^\/match(?:\?room=[a-f0-9]{32})?$/.test(req.url) && matches.clients.size < 64) {
+      const room = new URL(req.url, 'http://localhost').searchParams.get('room')
+      return matches.handleUpgrade(req, socket, head, ws => connectMatch(ws, room, invites, pairingMs))
+    }
     if (req.url !== '/racket' || !allowed || relay.clients.size >= 64) {
       return socket.destroy()
     }
@@ -338,4 +344,52 @@ export function attachRelay(server, { pairingMs = 120_000, host, externalOrigin,
       } else reject()
     })
   }
+}
+
+function connectMatch(ws, room, invites, pairingMs) {
+  let token, peer
+  const allowed = limit(60)
+  let timer = setTimeout(() => ws.close(1008), 5000)
+  ws.on('error', () => ws.terminate())
+  ws.on('close', () => {
+    clearTimeout(timer)
+    if (token) invites.delete(token)
+    peer?.close(1000)
+  })
+
+  function pair(other) {
+    clearTimeout(timer)
+    token = undefined
+    peer = other
+    timer = setTimeout(() => ws.close(1000), 2 * 60 * 60 * 1000)
+    ws.send('{"paired":true}')
+  }
+
+  ws.on('message', (data, binary) => {
+    if (ws.readyState !== ws.OPEN) return
+    if (binary || (!peer && data.length > 512)) return ws.close(1008)
+    const raw = data.toString()
+    let msg
+    try { msg = JSON.parse(raw) } catch { return ws.close(1008) }
+    if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return ws.close(1008)
+    if (peer) {
+      if (!allowed()) return ws.close(1008)
+      if (peer.readyState === peer.OPEN && peer.bufferedAmount <= 10240) peer.send(raw)
+      return
+    }
+    if (!room && !token && msg.type === 'host') {
+      token = randomBytes(40).toString('hex')
+      invites.set(token, { ws, pair, until: Date.now() + pairingMs })
+      clearTimeout(timer)
+      timer = setTimeout(() => ws.close(4001, 'Pairing expired'), pairingMs)
+      ws.send(JSON.stringify({ token }))
+      return
+    }
+    const host = invites.get(msg.token)
+    if (!room || msg.type !== 'join' || !host || !msg.token.startsWith(room) ||
+        host.ws.readyState !== ws.OPEN || Date.now() >= host.until) return ws.close(1008)
+    invites.delete(msg.token)
+    host.pair(ws)
+    pair(host.ws)
+  })
 }

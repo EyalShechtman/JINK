@@ -34,15 +34,34 @@ export function contactMap() {
   })
 }
 
-export function athlete(scene:T.Scene, player:boolean, map:T.Texture) {
+function paddle(parent:T.Group, skin:number, accent:number) {
+  const b = new Batch()
+  b.box(0xbc6841,0,.055,0,.16,.52,.13,.055)
+  b.box(accent,0,-.18,0,.17,.055,.14,.02)
+  const face = new T.CylinderGeometry(1,1,1,40)
+  b.add(face,0xffd18c,0,.56,0,.325,.078,.37,0,0,Math.PI/2)
+  for (const s of sides) {
+    b.add(face,s>0 ? ink : 0xf51d35,0,.56,s*.047,.319,.019,.362,0,0,Math.PI/2)
+    b.box(cream,0,.29,s*.059,.13,.025,.009)
+  }
+  b.oval(skin,0,0,0,.207,.175,.19)
+  b.oval(skin,.12,.075,.105,.097,.116,.083,.55)
+  return b.build(parent)
+}
+
+export function athlete(scene:T.Scene, player:boolean, map:T.Texture,
+  match?: { fox:boolean; table:boolean }) {
+  const fox = match?.fox ?? player
+  const table = match?.table ?? false
+  const baseline = table ? 3.88 : 10
   const root = new T.Group(), pose = new T.Group()
   scene.add(root)
   root.add(pose)
   const dir = player ? -1 : 1
   root.rotation.y = player ? Math.PI : 0
-  root.position.z = -10*dir
-  const shirt = player ? 0x20204b : 0xe62728
-  const skin = player ? 0xff571e : cream
+  root.position.z = -baseline*dir
+  const shirt = fox ? 0x20204b : 0xe62728
+  const skin = fox ? 0xff571e : cream
   const shadow = new T.Mesh(new T.PlaneGeometry(2.65,1.65),
     new T.MeshBasicMaterial({map, transparent:true, depthWrite:false}))
   shadow.rotation.x = -Math.PI/2
@@ -68,14 +87,14 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture) {
   pose.add(head)
   head.position.y=1.68
   b.oval(skin,0,0,0,.62,.52,.53)
-  if(player){
+  if(fox){
     for(const s of sides){
       b.add(new T.ConeGeometry(1,1,8),skin,s*.54,-.117,0,.21,.44,.24,-s*1.25)
       b.oval(cream,s*.245,-.182,.302,.33,.201,.208,s*.29)
     }
     b.oval(cream,0,-.168,.48,.208,.148,.236)
   }
-  b.oval(ink,0,-.106,player ? .69 : .526,.076,.052,.046)
+  b.oval(ink,0,-.106,fox ? .69 : .526,.076,.052,.046)
   b.rod(ink,.018,[-.086,-.19,.495],[0,-.217,.487],[.086,-.19,.495])
   for(const s of sides) b.oval(0xff897b,s*.385,-.12,.394,.094,.05,.029,0,s*.65)
   b.oval(shirt,0,.245,0,.586,.144,.501)
@@ -83,7 +102,7 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture) {
   b.oval(orange,-.35,.27,-.393,.12,.113,.109)
   b.build(head)
   const ears=sides.map(s=>{
-    if(player){
+    if(fox){
       b.add(new T.ConeGeometry(.264,.625,7),ink,0,.239,0,1,1,.74)
       b.add(new T.ConeGeometry(.255,.55,7),skin,0,.178,0,1,1,.8)
       b.add(new T.ConeGeometry(.148,.34,6),0xffbea2,0,.179,.097,1,1,.57)
@@ -92,7 +111,7 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture) {
       b.oval(0xff8e84,0,.415,.065,.103,.398,.083)
     }
     const ear=b.build(head)
-    ear.position.set(s*(player ? .374 : .26),.331,-.053)
+    ear.position.set(s*(fox ? .374 : .26),.331,-.053)
     return ear
   })
   for(const s of sides) {
@@ -101,7 +120,7 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture) {
   }
   const eyes=b.build(head,false)
   eyes.position.y=.014
-  if(player){
+  if(fox){
     b.oval(skin,0,0,-.396,.213,.208,.468)
     b.add(new T.ConeGeometry(.189,.458,10),cream,0,0,-.84,1,1,1,0,0,-Math.PI/2)
   } else b.oval(cream,0,0,-.36,.185,.185,.185)
@@ -119,7 +138,7 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture) {
   b.oval(skin,0,0,0,.224,.215,.209)
   b.oval(skin,-.125,.09,.104,.115,.13,.114)
   const hand = b.build(pose)
-  const grip = racket(root,skin,player ? gold : orange)
+  const grip = (table ? paddle : racket)(root,skin,fox ? gold : orange)
   // Stretch each segment between the animated joints in root space.
   function limb(color:number,r:number,name='') {
     b.oval(color,0,0,0,r,.5,r)
@@ -144,7 +163,7 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture) {
   let lastX = 0, speed = 0, lastTime = Infinity
   return (time:number,dt:number,x:number,swing:number,ball:T.Vector3,
     side=1,windup=0,approach=0,power=.5,backhand=false)=>{
-    const t = time + (player ? 0 : 1.7)
+    const t = time + (fox ? 0 : 1.7)
     const stride = Math.sin(19*t)
     if (time <= lastTime || scene.userData.resetGrip) { lastX = x; speed = 0 }
     const velocity = dt>0 ? T.MathUtils.clamp(dir*(x-lastX)/(dt*7),-1,1) : 0
@@ -153,11 +172,11 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture) {
     const running = Math.abs(speed)
     const follow = Math.sin(Math.PI*swing)*(.85+.3*power)
     const contact = swing + approach
-    const input: Frame['grip'] = player ? scene.userData.playerGrip : undefined
+    const input: Frame['grip'] = player ? scene.userData.playerGrip : scene.userData.opponentGrip
     const reset = time < lastTime || scene.userData.resetGrip
     lastTime = time
     if (reset || !swing) struck = false
-    if (player) {
+    if (player && !table) {
       // Step back with the ball during late grace, then recover gradually.
       if (reset) retreat = 0
       if (!swing || swing === 1) retreat = T.MathUtils.clamp(ball.z-9.4,0,.82)
@@ -199,7 +218,7 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture) {
     tail.rotation.y=-.86-.24*Math.sin(t*5)+.44*speed
     tail.rotation.x=.23+.17*stride*running
     ears.forEach((ear,i)=>{
-      ear.rotation.z=-sides[i]*(player ? .36 : .21)-speed*.21+.09*Math.sin(t*5+i)
+      ear.rotation.z=-sides[i]*(fox ? .36 : .21)-speed*.21+.09*Math.sin(t*5+i)
       ear.rotation.x=-.17-.33*running-.49*follow
     })
     eyes.scale.y = .08+.92*Math.min(1,Math.abs(t%3.7-1.6)*15)
@@ -245,18 +264,25 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture) {
     }
     // At contact the racket is upright. Account for unfinished footwork
     // and the actual bounce height/depth, then release into follow-through.
-    if (player && swing === 1) {
+    if ((player || match) && swing === 1) {
       struck = true
       impact.copy(ball)
     }
-    if (player && (approach || struck)) {
+    if ((player || match) && (approach || struck)) {
       const blend = T.MathUtils.smoothstep(contact,0,1)
       // Keep the swing anchored as the feet complete their step.
-      grip.position.x += (x-(struck ? impact.x : ball.x)+.95*side)*blend
+      grip.position.x += (dir*((struck ? impact.x : ball.x)-x)+.95*side)*blend
       if (struck) {
         grip.position.y += (impact.y-1.25)*blend
-        grip.position.z += (10+retreat-impact.z-.6)*blend
+        grip.position.z += (baseline+retreat+dir*impact.z-.6)*blend
       }
+    }
+    if (table) {
+      // Shorter blade, higher ready wrist and a compact follow-through.
+      const blend = T.MathUtils.smoothstep(contact,0,1)
+      grip.position.y += .44*blend + .14*(1-blend)
+      grip.position.z -= .27*follow
+      grip.rotation.x *= .7
     }
     pose.updateMatrix()
     sides.forEach((s,i)=>{

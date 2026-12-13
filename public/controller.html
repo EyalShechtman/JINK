@@ -190,6 +190,11 @@ const recordMode = new URLSearchParams(location.search).get('record')
 const cloudRecording = cloudToken && recordMode === 'cloud'
 const recordOffer = cloudRecording || (cloudToken && recordMode === '1')
 let recordRequested = false
+const player = new URLSearchParams(location.search).get('player')
+if (player === '1' || player === '2') {
+  find('header h1').append(' · P' + player)
+  document.title = 'P' + player + ' · Jink Court'
+}
 history.replaceState(null, '', location.pathname)
 
 let socket, wrist, check, lastData, lastCoach, lastReason, orientation = null
