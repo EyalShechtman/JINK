@@ -1,12 +1,16 @@
 # Phone racket
 
-Use a computer and phone on the same private Wi-Fi network. The computer serves the built game and relays swings. No public endpoint or cloud service is required.
+[Open the live game on your laptop](https://jink-court.eyal-shechtman.workers.dev/). Choose **Pair phone** for the solo tennis challenge, **Table tennis** to play the computer, or **Two players** for a shared screen or private online match.
+
+On one screen, scan P1 and P2 with different phones. Online, send the link from **Copy invite link** to the other laptop. Each player scans their own laptop's code. Use the regular phone browser, choose your playing hand and allow motion and orientation. Join within two minutes.
+
+[Skip to practice](#practice-and-play) if you are using the live game. The steps below are for hosting on your own Wi-Fi.
 
 ## Local check
 
 Run `npm ci`, `npm test` and `npm run build`. For a local QR check, run `npm run remote`, visit http://127.0.0.1:4174 on the computer and choose **Pair phone**. This default server only accepts connections from that computer. Stop it before starting the Wi-Fi server below. Vite dev and preview lack the relay.
 
-## Play with a phone
+## Local HTTPS on private Wi-Fi
 
 1. Use a PEM certificate whose subject alternative names include the computer's Wi-Fi IP address. Both devices must trust its issuer. Keep the private key outside the project and served files. Use a certificate from your own trusted development setup. A certificate warning means trust or the address still needs fixing.
 2. Substitute the computer's actual Wi-Fi IP and certificate paths below. Allow the selected port on your private network only.
@@ -18,28 +22,33 @@ Run `npm ci`, `npm test` and `npm run build`. For a local QR check, run `npm run
    ```
 
 3. Open the printed HTTPS address on the computer. Choose **Pair phone** and scan the QR code with your phone. Open the link in the regular browser. Choose your playing hand, tap **Enable motion** and allow motion and orientation. The phone must join within two minutes of the code request. Once connected, take your time practicing.
-4. **Set the direction.** Stand facing the laptop with room to swing on both sides. Hold the phone securely upright in portrait, screen toward you and case toward the laptop. Stay still for about one second until the bar fills.
-5. **Get ready.** Think of the phone’s top edge as the racket tip. Turn the glass toward your left, then lower the tip until it points at the laptop. Keep the phone edge-on, like a book standing on its long edge. Hold briefly. Both hands use this same ready position. The upright, glass-left grip also works.
-6. **Practice a forehand, then a backhand.** Practice a straight shot on each side. Start each short, natural sweep from the ready position. Let the tip swing sideways as you turn the indicated face toward the laptop at contact. Return to tip forward, glass left, and pause between swings.
+
+## Practice and play
+
+In two-player matches and solo table tennis the countdown starts after practice. Watch your own half for the swing cue. The start and retry gestures below apply to the solo tennis challenge.
+
+1. **Set the direction.** Stand facing the laptop with room to swing on both sides. Hold the phone securely upright in portrait, screen toward you and case toward the laptop. Stay still for about one second until the bar fills.
+2. **Get ready.** Think of the phone’s top edge as the racket tip. Turn the glass toward your left, then lower the tip until it points at the laptop. Keep the phone edge-on, like a book standing on its long edge. Hold briefly. Both hands use this same ready position. The upright, glass-left grip also works.
+3. **Practice a forehand, then a backhand.** Practice a straight shot on each side. Start each short, natural sweep from the ready position. Let the tip swing sideways as you turn the indicated face toward the laptop at contact. Return to tip forward, glass left, and pause between swings.
 
    | Playing hand | Forehand | Backhand |
    |---|---|---|
    | Right | Right to left, glass toward laptop | Left to right, case toward laptop |
    | Left | Left to right, case toward laptop | Right to left, glass toward laptop |
 
-7. **Play and steer.** When you see **Swing to start**, make one short swing to either side. Any phone angle works for starting. Your player moves to the ball and adjusts position for the stroke. You can stay in place. At **Swing!**, make one compact sweep. Turning the phone in place alone won’t hit the ball.
+4. **Play and steer.** When you see **Swing to start**, make one short swing to either side. Any phone angle works for starting. Your player moves to the ball and adjusts position for the stroke. You can stay in place. At **Swing!**, make one compact sweep. Turning the phone in place alone won’t hit the ball.
 
    For a straight shot, repeat the swing you practiced. To send the ball left or right, angle the striking face and sweep through contact toward that side. The game compares the face and path at contact with your practice swing for that stroke. Swing strength relative to practice controls power. Vertical motion estimates spin. Neither changes the landing side.
 
-8. **Play again.** At **Swing to play again**, make the same short swing. No special grip is required. You can also point the top edge toward the laptop, then toward the ceiling and hold for half a second. Return to your ready position for the incoming ball. Your best score and calibration carry over.
+5. **Play again.** At **Swing to play again**, make the same short swing. No special grip is required. You can also point the top edge toward the laptop, then toward the ceiling and hold for half a second. Return to your ready position for the incoming ball. Your best score and calibration carry over.
 
-9. To change grip, choose **Recenter** on the phone. Play pauses and shots are disabled. Confirm your hand and select **Start practice**. Repeat both holds and practice strokes, then swing to resume. Use **Disconnect** or close either page to end the connection. After a disconnect, scan a new code and train again. A lost network may take about 20 seconds to detect.
+6. To change grip, choose **Recenter** on the phone. Play pauses and shots are disabled. Confirm your hand and select **Start practice**. Repeat both holds and practice strokes. Solo tennis resumes with a swing. Other matches resume after the countdown. Use **Disconnect** or close either page to end the connection. After a disconnect, scan a new code and train again. A lost network may take about 20 seconds to detect.
 
 ## Motion Lab
 
-After step 3, tap **Motion Lab** on the phone. You can do this before the first hold, during practice or during play. Court stops accepting shots. Try turning the phone sideways, tilting it, laying it flat and flipping it upside down. The laptop mirrors orientation relative to your starting heading. The phone shows movement phase, acceleration, rotation speed and sensor sampling rate. Moving the phone across the room does not measure its position.
+After pairing, tap **Motion Lab** on the phone. You can do this before the first hold, during practice or during play. Court stops accepting shots. Try turning the phone sideways, tilting it, laying it flat and flipping it upside down. The laptop mirrors orientation relative to your starting heading. The phone shows movement phase, acceleration, rotation speed and sensor sampling rate. Moving the phone across the room does not measure its position.
 
-To align the view, hold the phone upright with its screen facing you and tap **Reset heading**. If readings pause, check browser permissions and keep the phone page visible. Choose **Exit to training** to stop sharing readings and return to step 4. Both practice swings are required again.
+To align the view, hold the phone upright with its screen facing you and tap **Reset heading**. If readings pause, check browser permissions and keep the phone page visible. Choose **Exit to training** to stop sharing readings and return to the upright hold. Both practice swings are required again.
 
 Only while Lab is active, the phone sends orientation, linear acceleration, angular rates, motion phase, sample time and rate through the temporary relay to the paired laptop. The phone sends up to 24 updates per second and skips updates when the connection backs up. The relay forwards these readings without saving them.
 

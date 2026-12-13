@@ -2,6 +2,10 @@
 
 Use this setup to play from a public HTTPS address. The laptop and phone can be on different networks. For a private Wi-Fi game, use the [local relay](phone.md).
 
+[Play the live game](https://jink-court.eyal-shechtman.workers.dev/) · [View releases](https://github.com/EyalShechtman/JINK/actions/workflows/court.yml)
+
+Production releases for EyalShechtman/JINK go through GitHub Actions on main. See [routine releases](#routine-releases). The provisioning instructions below are for a new deployment.
+
 ## Check locally
 
 Use Node 24 and npm from the repository root. The lockfile pins Wrangler 4.173.1.
@@ -16,15 +20,17 @@ npx wrangler d1 execute jink-court-replays --local --file=cloudflare/replays.sql
 
 Check the dry run for the `COURTS` Durable Object, `ASSETS`, `REPLAYS` (D1) and the `ARCHIVES` and `UPLOADS` rate limiters. The last command initializes the local replay tables. If using a custom `--persist-to` directory, pass it to both schema setup and Wrangler dev. Run `npm run cf:dev` to serve the Worker and built assets. Open the printed URL on the laptop and choose **Pair phone**. A localhost QR code points back to the scanning device. For a two-device check, use the deployed HTTPS URL below.
 
-## Publish
+## Provision a new deployment
 
 1. Use a Cloudflare account with Workers, Durable Objects and D1 access and a configured workers.dev subdomain. Run `npx wrangler login` and verify the target account with `npx wrangler whoami`. If you have multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` to the intended account ID.
 2. Run `npx wrangler d1 list` and check that the `REPLAYS` binding in [wrangler.jsonc](../wrangler.jsonc) matches the ID of `jink-court-replays` in that account. If the database is absent, run `npx wrangler d1 create jink-court-replays` and set the binding's `database_id` to the returned ID.
 3. Initialize the remote database with `npx wrangler d1 execute jink-court-replays --remote --file=cloudflare/replays.sql`. The [schema](../cloudflare/replays.sql) creates missing session and part tables and a start-time index. The separate `Court` SQLite migration only provisions the Durable Object. Keep its initial tag and append new tags for future [class migrations](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/).
-4. Run `npm run cf:deploy`. This rebuilds the game and publishes the **jink-court** Worker and static assets together. Use the stable HTTPS URL printed by Wrangler for each play session.
+4. Configure [GitHub Actions](#github-actions) for the new environment and run the workflow on main. Use the stable HTTPS URL for play.
 5. Open the root URL on the laptop. Select **Pair phone**, scan within two minutes and tap **Enable motion** in the phone browser. Allow motion and orientation. Follow the grip cues and verify both practice swings. Enter Motion Lab, check that readings follow the phone, then exit and verify that calibration restarts. Disconnect and pair again with a fresh code.
 
 ## Routing and privacy
+
+Online matches use a separate `/match` WebSocket room. The host shares a single-use link with the invitation token in the URL fragment. The guest has two minutes to join. The host runs the simulation and sends the score, timing and both player views as game state. The guest sends controller inputs and readiness. Closing either laptop session ends the room. Matches expire after two hours. Same-screen games use two independent phone pairings and no match socket. Multiplayer recording is disabled.
 
 The laptop connects to `/racket`. Each pairing gets one SQLite-backed Durable Object. The QR link carries the 80-character token in the fragment of `/controller.html`. The phone clears the fragment, connects to `/racket?room=<first 32 hex characters>` and sends the full token in its WebSocket join message. Keep the QR code private. The remaining 48 characters are secret. The local relay uses a standalone 48-character token and both devices connect to `/racket`.
 
