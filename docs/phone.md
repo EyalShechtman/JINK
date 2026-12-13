@@ -1,6 +1,6 @@
 # Phone racket
 
-[Open the live game on your laptop](https://jink-court.eyal-shechtman.workers.dev/). Choose **Pair phone** for the solo tennis challenge, **Table tennis** to play the computer, or **Two players** for a shared screen or private online match.
+[Open the live game on your laptop](https://jink-court.eyal-shechtman.workers.dev/). Choose **Tennis** for the solo tennis challenge, **Table tennis** to play the computer, or **Play with friends** for a shared screen or private online match.
 
 On one screen, scan P1 and P2 with different phones. Online, send the link from **Copy invite link** to the other laptop. Each player scans their own laptop's code. Use the regular phone browser, choose your playing hand and allow motion and orientation. Join within two minutes.
 
@@ -8,7 +8,7 @@ On one screen, scan P1 and P2 with different phones. Online, send the link from 
 
 ## Local check
 
-Run `npm ci`, `npm test` and `npm run build`. For a local QR check, run `npm run remote`, visit http://127.0.0.1:4174 on the computer and choose **Pair phone**. This default server only accepts connections from that computer. Stop it before starting the Wi-Fi server below. Vite dev and preview lack the relay.
+Run `npm ci`, `npm test` and `npm run build`. For a local QR check, run `npm run remote`, visit http://127.0.0.1:4174 on the computer and choose **Tennis**. This default server only accepts connections from that computer. Stop it before starting the Wi-Fi server below. Vite dev and preview lack the relay.
 
 ## Local HTTPS on private Wi-Fi
 
@@ -21,7 +21,7 @@ Run `npm ci`, `npm test` and `npm run build`. For a local QR check, run `npm run
    npm run remote
    ```
 
-3. Open the printed HTTPS address on the computer. Choose **Pair phone** and scan the QR code with your phone. Open the link in the regular browser. Choose your playing hand, tap **Enable motion** and allow motion and orientation. The phone must join within two minutes of the code request. Once connected, take your time practicing.
+3. Open the printed HTTPS address on the computer. Choose **Tennis** and scan the QR code with your phone. Open the link in the regular browser. Choose your playing hand, tap **Enable motion** and allow motion and orientation. The phone must join within two minutes of the code request. Once connected, take your time practicing.
 
 ## Practice and play
 
@@ -144,6 +144,6 @@ Only do this when authorized to publish the build. [Cloudflare Quick Tunnels](ht
    HOST=127.0.0.1 PORT=4175 EXTERNAL_ORIGIN=https://replace-me.trycloudflare.com npm run remote
    ```
 
-4. Open the generated HTTPS URL on the computer, choose **Pair phone**, scan the QR, complete both practice strokes and swing. Check that the court reacts and that disconnecting ends the pair. Stop the tunnel first with Ctrl-C, then stop this test server. Repeat with a fresh origin each time the tunnel URL changes.
+4. Open the generated HTTPS URL on the computer, choose **Tennis**, scan the QR, complete both practice strokes and swing. Check that the court reacts and that disconnecting ends the pair. Stop the tunnel first with Ctrl-C, then stop this test server. Repeat with a fresh origin each time the tunnel URL changes.
 
 EXTERNAL_ORIGIN requires a literal loopback bind (127.0.0.1 or ::1). In this mode only the pinned HTTPS Origin and its matching Host can upgrade. The local HTTP page cannot pair. The relay ignores forwarding headers when deciding access. Leave EXTERNAL_ORIGIN unset for normal direct HTTP or HTTPS testing.

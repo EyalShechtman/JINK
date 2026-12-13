@@ -24,6 +24,11 @@ export function tableCourt(scene:T.Scene, shade:T.Texture) {
   shadow.position.y = .012
   scene.add(shadow)
 
+  addTable(scene)
+}
+
+export function addTable(scene:T.Scene) {
+  const b = new Batch()
   const w = halfWidth, d = halfLength, h = tableHeight
   b.box(ink,0,h-.12,0,2*w,.21,2*d,.045)
   b.box(0x007f96,0,h-.025,0,2*w,.05,2*d,.014)

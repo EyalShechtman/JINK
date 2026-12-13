@@ -22,7 +22,7 @@ export function layout(mode: Mode, sport: Sport, guest: boolean) {
   const root = document.createElement('div')
   root.id = 'duel'
   const players: Seat[] = solo ? [0] : [0,1]
-  const link = (m: Mode, s: Sport) => m === 'solo' && s === 'tennis' ? '/' : '?play=' + m + '&sport=' + s
+  const link = (m: Mode, s: Sport) => m === 'solo' && s === 'tennis' ? '?play=rally' : '?play=' + m + '&sport=' + s
   const label = sport === 'tennis' ? 'Tennis' : 'Table tennis'
   const chip = (p: Seat) => `<span class="tag">${pet(p)} P${p+1}</span>`
   root.innerHTML = `
@@ -47,7 +47,7 @@ export function layout(mode: Mode, sport: Sport, guest: boolean) {
       </div>
       <div id="instructions" role="status"></div>
     </section>
-    <a class="home" href="/" aria-label="Back to solo court">‹ Home</a>
+    <a class="home" href="/" aria-label="Back to home">‹ Home</a>
     <button id="mute" aria-pressed="false">Sound off</button>`
   document.body.replaceChildren(root)
   return root
