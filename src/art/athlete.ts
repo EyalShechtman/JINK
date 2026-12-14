@@ -158,18 +158,22 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture,
   grip.name = 'racket'
   const livePosition = new T.Vector3()
   const impact = new T.Vector3()
+  const blade = new T.Vector3()
+  let shuffle = 0
   let retreat = 0, restingSide = 1, struck = false
   let face = 0, lift = 0, roll = 0, tracking = 0, held = 1, load = 0
   let lastX = 0, speed = 0, lastTime = Infinity
   return (time:number,dt:number,x:number,swing:number,ball:T.Vector3,
     side=1,windup=0,approach=0,power=.5,backhand=false)=>{
     const t = time + (fox ? 0 : 1.7)
-    const stride = Math.sin(19*t)
     if (time <= lastTime || scene.userData.resetGrip) { lastX = x; speed = 0 }
     const velocity = dt>0 ? T.MathUtils.clamp(dir*(x-lastX)/(dt*7),-1,1) : 0
     speed = T.MathUtils.damp(speed,velocity,14,dt)
     lastX = x
     const running = Math.abs(speed)
+    // Tie the side steps to travel, so planted feet do not keep cycling at rest.
+    if (table) shuffle += velocity * dt * 18
+    const stride = Math.sin(table ? shuffle : 19*t)
     const follow = Math.sin(Math.PI*swing)*(.85+.3*power)
     const contact = swing + approach
     const input: Frame['grip'] = player ? scene.userData.playerGrip : scene.userData.opponentGrip
@@ -206,6 +210,10 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture,
     const spring = follow*.09 + running*.04*Math.abs(stride)
     pose.scale.set(1-spring*.5,1+spring,1-spring*.5)
     pose.position.y = .028*Math.sin(t*4)+running*.097*Math.abs(stride)+.076*follow
+    if (table) {
+      pose.scale.setScalar(1)
+      pose.position.y = -.06 - .12*coil + .06*follow + .035*running*Math.abs(stride)
+    }
     pose.rotation.z = -.15*speed+side*(.13*coil-.165*contact)
     pose.rotation.y = .29*dir*Math.tanh((ball.x-x)*.55)-.4*stance*ready+side*(-.58*coil+.64*follow+.25*contact)
     // Bring the hitting shoulder forward for cross-body reaches.
@@ -213,6 +221,10 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture,
     pose.rotation.y += holdingSide*.85*across
     pose.position.x = holdingSide*.17*across
     pose.rotation.x = .058*ready+.075*contact
+    if (table) {
+      pose.rotation.x += .1 + .08*coil
+      pose.position.x += side*(.1*coil - .12*follow)
+    }
     head.rotation.y=.29*dir*Math.tanh(ball.x-x)-pose.rotation.y*.48
     head.rotation.x=-.09*ball.y+.12*coil
     tail.rotation.y=-.86-.24*Math.sin(t*5)+.44*speed
@@ -226,6 +238,11 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture,
       const phase = sides[i]*stride*running
       shoe.position.y = .16+.176*Math.max(0,phase)
       shoe.position.z = .16*phase
+      if (table) {
+        shoe.position.x = sides[i]*(.41 + .06*coil) - sides[i]*.18*Math.cos(shuffle)*running
+        shoe.position.y = .16 + .09*Math.max(0,phase)
+        shoe.position.z = .08*phase + sides[i]*side*(.12*coil - .09*follow)
+      }
     })
     hand.position.set(holdingSide*(.896-.26*follow-.35*coil),.866+.069*Math.cos(t*4)+.22*ready,.31+.3*ready)
     // Mirror the grip and torso around the local centreline. At contact the string
@@ -268,7 +285,7 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture,
       struck = true
       impact.copy(ball)
     }
-    if ((player || match) && (approach || struck)) {
+    if (!table && (player || match) && (approach || struck)) {
       const blend = T.MathUtils.smoothstep(contact,0,1)
       // Keep the swing anchored as the feet complete their step.
       grip.position.x += (dir*((struck ? impact.x : ball.x)-x)+.95*side)*blend
@@ -278,11 +295,29 @@ export function athlete(scene:T.Scene, player:boolean, map:T.Texture,
       }
     }
     if (table) {
-      // Shorter blade, higher ready wrist and a compact follow-through.
+      // Uncoil into a short drive. Anchor the rubber surface against the
+      // ball at impact, then swing through that fixed point during recovery.
       const blend = T.MathUtils.smoothstep(contact,0,1)
-      grip.position.y += .44*blend + .14*(1-blend)
-      grip.position.z -= .27*follow
+      grip.position.y += .14 + .15*coil
+      grip.position.x += reachSide*.2*coil
+      grip.rotation.z -= reachSide*.4*coil
       grip.rotation.x *= .7
+      if (approach || struck) {
+        const target = struck ? impact : ball
+        const drive = follow * (.7 + .3*power)
+        grip.rotation.x = T.MathUtils.lerp(grip.rotation.x, .1 + .24*drive, blend)
+        grip.rotation.y = T.MathUtils.lerp(grip.rotation.y, side*(.12 + .48*drive), blend)
+        grip.rotation.z = T.MathUtils.lerp(grip.rotation.z, side*(.85 - 1.32*drive), blend)
+        // The angled blade centre sits .56 above the wrist. Include the
+        // face thickness (.0565) and ball radius (.096) along its normal.
+        blade.set(0,.56,.1525).applyEuler(grip.rotation)
+        livePosition.set(
+          dir*(target.x-x) + side*.43*drive,
+          target.y + .22*drive,
+          (struck ? baseline + dir*target.z : .68) + .38*drive,
+        ).sub(blade)
+        grip.position.lerp(livePosition,blend)
+      }
     }
     pose.updateMatrix()
     sides.forEach((s,i)=>{

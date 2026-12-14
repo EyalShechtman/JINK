@@ -54,6 +54,7 @@ export function matchView(canvas:HTMLCanvasElement, sport:'tennis'|'table', play
     camera.aspect = w/h
     const extra = Math.max(0,(table ? .77 : .94)/camera.aspect-1)
     if (table) {
+      camera.zoom = 1 + .15*T.MathUtils.smoothstep(camera.aspect,.95,1.4)
       camera.position.set(0,5.3+extra*2.4,10.9+extra*6)
       camera.lookAt(0,1.35,1.65)
     } else {
@@ -76,8 +77,13 @@ export function matchView(canvas:HTMLCanvasElement, sport:'tennis'|'table', play
     const effect = f.effect!==previousEffect ? f.effect : null
     previousEffect = f.effect
     const hit = effect==='perfect' || effect==='hit'
-    const point = hit && f.impact ? f.impact : f
-    const resetTrail = fresh || Math.abs(point.z*sz-ball.position.z)>6*sz
+    // A slow frame can contain contact plus part of the next flight.
+    // Show both seats the same impact before drawing the outgoing ball.
+    const remote = table && effect==='cpu' ? opponent?.impact : undefined
+    const point = hit && f.impact ? f.impact : remote
+      ? { x:-remote.x, y:remote.y, z:-remote.z, playerX:f.playerX } : f
+    const resetTrail = fresh || (table && (f.score===0 && effect==='cpu' || Math.abs(point.z)>17))
+      || Math.abs(point.z*sz-ball.position.z)>6*sz
     const y = table ? tableHeight+radius+(point.y-.18)*.39 : point.y
     for(let i=trail.length-1;i>=0;i--) {
       const dot = trail[i]
@@ -86,8 +92,10 @@ export function matchView(canvas:HTMLCanvasElement, sport:'tennis'|'table', play
       dot.material.color.setHex(f.spin<-.3 ? 0xb8bcff : table || f.spin>.3 ? 0xff9327 : 0xfff85a)
     }
     ball.position.set(point.x*sx,y,point.z*sz)
+    if (table) ball.visible = Math.abs(point.z) < 17
     const {x,z} = ball.position
     const onTable = table && Math.abs(z)<halfLength && Math.abs(x)<halfWidth
+    shadow.visible = ball.visible
     shadow.position.set(x,onTable ? tableHeight+.012 : .028,z)
     shadow.material.opacity = Math.max(.12,.54-(y-shadow.position.y)*(table ? .38 : .09))
     scene.userData.playerGrip = f.grip
@@ -108,13 +116,16 @@ export function matchView(canvas:HTMLCanvasElement, sport:'tennis'|'table', play
     }
     near(f.time,dt,point.playerX*sx+nearOffset,hit ? 1 : f.playerSwing,ball.position,
       side,f.windup,f.approach,f.power,f.stroke==='backhand')
-    far(f.time,dt,f.cpuX*sx+farOffset,effect==='cpu' ? 1 : f.cpuSwing,ball.position,
+    far(f.time,dt,(remote ? -remote.playerX : f.cpuX)*sx+farOffset,effect==='cpu' ? 1 : f.cpuSwing,ball.position,
       farSide,opponent?.windup,opponent?.approach,opponent?.power,opponent?.stroke==='backhand')
     if (hit || effect==='cpu' || effect==='bounce') {
       flashTime = f.time
       flash.position.copy(ball.position)
       flash.material.color.setHex(effect==='perfect' ? 0xffdf33 : 0xffffff)
-      if (effect==='bounce') flash.rotation.x = -Math.PI/2
+      if (effect==='bounce') {
+        flash.rotation.set(-Math.PI/2,0,0)
+        if (table) flash.position.y = tableHeight + .013
+      }
       else flash.quaternion.copy(camera.quaternion)
     }
     const age = (f.time-flashTime)*4.8
