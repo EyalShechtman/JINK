@@ -5,7 +5,7 @@ import { matchView } from './art/matchView'
 import { openRemote, type Coach, type Grip } from './remote'
 import { openMatch } from './online'
 import { unlock, playSound } from './sound'
-import { blend, isInput, isSnapshot, type Input, type Seat, type Snapshot, type Stage } from './match-wire'
+import { blend, tableGuestView, isInput, isSnapshot, type Input, type Seat, type Snapshot, type Stage } from './match-wire'
 
 const seats = [0, 1] as const
 const text = (node: HTMLElement, message: string) => {
@@ -239,10 +239,12 @@ export function lobby(mode: Mode) {
       : over ? winner + ' wins!' : state.phase === 'point' ? winner + ' scores!' : ''
     if (banner.textContent !== title) banner.hidden = !title
     text(banner, title)
+    const fraction = (now - received) / 46
+    const tableViews = guest && sport === 'table' ? tableGuestView(previous, state, fraction, grip[1]) : undefined
     for (const p of players) {
       const f = state.frames[p]
-      const picture = guest && previous ? blend(previous.frames[p], f, (now - received) / 46) : f
-      views[p].draw(picture, state.frames[1-p])
+      const picture = tableViews?.[p] ?? (guest && previous ? blend(previous.frames[p], f, fraction) : f)
+      views[p].draw(picture, (tableViews ?? state.frames)[1-p])
       const { points, call } = screens[p]
       text(points, solo ? state.scores.join(' – ') + ' CPU' : String(state.scores[p]))
       const swing = !title && state.turn === p && state.ready

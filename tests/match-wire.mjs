@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Match } from '../src/match.ts'
-import { isSnapshot, isInput, blend } from '../src/match-wire.ts'
+import { isSnapshot, isInput, blend, tableGuestView } from '../src/match-wire.ts'
 
 const wire = data => JSON.parse(JSON.stringify(data))
 const snapshot = m => ({
@@ -45,4 +45,21 @@ test('guest blends positions without changing authoritative frames or blending r
   assert.equal(b.x, 2)
   const serve = {...b, z:9.4}
   assert.equal(blend(a, serve, .2), serve)
+})
+
+test('online table uses local grip and synchronizes both players at impact', () => {
+  const previous = snapshot(new Match('table'))
+  const current = wire(previous)
+  const grip = {hand:'left', side:-1, roll:.5, lift:.2}
+  for (const frame of current.frames) {
+    frame.time = .04
+    frame.effect = null
+  }
+  const [far, near] = tableGuestView(previous, current, .5, grip)
+  assert.equal(near.time, .02)
+  assert.equal(far.time, near.time)
+  assert.equal(near.grip, grip)
+  assert.equal(current.frames[1].grip, undefined)
+  current.frames[0].effect = 'hit'
+  for (const frame of tableGuestView(previous, current, .2, grip)) assert.equal(frame.time, .04)
 })

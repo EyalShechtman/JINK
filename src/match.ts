@@ -24,7 +24,13 @@ export class Match {
   private start = { x: 0, y: 1.25, z: -9.4 }
   private target = 0
   private queued?: { aim: number; spin: number; lead: number }
+  private correction = 0
+  private correctionTime = 0
+  private reach = Infinity
+  private recovery = 0
   private botMiss = false
+  private missAge = 0
+  private missStart = { x: 0, y: 0, z: 0 }
 
   constructor(sport: 'tennis' | 'table', solo = false) {
     this.table = sport === 'table'
@@ -56,6 +62,7 @@ export class Match {
     this.phase = 'rally'
     this.rally = 0
     this.botMiss = false
+    this.queued = undefined
     for (const f of this.frames) {
       Object.assign(f, initial(), { time: f.time, hand: f.hand, impact: undefined })
       f.playerX = -0.95 * strokeSide(f)
@@ -70,9 +77,15 @@ export class Match {
   private launch(duration: number) {
     const { x, y, z, playerX } = this.frames[this.turn]
     this.start = { x, y, z }
+    this.correction = 0
     this.origin = playerX
+    this.recovery = this.frames[other(this.turn)].playerX
     this.duration = duration
     this.elapsed = 0
+    // Give the CPU a reaction delay and a finite lateral travel budget.
+    // A late aim refinement must still be able to wrong-foot it.
+    this.reach = this.solo && this.turn === 1 && this.table
+      ? (duration - .16) * (4 + Math.random() * 10) : Infinity
     this.mirror()
   }
 
@@ -95,7 +108,7 @@ export class Match {
     } else {
       this.queued = { aim: clamp(aim), spin: clamp(spin), lead: this.remaining }
       f.playerSwing = 0
-      f.windup = 0.55
+      f.windup = this.table ? 0 : 0.55
       if (this.remaining <= 0) this.hit()
     }
     this.mirror()
@@ -105,8 +118,19 @@ export class Match {
     if (this.phase !== 'rally' || (this.solo && player === 1)) return
     if (player === this.turn && this.queued) this.queued.aim = clamp(aim)
     else if (player !== this.turn && this.rally && this.elapsed < 0.12) {
+      const before = this.target
       this.aim(clamp(aim))
+      // A phone can refine direction after launch. Preserve the ball's
+      // current position and ease onto the corrected line before the net.
+      if (this.table) {
+        this.correction = this.offset() + (before - this.target) * this.elapsed / this.duration
+        this.correctionTime = this.elapsed
+      }
     }
+  }
+
+  private offset() {
+    return this.correction * (1 - smooth((this.elapsed - this.correctionTime) / .14))
   }
 
   private aim(aim: number) {
@@ -132,18 +156,35 @@ export class Match {
     const pace = (this.table ? 0.98 : 1.37) - Math.min(10, this.rally) * 0.014
     this.launch(pace - spin * 0.07 - (perfect ? 0.06 : 0) - (f.power - 0.5) * 0.2)
     this.aim(aim)
-    // Give the solo opponent a growing chance to miss a difficult shot.
-    this.botMiss = this.solo && this.turn === 1 && Math.random() <
+    this.botMiss = !this.table && this.solo && this.turn === 1 && Math.random() <
       Math.min(0.65, 0.025 * this.rally + 0.12 * Math.abs(aim) + 0.06 * f.power)
   }
 
   step(dt: number) {
     // Bound contact overshoot on slow frames and after a network stall.
-    while (dt > 0 && this.phase !== 'over') {
+    while (dt > 0) {
+      if (this.phase === 'over') {
+        if (this.table && this.missAge < .55) {
+          for (const f of this.frames) f.time += dt
+          this.playMiss(dt)
+        }
+        return
+      }
       const slice = Math.min(dt, 1 / 60)
       this.advance(slice)
       dt -= slice
     }
+  }
+
+  // Carry the ball off the table during the score banner, including match point.
+  private playMiss(dt: number) {
+    const f = this.frames[this.turn]
+    this.missAge += dt
+    const t = Math.min(.55, this.missAge)
+    f.z = this.missStart.z + 18.8 * t / this.duration
+    f.x = this.missStart.x + (this.target - this.start.x) * t / this.duration
+    f.y = Math.max(-2.43, this.missStart.y - 19 * t*t)
+    this.mirror()
   }
 
   private advance(dt: number) {
@@ -154,10 +195,22 @@ export class Match {
     }
     if (this.phase === 'point') {
       if (this.elapsed >= 1) this.serve()
+      else if (this.table) this.playMiss(dt)
       else this.mirror()
       return
     }
-    if (this.solo && this.turn === 1 && !this.botMiss && !this.queued && this.remaining <= 0.25) {
+    const bot = this.solo && this.turn === 1
+    if (this.table) {
+      // Recover towards centre after the drive, leaving the follow-through intact.
+      const hitter = this.frames[other(this.turn)]
+      hitter.playerX = this.recovery * (1 - .7 * smooth((this.elapsed-.25)/.55))
+      if (bot && this.elapsed >= .16) {
+        this.frames[1].stroke = this.target < 0 ? 'backhand' : 'forehand'
+      }
+    }
+    const travel = this.target - this.origin
+    const reachable = Math.abs(travel) <= this.reach
+    if (bot && reachable && !this.botMiss && !this.queued && this.remaining <= 0.25) {
       this.prepare(1, Math.random() * 1.6 - 0.8, Math.random() - 0.5, 0.5,
         this.target < 0 ? 'backhand' : 'forehand', 'right')
     }
@@ -166,36 +219,52 @@ export class Match {
     // Ease past contact while waiting for a delayed phone gesture.
     const t = (this.elapsed - Math.max(0, -this.remaining) * 0.82) / this.duration
     const first = this.table && !this.rally ? 0.24 : 0
-    const bounce = (this.table ? 0.73 : 0.75) - 0.04 * f.spin
+    const bounce = (this.table ? 0.7 : 0.75) - 0.04 * f.spin
     const crossed = (at: number) => this.elapsed - dt < at * this.duration && this.elapsed >= at * this.duration
     if ((first && crossed(first)) || crossed(bounce)) {
       for (const frame of this.frames) frame.effect = 'bounce'
     }
     f.x = this.start.x + (this.target - this.start.x) * t + f.spin * Math.sin(Math.PI * t) * 0.55
     f.z = this.start.z + (9.4 - this.start.z) * t
-    if (t < first) {
-      const p = t / first
-      f.y = 0.18 + (1 - p) * (this.start.y - 0.18 + 0.8 * p)
+    if (this.table) {
+      // Solve each flight through its endpoints. The same curvature on
+      // both sides of a bounce keeps gravity consistent within the shot.
+      const from = t < first ? 0 : t < bounce ? first : bounce
+      const to = t < first ? first : t < bounce ? bounce : 1
+      const u = (t - from) / (to - from)
+      const height = from === 0 ? this.start.y - .18 : 0
+      // Late contact moves the launch point behind the edge. Keep the
+      // bottom of the ball clear of the net even on a flat topspin drive.
+      const net = -this.start.z / (9.4 - this.start.z)
+      const clearance = (1.15 - (this.start.y-.18)*(1-net/bounce)) / (net*(bounce-net))
+      const gravity = first ? 23 : Math.max(clearance, 12.6 - 2.4 * f.spin)
+      f.y = .18 + height * (1-u) + (to === 1 ? 1.07*u : 0) + gravity * (t-from) * (to-t)
+      // Keep sidespin inside the sideline even on consecutive wide shots.
+      f.x = clamp(f.x + this.offset(), 4.8)
     } else if (t < bounce) {
-      const p = (t - first) / (bounce - first)
-      const arc = first ? 5 : (this.table ? 6.4 : 8.6) - f.spin * 1.3
-      f.y = 0.18 + (first ? 0 : (1 - p) * (this.start.y - 0.18)) + arc * p * (1 - p)
+      const p = t / bounce
+      f.y = 0.18 + (1 - p) * (this.start.y - 0.18) + (8.6 - f.spin * 1.3) * p * (1 - p)
     } else {
       const p = (t - bounce) / (1 - bounce)
       f.y = 0.18 + 1.07 * p + (1.55 + f.spin * 0.76) * p * (1 - p)
     }
 
-    f.playerX = this.origin + (this.target - this.origin) * smooth(t / 0.89)
+    const reaction = bot && this.table ? .16 / this.duration : 0
+    f.playerX = this.origin + clamp(travel, this.reach) * smooth((t-reaction) / (.89-reaction))
     if (this.queued) {
       const age = this.queued.lead - this.remaining
       f.playerX -= 0.95 * strokeSide(f) * smooth(age / Math.max(0.18, this.queued.lead))
       f.approach = smooth(1 - this.remaining / Math.min(0.12, this.queued.lead))
-      f.windup = (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, age / 0.16))) * (1 - f.approach)
+      f.windup = this.table
+        ? smooth(age / .09) * (1 - f.approach)
+        : (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, age / 0.16))) * (1 - f.approach)
     }
     this.mirror()
     if (this.remaining > 0) return
     if (this.queued) this.hit()
-    else if (this.remaining < -0.24) {
+    else if (this.remaining < -0.24 || (this.table && bot)) {
+      this.missAge = 0
+      this.missStart = { x: f.x, y: f.y, z: f.z }
       f.effect = 'miss'
       this.winner = other(this.turn)
       this.phase = ++this.scores[this.winner] === 5 ? 'over' : 'point'

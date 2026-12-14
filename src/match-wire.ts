@@ -55,3 +55,16 @@ export function blend(a: Frame, b: Frame, amount: number): Frame {
     f[k] = a[k] + (b[k] - a[k]) * amount
   return f
 }
+
+// The guest's own phone is already paired to this laptop. Keep the pose
+// local while the host remains authoritative for swings, flight and score.
+export function tableGuestView(previous: Snapshot | undefined, current: Snapshot,
+                               amount: number, grip: Frame['grip']): [Frame, Frame] {
+  const [host, guest] = current.frames
+  // Do not interpolate a paddle through contact or rewind a bounce after
+  // playing its sound. Both athletes must use the same point in time.
+  if (!previous || host.effect || guest.effect || previous.phase !== current.phase)
+    return [host, { ...guest, grip }]
+  return [blend(previous.frames[0], host, amount),
+    { ...blend(previous.frames[1], guest, amount), grip }]
+}
