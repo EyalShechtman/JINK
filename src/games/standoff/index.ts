@@ -11,7 +11,7 @@ export function mount(ctx:Context){
   if(solo)hands.push({...hands[0],index:1,rate:1,color:'#44cabc'})
   const clocks=players.map(()=>({delta:0,latency:Infinity,count:0}))
   let round=0,id=0,rule=0,opponent=0,lives=3,fastest=miss,at=0,next=0,start=0,result=0,verdict='',winner=-1,ended=false
-  let bells=0,bait=0,trick='',gap=0,now=0,mouse=false,reset=true,tolerance=17
+  let bells=0,bait=0,trick='',gap=0,now=0,mouse=false,reset=true
   const active=()=>hands.filter(h=>!h.out)
   const capture=location.search.includes('capture')
   const clock=()=>capture?ctx.now()*1000:performance.now()
@@ -41,13 +41,12 @@ export function mount(ctx:Context){
   function resolve(){
     const live=active()
     const r=rank(live,party)
-    tolerance=r.tolerance
     let selected=r.index
     if(!party&&live.every(h=>h.time>=miss))selected=-1
     winner=selected<0?-1:party?[...live].sort((a,b)=>a.time-b.time)[0].index:selected
     result=now;audio.intensity(.46)
     const shame=live.find(h=>h.time===foul)
-    verdict=selected<0?'Draw!':hands[selected].name+(party?' is out':' wins')
+    verdict=selected<0?'Too close to call. Again!':hands[selected].name+(party?' is out':' wins')
     if(shame)verdict=shame.name.slice(0,10)+' wins the itchy paw award!   /   '+verdict
     for(const h of live)if(h.index<players.length)fastest=Math.min(fastest,h.time)
     if(selected>=0){
@@ -69,7 +68,7 @@ export function mount(ctx:Context){
       if(ended){
         const best=fastest<miss?fastest+' ms':'No hits'
         ctx.finish({winnerSeat:players[winner]?.seat,title:solo?opponent===6?'Rooftop champion':opponent+' of 6 beaten':hands[winner].name+' wins!',
-          stat:'Fastest   '+best+'   •   Within '+tolerance+' ms counts as a draw at this sensor rate.',
+          stat:'Quickest draw   •   '+best+'   /   '+(round+1)+' rounds',
           score:(solo?opponent*3000:0)+Math.max(0,2500-fastest)})
       }else{round++;prepare()}
       return
@@ -130,16 +129,17 @@ export function mount(ctx:Context){
     if(active().every(h=>h.time)&&left<-Math.min(2300,Math.max(...active().map(h=>h.time))))resolve()
     else if(left< -7000)reset=true
   }
-  const label=ctx.ui.label('',50,16,4.2),info=ctx.ui.label('',50,5,3.25),bottom=ctx.ui.label('',50,94,3.2)
+  const info=ctx.ui.label('',50,5,4),bottom=ctx.ui.label('',50,94,3.6)
   for(const el of [info,bottom]){
     el.style.cssText+=';background:#17152a;width:100%;height:'+(el===info?10:12)+'%;display:grid;place-items:center;color:#ffda74;text-align:center'
   }
-  label.style.cssText+=';padding:.18em .6em;border-radius:.28em;background:#251832'
   const chips=hands.map((h,i)=>{
-    const el=ctx.ui.label('',(i+.5)*100/hands.length,83,3.2)
+    const el=ctx.ui.label('',(i+.5)*100/hands.length,94,3.6)
     el.style.cssText+=';background:#17152a;color:'+h.color+';padding:.22em .55em;border-radius:.25em'
     return el
   })
+  bottom.style.zIndex='0'
+  for(const chip of chips)chip.style.zIndex='1'
   const phone=!!players[0].seat
   const trail=ctx.ui.label('',50,64,3.4)
   trail.style.cssText+=';width:3vmin;height:2vmin;border-radius:60%;background:#38ddc8;box-shadow:-1.6vmin .3vmin #45bfa8,-3vmin .3vmin #2b9287'
@@ -160,21 +160,25 @@ export function mount(ctx:Context){
       }
       demo.hidden=!!at||!phone
       if(!demo.hidden)demo.style.rotate=(ctx.reduced?150:130+50*Math.cos(age*4))+'deg'
-      const key=[round,id,at,left<=0,bells,bait,verdict,...hands.map(h=>h.ready)].join('/')
+      const key=[round,id,at,left<=0,bells,bait,left<1.2,verdict,...hands.map(h=>h.ready)].join('/')
       if(key===last)return
       last=key
-      info.textContent=(solo?'Rival '+(rival+1)+' / 6    •    '+lives+' lives':party?'Last draw is out':'First to three')+'     /     '+rules[rule]
-      const ready=hands.every(h=>h.ready||h.out)
-      label.textContent=verdict||(!at?ready?'Steady…':phone?'Point down':'Hold Space':left<=0?'DRAW!':bells?rule===2?'Blue!   Wait':bells+'   /   3':bait===1?trick+'!':'Easy…')
-      label.style.background=left<=0&&!result?'#dc331e':'#251832'
+      const setup=!at&&!result
+      const trickName=['Cough!','BANG!','Chirp!','Ding…?','Knock knock!','Achoo!'][rivals.findIndex(r=>r[3]===trick)]
+      const mode=solo?'Rival '+(rival+1)+' / 6    •    '+lives+' lives':party?'Last draw is out':'First to three'
+      info.textContent=verdict||(setup?mode+'   /   '+rules[rule]:left<=0?'DRAW!':
+        bells?rule===2?'Blue!   Wait':bells+'   /   3':bait===1?trickName:left<1.2?'':bait===0?rules[rule]:'')
+      info.style.color=left<=0&&!result?'#ff6234':'#ffda74'
       chips.forEach((el,i)=>{
         const h=hands[i]
+        el.hidden=!result&&!setup
         el.textContent=h.name.slice(0,hands.length>2?8:14)+'   '+(result?h.time===foul?'Early!':h.time>=miss?'Miss':h.time?h.time+' ms':'Out':h.out?'Out':!h.ready?'↓':solo||party?'Ready':h.wins+' / 3')
       })
-      bottom.textContent=result?'Local clocks   /   Within '+tolerance+' ms is a draw at this sensor rate.':
-        phone?!at?'Top edge to the floor   •   Hold tight and clear some space':rule===3?'Raise level and tap Bottle':'Raise level and tap Stamp':
-        'Try it   /   Hold Space, release on cue, then click'+(rule===3?' on the right':'')
-      label.style.maxWidth='90vw';label.style.whiteSpace='normal';label.style.textAlign='center'
+      bottom.textContent=result||setup?'':!phone?'Release Space and click'+(rule===3?' on the right':''):
+        left<=0?rule===3?'Hit the bottle!':'Raise level and tap':!bait&&rule===3?'Tap Bottle on the bell':''
+      if(setup)info.textContent=phone?'Top edge down   •   Hold tight and clear some space':'Try it   /   Hold Space to holster'
+      if(setup&&round)info.textContent=mode+'   /   '+rules[rule]
+      if(!setup&&!result&&!bait)info.textContent=mode+'   /   '+rules[rule]
 
     },
     pause(){},resume(){if(!result)reset=true;else result=clock()},dispose(){}}
