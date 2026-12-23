@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict'
+import {path,jobs} from './rules.ts'
+const probe=host=>host.evaluate(()=>window.arcade.session.game.probe())
+export default async function play({host,phones,n,shot,touch,wait,pair,sample,command}){
+ const skip=dt=>host.evaluate(dt=>window.arcade.session.advance(dt),dt)
+ const press=async(i,id='action')=>{
+  await touch(i,id,.5,.5,'pointerdown');await wait(42);await touch(i,id,.5,.5,'pointerup');await wait(68)
+ }
+ const pose=(i,x,y=0)=>sample(i,{gamma:Math.round(30*x),beta:Math.round(30*y)})
+ await shot('tutorial')
+ if(!n){
+  await host.keyboard.down('ArrowRight');await skip(.65);await host.keyboard.up('ArrowRight');await shot('dial')
+  await skip(820);await skip(9);await shot('results');return
+ }
+ let prev=-1,cover=-1,pump=-1,pumping=false
+ const taken=new Set()
+ for(let iter=0;iter<490;iter++){
+  const s=await probe(host),i=s.stage%n,j=(i+1)%n
+  if(s.failed)throw Error('Alarm '+JSON.stringify(s))
+  if(prev!==s.stage){
+   console.log('Stage',s.stage,'at',Math.floor(s.total),'alarm',Math.floor(s.alarm))
+   if(cover>=0)await touch(cover,'action',.5,.5,'pointerup')
+   if(pumping)await touch(pump,'action',.5,.5,'pointerup')
+   pumping=false;pump=(i+3)%n
+   cover=s.v>0&&s.v<6&&n>1?j:-1
+   if(cover>=0)await touch(cover,'action',.5,.5,'pointerdown')
+   prev=s.stage
+   if(s.v===1&&command==='check'){
+    await pair(0,true);await host.click('#overlay button:enabled');await wait(350)
+    if(cover>=0)await touch(cover,'action',.5,.5,'pointerdown')
+   }
+  }
+  if(s.v===7){await wait(380);await shot('paper');await skip(9);break}
+  if(s.v===6){await shot('getaway');await skip(6.12);continue}
+  if(n>2)await pose((i+2)%n,.42*Math.sin((s.age+.28)*.56+s.job))
+  if(n>3&&(pumping?s.pressure>.62:s.pressure<.35)){
+   pumping=!pumping;await touch(pump,'action',.5,.5,pumping?'pointerdown':'pointerup')
+  }
+  if(s.v===0){
+   const target=jobs[s.job].gates[s.count]
+   const angle=s.angle+Math.max(-3,Math.min(3,target-s.angle))
+   await sample(i,{alpha:-Math.round(15*angle)});await wait(102)
+   await skip(.18)
+   const now=await probe(host)
+   if(now.near&&now.lamp&&now.pump){
+    if(!taken.has(0)){await shot('dial');taken.add(0)}
+    await press(n===1?i:j)
+   }
+  }
+  if(s.v===1){
+   await pose(i,.26*Math.sin((s.age+.22)*.91)-s.x-.21*s.vx,.23*Math.cos((s.age+.22)*.75)-s.y-.21*s.vy)
+   await wait(66);await skip(.39)
+  }
+  if(s.v===2||s.v===4){
+   await pose(i,s.tx);await wait(82);await skip(.46)
+   if(s.v===2&&(await probe(host)).hold>.27)await press(i)
+  }
+  if(s.v===3){
+   const pts=path(s.job,s.count),[x,y]=pts[s.hold]
+   if(s.pop>0){await skip(.35);continue}
+   await touch(i,'trace',.5+x/2,.5+y/2,s.hold?'pointermove':'pointerdown')
+   await wait(78)
+   if((await probe(host)).count!==s.count)await touch(i,'trace',.5,.5,'pointerup')
+   await skip(.12)
+  }
+  if(s.v===5){await wait(52);await skip(.64)}
+  if(s.v>0&&!taken.has(s.v)&&s.age>1){
+   taken.add(s.v);await shot(['dial','balance','picks','wires','lasers','guard'][s.v])
+   if(s.v===2&&n===1){
+    await phones[0].setViewportSize({width:844,height:390});await wait(160);await shot('wide')
+    await phones[0].setViewportSize({width:390,height:844})
+   }
+  }
+ }
+ const s=await probe(host)
+ assert.equal(s.stage,7,JSON.stringify(s))
+ await host.waitForSelector('#overlay')
+ await Promise.all(phones.map(p=>p.waitForSelector('[data-id=again]')))
+ await shot('results')
+}

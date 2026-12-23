@@ -15,9 +15,9 @@ export default {
   ],
   "steps": [
     "Listen closely",
-    "Turn slowly"
+    "Reverse after each gate"
   ],
-  "keys": "Arrows turn",
+  "keys": "Arrows turn and tilt · Space sets · Mouse traces · J changes job",
   "poster": "/media/insidejob.jpg",
   "video": "/media/insidejob.mp4"
 } satisfies Meta
