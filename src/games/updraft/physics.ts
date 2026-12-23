@@ -56,6 +56,8 @@ export function journey(p:Plane,u:Controls,dt:number,mode:number,time:number){
   if(ribbon)p.v=Math.min(35,p.v+dt*7)
   const before={x:p.x,y:p.y,z:p.z}
   fly(p,u,dt,lift)
+  // A blocked descent cannot keep paying out dive speed at water or roof level.
+  const airborne=p.y
   let clearance=p.y
   for(const b of blocks){
     const dx=Math.abs(p.x-b.x)-b.w,dz=Math.abs(p.z-b.z)-b.d
@@ -67,7 +69,11 @@ export function journey(p:Plane,u:Controls,dt:number,mode:number,time:number){
     else{p.z=b.z+Math.sign(p.z-b.z)*(b.d+.8);p.heading=wrap(Math.PI-p.heading)}
     if(!p.impact){p.v*=.82;p.impact=.6}
   }
-  if(p.y<1){p.y=1;p.v=Math.max(10,p.v);p.impact=.3}
+  if(p.y<1){p.y=1;p.impact=.3}
+  if(p.y>airborne){
+    p.v=Math.sqrt(Math.max(16,p.v*p.v-19.62*(p.y-airborne)))
+    p.vertical=0
+  }
   if(Math.abs(p.x)>242||p.z>115||p.z< -910){
     p.heading=Math.atan2(-p.x,p.z+360);p.impact=.3
     p.x=clamp(p.x,242);p.z=Math.min(115,Math.max(-910,p.z))

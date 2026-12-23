@@ -54,3 +54,9 @@ test('both routes are flyable without relocating or replenishing the plane',asyn
     assert.equal(mode?f.ring:f.mail,mode?rings.length:boxes.length)
   }
 })
+test('holding tuck against the river cannot generate speed',()=>{
+  const f=plane()
+  f.y=1
+  for(let i=0;i<120;i++)journey(f,{...level,tuck:true},1/60,2,1)
+  assert.ok(f.v<17&&f.y===1)
+})
