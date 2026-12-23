@@ -2,7 +2,11 @@
 
 **Laptop or desktop + phone required.** One phone per player. Share one computer for split screen or use two computers for online play.
 
-[Play the game](https://jink-court.eyal-shechtman.workers.dev/) · [Watch the seven-second demo](hub-assets/court-loop.mp4?raw=1)
+[Play the game](https://jink-court.eyal-shechtman.workers.dev/) · [Watch the silent arcade loop](hub-assets/court-loop.mp4?raw=1)
+
+[Watch the eight-second demo with audio](hub-assets/court-demo.mp4?raw=1)
+
+The living-room shot uses an AI-generated player. Both screens show captured Court gameplay with scripted inputs. The TV mirrors the computer and is optional. Keep this video for explicit playback.
 
 ![The two rooftop courts](hub-assets/court-card.webp)
 
