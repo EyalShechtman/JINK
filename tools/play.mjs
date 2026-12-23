@@ -17,8 +17,8 @@ mkdirSync(out,{recursive:true})
 const cache=homedir()+'/Library/Caches/ms-playwright/'
 const installed=readdirSync(cache).filter(s=>/^chromium-\d+$/.test(s)).sort().reverse()
   .map(s=>cache+s+'/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing').find(p=>existsSync(p))
-const dev=args.includes('--dev')?await (await import('vite')).createServer({server:{middlewareMode:true,hmr:false}}):null
-const server=createServer(dev?.middlewares||sirv('dist'))
+const dev=args.includes('--dev')?await (await import('vite')).createServer({server:{middlewareMode:true,hmr:false,ws:false}}):null
+const server=createServer(dev?.middlewares||sirv(opt('dist','dist')))
 attachRelay(server)
 server.listen(port,'127.0.0.1')
 await once(server,'listening')
@@ -104,6 +104,7 @@ try{
   }else{
     if(args.includes('--hub')){
       if(n&&!args.includes('--no-sensors')){
+        await host.locator('a[href="/'+slug+'/"]').first().evaluate(a=>a.scrollIntoView({block:'center'}))
         const aim=await host.locator('a[href="/'+slug+'/"]').evaluate(a=>{
           const r=a.getBoundingClientRect()
           return {alpha:-(2*(r.x+r.width/2)/innerWidth-1)*.59*180/Math.PI,
@@ -132,7 +133,7 @@ try{
       const memory=[]
       for(let i=0;i<3;i++){
         await host.evaluate(()=>window.arcade.go('/'))
-        assert.equal(await host.locator('canvas').count(),0)
+        assert.equal(await host.locator('#stage canvas').count(),0)
         await host.locator('a[href="/'+slug+'/"]').click()
         if(n)await phones[0].waitForSelector('[data-id=start]')
         await start()

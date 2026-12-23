@@ -54,8 +54,6 @@ addEventListener('devicemotion',e=>{
   last=now
   const wheel=main.querySelector<HTMLElement>('.wheel')
   if(wheel)wheel.style.transform='rotate('+(-s.wheel*78)+'deg)'
-  const ball=main.querySelector<HTMLElement>('.level b')
-  if(ball)ball.style.transform='translate('+Math.max(-15,Math.min(15,s.roll*40))+'vmin,'+Math.max(-15,Math.min(15,s.pitch*40))+'vmin)'
   const fields:Partial<Motion>={}
   if(has('tilt')) Object.assign(fields,{roll:s.roll,pitch:s.pitch})
   if(has('wheel')) fields.wheel=s.wheel
@@ -160,7 +158,18 @@ function draw(){
   main.querySelector('span')!.textContent=game?.name||'Jink City'
   main.querySelector('b')!.textContent=layout.icon||pet.value
   const zone=main.querySelector('section')!
-  if(!layout.controls.some(c=>c.id==='again'))zone.before(gesture(layout.slug,layout.gesture))
+  const menu=layout.controls.some(c=>['start','again','select','home'].includes(c.id)||/^vote[0-9]/.test(c.id))
+  const standby=!layout.bare&&!layout.controls.length&&!layout.modes.length
+  main.classList.toggle('menu',menu||standby)
+  if(menu||standby){
+    main.querySelector('header b')!.textContent=name.value&&name.value!==pet.value?name.value+' · '+pet.value:pet.value
+    const art=document.createElement('img')
+    art.className='padArt';art.alt=''
+    art.src='/art/'+(game?.slug||'jink')+'.webp'
+    zone.before(art)
+    if(standby)zone.textContent='Keep this tab open.'
+  }
+  if(!standby&&!layout.controls.some(c=>c.id==='again'||c.id.startsWith('vote')))zone.before(gesture(layout.slug,layout.gesture))
   if(missing&&layout.modes.length){
     zone.before('No motion. Allow sensors in site settings and reload, or drag below.')
     zone.append(control({kind:'stick',label:'Drag',id:'substitute'}))
@@ -170,8 +179,9 @@ function draw(){
   const playing=layout.slug==='tilthouse'&&has('tilt')&&!missing
   main.classList.toggle('house',playing)
 
-  for(const c of layout.controls)(c.region?main:c.id==='pauseGame'&&layout.controls.length>1?main.querySelector('footer')!:zone).append(control(c))
+  for(const c of layout.controls)(c.region?main:c.id==='pauseGame'&&!menu&&layout.controls.length>1?main.querySelector('footer')!:zone).append(control(c))
   main.querySelector('footer button:first-child')!.addEventListener('click',()=>{center();tone(500,.1)})
+  if((menu||standby)&&!layout.modes.length)main.querySelector('footer button')!.setAttribute('hidden','')
   if(!lock) main.querySelector('footer')!.append('Tap to stay awake')
   statusText()
   void face.show(layout,missing)
@@ -215,6 +225,7 @@ form.onsubmit=e=>{
   localStorage.setItem('animal',pet.value)
   const value=code.value.toUpperCase()
   link?.stop()
+  main.className=''
   main.textContent='Finding the TV…'
   face?.stop()
   face=surface(main,pet.value as Animal,audio,(id,value)=>send({type:'custom',id,value}),
@@ -222,7 +233,7 @@ form.onsubmit=e=>{
   link=connect({role:'phone',code:value,secret:value===room?secret:undefined,name:nickname,animal:pet.value},seats=>{
     if(!seats.some(s=>!s.seat&&s.connected)){face.stop();layout=undefined;main.textContent='Waiting for the TV…'}
   },receive,expired=>{
-    face.stop();layout=undefined
+    face.stop();layout=undefined;main.className=''
     if(expired){main.replaceChildren(form);form.querySelector('small')!.textContent='Check the TV code and try again.'}
     else main.textContent='Reconnecting…'
   })

@@ -1,4 +1,4 @@
-@import '@fontsource/lilita-one/latin-400.css';
+@font-face{font-family:'Lilita One';src:url('@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2');font-display:swap}
 @font-face{font-family:'Nunito Variable';src:url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2');font-weight:200 1000;font-display:swap}
 *{box-sizing:border-box}
 :root{--cream:#fff4d9;--ink:#1c1a40;--accent:#ff5637;--base:#203463;--title:'Lilita One',sans-serif;font:800 clamp(17px,2.2vmin,34px) 'Nunito Variable',sans-serif;background:var(--ink);color:var(--cream)}

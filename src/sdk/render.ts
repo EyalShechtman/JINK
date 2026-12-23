@@ -16,13 +16,14 @@ export function disposeTree(root:T.Object3D){
   if(root instanceof T.Scene&&root.background instanceof T.Texture)root.background.dispose()
 }
 export function display(container:HTMLElement){
-  renderer??=new T.WebGLRenderer({antialias:true,alpha:false})
+  renderer??=new T.WebGLRenderer({antialias:true,alpha:true})
   const gl=renderer
   gl.shadowMap.enabled=true
   gl.shadowMap.type=T.PCFShadowMap
   gl.toneMapping=T.NoToneMapping
   gl.toneMappingExposure=1
   gl.autoClear=true
+  gl.setClearColor(0,1)
   gl.setPixelRatio(1)
   const canvas=gl.domElement
   container.prepend(canvas)

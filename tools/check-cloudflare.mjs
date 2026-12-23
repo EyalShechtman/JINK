@@ -103,6 +103,14 @@ async function partyCheck(){
   await host.read()
   host.send({id:1,to:1,event:{type:'haptic',pattern:[20]}})
   await back.expect({from:0,id:1,event:{type:'haptic',pattern:[20]}})
+  await host.expect({ack:1})
+  const face={type:'face',state:{turn:2,ready:true}}
+  host.send({id:2,to:1,event:face})
+  await back.expect({from:0,id:2,event:face})
+  const custom={type:'custom',id:'draw',value:.25}
+  back.send({id:2,to:0,event:custom})
+  await host.expect({ack:2})
+  await host.expect({from:1,id:2,event:custom})
   back.close();host.close()
   console.log('Passed party pairing, control delivery, resume and haptics')
 }

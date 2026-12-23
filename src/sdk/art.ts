@@ -1,7 +1,7 @@
 import * as T from 'three'
-import {Batch,texture,cream,gold,ink,sides} from '../art/shapes'
+import {Batch,texture,cream,gold,ink,orange,sides} from '../art/shapes'
 import type {Animal} from './types'
-export {Batch,texture,cream,gold,ink,sides}
+export {Batch,texture,cream,gold,ink,orange,sides}
 export {skyline} from '../art/rooftop'
 export {contactMap} from '../art/athlete'
 export function sky(top='#603973',bottom='#ff9451'){

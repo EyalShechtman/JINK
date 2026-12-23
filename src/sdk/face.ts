@@ -51,7 +51,7 @@ export function surface(main:HTMLElement,animal:Animal,audio:AudioContext,send:F
   async function show(l:Layout,missing:boolean){
     layout=l
     const load=faces['../games/'+l.slug+'/pad.ts']
-    if(!load||missing&&l.modes.length||l.controls.some(c=>['home','start','again','select'].includes(c.id)))return stop()
+    if(!load||!l.bare&&!l.controls.length&&!l.modes.length||missing&&l.modes.length||l.controls.some(c=>['home','start','again','select'].includes(c.id)))return stop()
     if(slug===l.slug){
       if(api){main.prepend(api.canvas);api.color=l.playerColor||api.color;zones.forEach(z=>main.append(z))}
       main.classList.toggle('bare',!!current&&!!l.bare)
