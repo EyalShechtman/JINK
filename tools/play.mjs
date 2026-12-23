@@ -46,7 +46,7 @@ try{
     return p
   }
   const host=await page(+opt('width',1440),+opt('height',900)),phones=[]
-  const suffix='?harness'+(video||args.includes('--capture')?'&capture':'')
+  const suffix='?harness'+(video||args.includes('--capture')?'&capture&seconds='+(+opt('frames',480)/60):'')
   await host.goto(origin+'/'+(args.includes('--hub')?'':slug+'/')+suffix)
   await host.waitForFunction(()=>window.arcade?.url)
   async function pair(i,reload=false){

@@ -126,7 +126,7 @@ export function mount(ctx:Context){
       for(const l of lanes)if(l.step(dt)||!left){
         const winner=left?l:[...lanes].sort((a,b)=>b.level-a.level)[0]
         const medal=!left?'Time up':elapsed<55?'Gold':elapsed<95?'Silver':'Bronze'
-        ctx.finish({title:(lanes.length>1?winner.p.name+' · ':'')+medal,
+        ctx.finish({winnerSeat:winner.p.seat,unit:"points",title:(lanes.length>1?winner.p.name+' · ':'')+medal,
           stat:winner.level+(winner.level===1?' floor · ':' floors · ')+elapsed.toFixed(1)+' s · '+winner.hits+(winner.hits===1?' bump':' bumps'),
           score:winner.level*1000+left})
         break
