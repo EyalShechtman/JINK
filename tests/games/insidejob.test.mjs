@@ -1,0 +1,39 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {dial,tick,distance} from '../../src/games/insidejob/dial.ts'
+import {jobs,advance,create,verb,path} from '../../src/games/insidejob/rules.ts'
+const idle={angle:0,detent:0,down:false,tap:false,x:0,y:0,u:0,v:0,steady:1,shake:0}
+test('dial crosses seam, resists wobble, preserves position after recentre',()=>{
+ const d=dial()
+ for(let i=0;i<100;i++)d.advance(i*tick*.25)
+ assert.equal(d.advance(25*tick).detent,25)
+ d.centre(0)
+ assert.equal(d.advance(-.52*tick).detent,25)
+ assert.equal(distance(-1,23),0)
+})
+test('a spotter must confirm private clicks and roles need light',()=>{
+ const s=create(),a={...idle,angle:4,detent:4,tap:true}
+ advance(s,[a,idle],1/60);assert.equal(s.count,0)
+ advance(s,[a,a,{...idle,x:1}],1/60);assert.equal(s.count,0)
+ advance(s,[a,a,idle],1/60);assert.equal(s.count,1)
+})
+test('all five routes playable, including tray dynamics and wire path',()=>{
+ for(let job=0;job<jobs.length;job++){
+  const s=create(job)
+  for(let i=0;i<18000&&s.stage<7;i++){
+   const v=verb(s),a={...idle,down:true}
+   if(v===0)a.angle=a.detent=jobs[job].gates[s.count]
+   if(v===1){a.x=s.tx-s.x;a.y=s.ty-s.y}
+   if(v===2||v===4)a.x=s.tx
+   if(v===3)[a.u,a.v]=path(job,s.count)[s.hold]
+   a.tap=v===0||v===2&&s.hold>.3
+   advance(s,[a],1/60)
+  }
+  assert.equal(s.stage,7);assert.equal(s.failed,false)
+ }
+})
+test('movement near the guard raises alarm, mistakes end a heist',()=>{
+ const s=Object.assign(create(),{active:true,stage:5,age:3,alarm:98})
+ advance(s,[{...idle,shake:.9}],1/60);advance(s,[idle],1/60)
+ assert.equal(s.failed,true)
+})
