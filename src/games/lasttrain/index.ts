@@ -24,8 +24,7 @@ export function mount(ctx:Context){
   const rumble=audio.loop()
   const end=()=>{
     const sum=(f:(a:typeof crew[number])=>number)=>crew.reduce((n,a)=>n+f(a),0)
-    const leader=crew.length===2&&crew[0].score!==crew[1].score?players[Number(crew[1].score>crew[0].score)].seat:undefined
-    ctx.finish({winnerSeat:leader,title:phase===3?'All aboard!':'End of the line',score:sum(a=>a.score),
+    ctx.finish({cooperative:true,winnerSeats:phase===3?players.map(p=>p.seat):[],title:phase===3?'All aboard!':'End of the line',score:sum(a=>a.score),
       scores:Object.fromEntries(players.map((p,i)=>[p.seat,crew[i].score+' pts'])),
       stat:sum(a=>a.score)+' pts · '+Math.round(100*sum(a=>a.hits)/Math.max(1,sum(a=>a.shots)))+'% accuracy · '+Math.max(...crew.map(a=>a.best))+' streak · '+sum(a=>a.secrets)+' secrets · '+sum(a=>a.critical)+' head stamps'})
   }

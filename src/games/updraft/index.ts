@@ -100,7 +100,11 @@ export function mount(ctx:Context){
     audio.intensity(.22+.13*peak)
     if(started&&(planes.some(f=>f.done)||mode!==2&&time>=180)){
       const winner=planes.slice().sort((a,b)=>Number(!!b.done)-Number(!!a.done)||b.ring-a.ring||b.points-a.points)[0]
-      ctx.finish({winnerSeat:players[planes.indexOf(winner)].seat,title:n>1?players[planes.indexOf(winner)].name+' wins':winner.landed?'Touchdown':winner.done?'Clear skies':'Time up',
+      const winnerSeats=players.filter((_,i)=>{
+        const f=planes[i]
+        return !!f.done===!!winner.done&&f.ring===winner.ring&&f.points===winner.points
+      }).map(p=>p.seat)
+      ctx.finish({winnerSeats,title:winnerSeats.length>1?'Tie game':n>1?players[planes.indexOf(winner)].name+' wins':winner.landed?'Touchdown':winner.done?'Clear skies':'Time up',
         scores:Object.fromEntries(players.map((p,i)=>{
           const {ring,mail,points}=planes[i],pts=Math.round(points)
           const progress=mode===1?ring+(ring===1?' ring':' rings'):mode===0?mail+' delivered':''

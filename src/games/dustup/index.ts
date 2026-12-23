@@ -51,7 +51,9 @@ export function mount(ctx:Context){
       audio.intensity(time<13?.93:.52)
       if(phase==='done'){
         const best=[...m.cars].sort((a,b)=>b.score-a.score||b.points-a.points)[0]
-        ctx.finish({scores:Object.fromEntries(players.map((p,i)=>[p.seat,m.cars[i].score])),winnerSeat:players[best.i]?.seat??-1,title:names[best.i]+' wins the roof',stat:best.score+' points · '+peak+' collisions',score:Math.max(...m.cars.slice(0,players.length).map(c=>c.score))})
+        const leaders=m.cars.filter(c=>c.score===best.score&&c.points===best.points)
+        const winnerSeats=leaders.flatMap(c=>players[c.i]?[players[c.i].seat]:[])
+        ctx.finish({scores:Object.fromEntries(players.map((p,i)=>[p.seat,m.cars[i].score])),winnerSeats,title:leaders.length>1?'Tie game':names[best.i]+' wins the roof',stat:best.score+' points · '+peak+' collisions',score:Math.max(...m.cars.slice(0,players.length).map(c=>c.score))})
       }
     },
     render(){

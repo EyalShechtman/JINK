@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readdirSync,readFileSync,existsSync} from 'node:fs'
+import {rank} from '../src/games/standoff/rules.ts'
 import {parseSync} from 'vite'
 import {runInNewContext} from 'node:vm'
 
@@ -35,16 +36,34 @@ test('every multiplayer finish supplies one result per controller seat',()=>{
       const rows=runInNewContext('('+source.slice(expr.start,expr.end)+')',fixture)
       assert.deepEqual(Object.keys(rows),single?['2']:['2','7'],slug)
       if(slug==='updraft')assert.deepEqual(Object.values(rows),['1 ring · 400 pts','1 ring · 300 pts'])
-      if(!single&&['kitearrow','nightlanes','skylinks'].includes(slug)){
-        const tied=result.properties.find(p=>p.key?.name==='winnerSeats')?.value
-        assert.ok(tied,slug+' must identify tied seats')
+      const evaluate=(node,ctx)=>runInNewContext('('+source.slice(node.start,node.end)+')',ctx)
+      const field=name=>result.properties.find(p=>p.key?.name===name)?.value
+      if(!single&&['kitearrow','nightlanes','skylinks','lasttrain','dustup','hairpin','nightcatch','tilthouse','updraft'].includes(slug)){
+        assert.ok(field('winnerSeats'),slug+' must identify tied or shared winners')
         const players=[{seat:2},{seat:5},{seat:7}]
         const scores=[100,0,100]
-        const game={players,scores,score:100,best:3,winner:{score:100},
+        const game={players,scores,score:100,left:0,phase:3,
           bows:players.map((p,i)=>({p,score:scores[i]})),
-          lanes:players.map((p,i)=>({p,total:i===1?7:3}))}
-        const seats=runInNewContext('('+source.slice(tied.start,tied.end)+')',game)
-        assert.deepEqual([...seats],[2,7],slug)
+          planes:scores.map(points=>({ring:1,points})),
+          cars:[{rank:1},{rank:2},{rank:1}],
+          m:{cars:scores.map((score,i)=>({score,i,points:score}))},
+          lanes:players.map((p,i)=>({p,total:i===1?7:3,level:2,hits:i===1?2:1,f:{score:scores[i]}}))}
+        game.winner={score:100,rank:1,...game.planes[0],...game.lanes[0]}
+        game.f=game.winner.f
+        if(slug==='skylinks'||slug==='dustup')game.best=evaluate(bindings.get('best'),game)
+        if(slug==='dustup'||slug==='tilthouse')game.leaders=evaluate(bindings.get('leaders'),game)
+        const tied=field('winnerSeats')
+        const seats=()=>[...evaluate(tied.type==='Identifier'?bindings.get(tied.name):tied,game)]
+        if(slug==='lasttrain'){
+          assert.equal(evaluate(field('cooperative'),game),true)
+          assert.deepEqual(seats(),[2,5,7])
+          game.phase=2
+          assert.deepEqual(seats(),[])
+        }else assert.deepEqual(seats(),[2,7],slug)
+      }
+      if(slug==='standoff'){
+        const {index}=rank([610,320].map((time,index)=>({time,index,rate:10})),false)
+        assert.equal(evaluate(field('winnerSeat'),{players,winner:index}),7)
       }
       for(const value of Object.values(rows))assert.ok(Number.isFinite(value)||typeof value==='string'&&value.trim()&&!/undefined|NaN|Played/.test(value),slug)
     }

@@ -132,3 +132,23 @@ test('score rows use singular point units and preserve distances',()=>{
   assert.equal(scoreText(1,'cm'),'1 cm')
   assert.equal(scoreText(12),'12 pts')
 })
+test('season credits only data-backed seats regardless of display names or title',()=>{
+  const roster=['Draw','🎯','Tie'].map((name,i)=>({seat:i+1,name}))
+  const night=new Season(5,roster,[])
+  for(const [result,expected] of [
+    [{title:'Tie game',scores:{1:100,2:100,3:0}},[1,2]],
+    [{title:'Draw',score:3,scores:{1:3,2:3,3:3}},[1,2,3]],
+    [{title:'🎯 wins',score:0,scores:{1:0,2:0,3:0},winnerSeats:[1,2,3]},[]],
+    [{title:'Tie',cooperative:true,score:42,scores:{1:40,2:0,3:2}},[1,2,3]],
+    [{title:'Draw',cooperative:true,score:42,winnerSeats:[]},[]]
+  ]){
+    const seats=winner(roster,result)
+    assert.deepEqual(seats,expected)
+    night.score(seats)
+  }
+  assert.deepEqual([...night.wins.values()],[3,3,2])
+  assert.deepEqual(night.champions,roster.slice(0,2))
+  for(const result of [{score:0,cooperative:true},{score:2,winnerSeat:-1},{score:3,scores:{1:3,2:1}},
+    {score:1,scores:{1:'3 s',2:'2 s',3:'1 s'}},{score:2,scores:{1:2,2:Infinity,3:2}}])
+    assert.deepEqual(winner(roster,result),[])
+})

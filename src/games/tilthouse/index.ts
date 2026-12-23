@@ -136,14 +136,16 @@ export function mount(ctx:Context){
       target.textContent=elapsed<55?'Gold · 0:55':elapsed<95?'Silver · 1:35':'Bronze · 3:00'
       timer.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
       ctx.audio.intensity(.36+.1*Math.max(...lanes.map(l=>l.level)))
-      for(const l of lanes)if(l.step(dt)||!left){
-        const winner=left?l:[...lanes].sort((a,b)=>b.level-a.level||a.hits-b.hits)[0]
+      const finished=lanes.filter(l=>l.step(dt))
+      if(finished.length||!left){
+        const winner=left?finished[0]:[...lanes].sort((a,b)=>b.level-a.level||a.hits-b.hits)[0]
+        const leaders=left?finished:lanes.filter(l=>l.level===winner.level&&l.hits===winner.hits)
+        const winnerSeats=winner.level&&(left||lanes.length>1)?leaders.map(l=>l.p.seat):[]
         const medal=!left?lanes.length>1?'Takes the lead!':'Keep rolling!':elapsed<55?'Gold':elapsed<95?'Silver':'Bronze'
         const scores=Object.fromEntries(lanes.map(l=>[l.p.seat,l.level?l.level+(l.level===1?' floor':' floors')+' · '+l.hits+(l.hits===1?' bump':' bumps'):'Playroom']))
-        ctx.finish({winnerSeat:winner.level&&(left||lanes.length>1)?winner.p.seat:-1,unit:'points',scores,title:(lanes.length>1?winner.p.name+' · ':'')+medal,
+        ctx.finish({winnerSeats,unit:'points',scores,title:winnerSeats.length>1?'Tie game':(lanes.length>1?winner.p.name+' · ':'')+medal,
           stat:!winner.level?'Sneak past the train. Brake on the turn!':left?'All 6 floors in '+elapsed.toFixed(1)+' s':features[winner.level],
           score:winner.level*1000+left})
-        break
       }
     },
     render(){lanes.forEach(l=>l.render())},

@@ -80,13 +80,13 @@ export function scoreText(value:number|string,unit='pts'){
 }
 export function winner(players:Player[],r:Result){
   if(r.score<=0)return []
-  if(r.winnerSeats)return r.winnerSeats
-  if(r.winnerSeat!==undefined)return [r.winnerSeat]
-  // Legacy numeric results use high score. Team results and formatted units are never parsed.
-  if(!r.cooperative&&players.every(p=>typeof r.scores?.[p.seat]==='number')){
-    const best=Math.max(...players.map(p=>Number(r.scores![p.seat])))
-    if(best<=0)return []
-    return players.filter(p=>r.scores![p.seat]===best).map(p=>p.seat)
-  }
-  return players.map(p=>p.seat)
+  const seats=players.map(p=>p.seat)
+  if(r.winnerSeats)return seats.filter(seat=>r.winnerSeats!.includes(seat))
+  if(r.winnerSeat!==undefined)return seats.filter(seat=>seat===r.winnerSeat)
+  if(r.cooperative||seats.length===1)return r.score>0?seats:[]
+  // Only complete numeric high scores can be ranked without an explicit outcome.
+  const scores=seats.map(seat=>r.scores?.[seat])
+  if(!scores.every(v=>typeof v==='number'&&Number.isFinite(v)))return []
+  const best=Math.max(...scores.map(Number))
+  return best>0?seats.filter((_,i)=>scores[i]===best):[]
 }

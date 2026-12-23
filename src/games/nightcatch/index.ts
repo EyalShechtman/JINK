@@ -92,8 +92,9 @@ export function mount(ctx:Context){
   const win=lanes.reduce((a,b)=>a.f.score>=b.f.score?a:b)
   if(ending||mode===1&&elapsed>=180||mode===2&&win.f.casts>=5&&win.f.state==='ready'||mode===0&&win.f.count>=6&&win.f.state==='ready'){
    const {p,f}=win
-   ctx.finish({winnerSeat:p.seat,unit:'cm',scores:Object.fromEntries(lanes.map(l=>[l.p.seat,l.f.score+' cm'])),
-    title:n>1?p.name+' wins':f.count+' on deck',score:f.score,stat:f.best?names[f.record]+' · '+f.best+' cm · '+f.score+' cm total':'No bites landed'})
+   const winnerSeats=lanes.filter(l=>l.f.score===f.score).map(l=>l.p.seat)
+   ctx.finish({winnerSeats,unit:'cm',scores:Object.fromEntries(lanes.map(l=>[l.p.seat,l.f.score+' cm'])),
+    title:winnerSeats.length>1?'Tie game':n>1?p.name+' wins':f.count+' on deck',score:f.score,stat:f.best?names[f.record]+' · '+f.best+' cm · '+f.score+' cm total':'No bites landed'})
   }
  },
  render(){
