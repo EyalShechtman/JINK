@@ -1,17 +1,17 @@
 export const splits=[[2,4],[3,6],[2,5,8],[4,7,8],[3,9],[2,10],[4,5,7,8],[5,7,10],[4,6],[7,10]]
 export function card(rolls:number[],frames=10){
   let i=0,total=0
-  const marks:string[]=[]
+  const marks:string[]=[],totals:number[]=[]
   for(let f=1;f<=frames;f++){
     const a=rolls[i],b=rolls[i+1],c=rolls[i+2],strike=a===10,spare=!strike&&a+b===10,last=f===frames
     const mark=(v:number)=>v===undefined?'':v===10?'X':v===0?'–':String(v)
     if(a!==undefined)marks.push(mark(a)+(strike&&!last?'':spare?'/':mark(b))+(last&&c!==undefined?strike&&b!==10&&b+c===10?'/':mark(c):''))
-    if((strike||spare)?c!==undefined:b!==undefined)total+=a+b+(strike||spare?c:0)
+    if((strike||spare)?c!==undefined:b!==undefined){total+=a+b+(strike||spare?c:0);totals.push(total)}
     const count=last&&(strike||spare)?3:strike?1:2
-    if(i+count>rolls.length)return {total,marks,frame:f,done:false,fresh:i===rolls.length||last&&(spare||strike&&(b===undefined||b===10))}
+    if(i+count>rolls.length)return {total,marks,totals,frame:f,done:false,fresh:i===rolls.length||last&&(spare||strike&&(b===undefined||b===10))}
     i+=count
   }
-  return {total,marks,frame:frames,done:true,fresh:true}
+  return {total,marks,totals,frame:frames,done:true,fresh:true}
 }
 export function rack(ids?:number[],random=()=>.5){
   let id=0

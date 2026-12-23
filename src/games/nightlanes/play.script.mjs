@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 export default async function play({host,n,shot,touch,sample,wait,phones,pair,tap,command,noSensors}){
   const game=fn=>host.evaluate(fn)
+  if(process.env.SWING_FPS){
+    const {measure}=await import('../nightlanes/measure.mjs')
+    return measure({slug:'nightlanes',host,phones,touch,tap,wait})
+  }
   const ready=()=>host.waitForFunction(()=>window.arcade.session.game.state==='roll')
   if(noSensors){
     await phones[0].waitForSelector('[data-id=substitute]')
@@ -14,7 +18,7 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
   }
   await shot('tutorial')
   if(n){
-    await touch(0,'aim',.54,.5);await touch(0,'aim',.54,.5,'pointerup')
+    await touch(0,'aim',.56,.5);await touch(0,'aim',.56,.5,'pointerup')
     await touch(0,'grip',.5,.5)
     for(const beta of [-15,-32,-37,-24,-4,15,27]){
       await sample(0,{beta,a:[0,0,11]});await wait(41)
@@ -35,6 +39,8 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
     await wait(180);await shot('wide')
     await phones[0].setViewportSize({width:390,height:844})
   }
+  await host.waitForFunction(()=>window.arcade.session.game.state==='sweep')
+  await shot('payoff')
   if(command!=='check'&&!process.env.SWING_FULL)return
   if(n){
     await pair(0,true)
@@ -45,7 +51,7 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
   for(let i=0;i<50;i++){
     const seat=await game(()=>{
       const s=window.arcade.session
-      if(s.game.state!=='aim')s.advance(6,false)
+      if(s.game.state!=='aim')s.advance(7,false)
       return document.querySelector('#overlay')?-1:s.game.turn%s.ctx.players.length
     })
     if(seat<0)break

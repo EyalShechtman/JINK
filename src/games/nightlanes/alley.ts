@@ -21,7 +21,7 @@ export function alley(ctx:Context){
     for(let j=0;j<9;j++)for(let k=-1;k<=1;k++)if(Math.sin(i+j*83+k*6)>.08)
       box((j+i)%3?0xffbc70:0xd68080,x+k*1.2,h-1-j*1.45,z+2.31,.68,.59,.05)
   }
-  dot(ivory,11,11,-40,3.1)
+  b.add(new T.SphereGeometry(3.1,56,36),ivory,11,11,-40)
   for(let i=0;i<115;i++)dot(ivory,36*Math.sin(i*23),8+i%20,-45,.046+i%3*.022)
   b.build(scene,false,false,lit())
   box(plum,0,-.62,-12,21,1,37,.28)
@@ -70,11 +70,13 @@ export function alley(ctx:Context){
     for(let j=-9;j<=9;j++){
       const x=j*.7,y=4.22+.028*x*x
       box(plum,x,y-.09,z,.086,.23,.086)
-      dot(j%4?0xffdb86:ivory,x,y-.24,z,.108,.155,.108)
+      b.oval(j%4?0xffdb86:ivory,x,y-.24,z,.108,.155,.108)
     }
   }
-  for(const s of [-1,1])for(let j=0;j<17;j++)dot(ivory,s*3.36,.29,2-1.8*j,.064)
+  for(const s of [-1,1])for(let j=0;j<17;j++)b.oval(ivory,s*3.36,.29,2-1.8*j,.064,.064,.064)
   b.build(scene,false,false,lit())
+  const flash=new T.PointLight(0xffd56c,0,10)
+  flash.position.set(0,3.4,-23);scene.add(flash)
   const sign=new T.Mesh(new T.PlaneGeometry(6.8,.97),new T.MeshBasicMaterial({map:art.texture(1024,160,c=>{
     c.fillStyle='#294551';c.fillRect(0,0,1024,160);c.fillStyle='#ffe4a0';c.font='italic 128px "Lilita One", sans-serif'
     c.textAlign='center';c.fillText('★  NIGHT LANES  ★',512,123,998)
@@ -104,5 +106,5 @@ export function alley(ctx:Context){
     return pet
   })
   const bowlers=ctx.players.map(p=>art.cast(scene,p.animal,p.color))
-  return {scene,camera,ball,guide,pins,sweep,crank,fans,bowlers,bits:art.pool(scene,ctx.random)}
+  return {scene,camera,flash,ball,guide,pins,sweep,crank,fans,bowlers,bits:art.pool(scene,ctx.random)}
 }

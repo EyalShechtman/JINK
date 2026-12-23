@@ -39,3 +39,8 @@ test('a chain can travel back toward an earlier row',()=>{
  for(let i=0;i<32;i++)simulate(b,pins,1/60)
  assert.ok(pins[0].down)
 })
+test('scoreboard leaves unresolved bonuses blank',()=>{
+ assert.deepEqual(card([10,7]).totals,[])
+ assert.deepEqual(card([10,7,3,9,0]).totals,[20,39,48])
+ assert.deepEqual(card(Array(12).fill(10)).totals,[30,60,90,120,150,180,210,240,270,300])
+})

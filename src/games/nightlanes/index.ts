@@ -3,10 +3,15 @@ import type {Context} from '../../sdk'
 import {gesture} from '../../sdk/catalog'
 import {pendulum,clamp} from './swing'
 import {card,delivery,rack,simulate,splits} from './physics'
+import {board} from './board'
+import {ribbon} from './ribbon'
 import {alley} from './alley'
 export function mount(ctx:Context){
   const {players,keyboard:k,ui,audio,reduced}=ctx
-  const {scene,camera,ball,pins,guide,sweep,crank,fans,bowlers,bits}=alley(ctx)
+  const {scene,camera,flash,ball,pins,guide,sweep,crank,fans,bowlers,bits}=alley(ctx)
+  const wake=ribbon(scene,0x72ffdc,.116,14)
+  const streak=new T.Vector3()
+  let strike=false
   const rumble=audio.loop()
   audio.theme([45,52,57,60,55,52,50,52],105)
   let count=players.length,mode=count>=3?1:0,turn=0,round=0,clears=0,locked=false
@@ -19,21 +24,21 @@ export function mount(ctx:Context){
     l.style.cssText+=';padding:.23em .59em;background:#291835;color:#ffedbf;border-radius:.4em'
     return l
   }
-  const scoreboard=label(2,3,3),tip=label(50,93,2.8),modeText=label(50,6,3.1),result=ui.label('',50,23,8)
+  const scoreboard=label(1.5,2,2.48),tip=label(50,93,2.8),modeText=label(50,6,2.9),result=ui.label('',50,73,7)
   scoreboard.style.transform='none';scoreboard.style.whiteSpace='pre'
   const demo=gesture('nightlanes','Hold tight · Clear some space')
   const how=label(80,17,2.36);how.append(demo)
   const frames=()=>mode===1?5:10
   const name=(i:number)=>players.length===1&&count>1?'P'+(i+1):players[i].name
+  const drawBoard=board(scoreboard,rolls,name)
   const active=()=>players[turn%players.length]
   function update(){
     const title=mode===2?'Spare Challenge':frames()+' frames'
     const frame=mode===2?round+1:card(rolls[turn],frames()).frame
     modeText.textContent=locked?name(turn)+'  ·  '+frame+' / '+frames():title+'  ·  '+count+'P'
-    scoreboard.textContent=mode===2?clears+' / 10 cleared':rolls.slice(0,count).map((r,i)=>{
-      const s=card(r,frames())
-      return (i===turn?'› ':'  ')+name(i)+'   '+s.total+'   '+s.marks.slice(-4).join('  ')
-    }).join('\n')
+    drawBoard(count,turn,frames(),mode===2,clears)
+    scoreboard.hidden=state!=='aim'
+    modeText.hidden=state!=='aim'
     players.forEach(p=>p.layout({slug:'nightlanes',bare:true,modes:['swing','tilt','pointer'],controls:[],
       status:state==='roll'?'Rolling…':p===active()?name(turn)+'  ·  Frame '+frame:name(turn)+' is up',
       private:locked?title:'Mode · '+title,icon:count+' player'+(count>1?'s':''),
@@ -42,7 +47,7 @@ export function mount(ctx:Context){
   update()
   let modeKey=false,peopleKey=false
   function reset(){
-    state='aim';time=impact=0;held=false;result.textContent='';update()
+    state='aim';strike=false;time=impact=0;held=false;result.textContent='';update()
   }
   function next(){
     const left=deck.filter(p=>!p.down)
@@ -111,10 +116,10 @@ export function mount(ctx:Context){
       tip.textContent=held?'Swing through  ·  Lift thumb  ·  '+Math.round(100*(m.wind||.3+.7*Math.abs(Math.sin(elapsed*2))))+'%':
         p.seat?'Tilt or slide to aim   ·   Hold, swing, lift thumb   ·   Keep the phone!':ctx.meta.keys
     }else if(state==='roll'){
-      const slow=!reduced&&b.z>21&&impact<.4
-      const h=dt*(slow?.42:1)
+      const slow=!reduced&&b.z>21&&impact<.49
+      const h=dt*(slow?.39:1)
       const hit=simulate(b,deck,h)
-      if(loft&&time>=.32&&time-dt<.32){audio.hit(1);p.haptic(40);ui.pop('Thud!',50,64)}
+      if(loft&&time>=.32&&time-dt<.32){audio.hit(1);p.haptic(40);ui.pop('Thud!',78,41,580)}
       if(b.z>=24||hit||impact)impact+=h
       if(hit>1&&cool<=0){
         cool=.055;kick=.12
@@ -125,12 +130,27 @@ export function mount(ctx:Context){
       if(impact>.79){
         state='sweep';time=0
         const n=deck.filter(p=>p.down).length,clear=n===deck.length
+        strike=n===10
+        drawBoard(count,turn,frames(),mode===2,clears,n)
+        result.style.color=strike?'#ffe075':'#ffefc3'
+        result.style.top=strike?'19%':'73%'
+        result.style.fontSize=strike?'10vmin':'6vmin'
+        if(strike){
+          audio.sting();audio.duck()
+          if(!reduced)result.animate([{scale:'.45',rotate:'-9deg'},{scale:'1.16'},{scale:'1'}],{duration:360})
+        }
         result.textContent=clear?n===10?'STRIKE!':mode===2?'CLEARED!':'SPARE!':n+' down'
         if(clear){audio.tone(523,.36,.15,1046);p.sound(784);p.haptic([30,40,60])
           if(!reduced)bits.burst(new T.Vector3(0,1,-24),76,artGold,6)}
       }
-    }else if(time>1.03){next();return}
-    const aim=state==='aim',s=state==='sweep'?time:0
+    }else if(time>(strike?2.06:1.03)){next();return}
+    const aim=state==='aim',s=state==='sweep'?Math.max(0,time-(strike?1.03:0)):0
+    scoreboard.hidden=!aim&&state!=='sweep'||strike
+    tip.hidden=strike
+    flash.intensity=strike&&!reduced?32+19*Math.sin(9*time):0
+    if(strike&&!reduced&&time<1.1&&Math.floor(time*60)%6===0){
+      for(const side of [-1,1])bits.burst(new T.Vector3(side*3,.85,-24),8,side<0?0x5cfcdc:artGold,7)
+    }
     rumble(60+b.vz*2,aim||impact?0:.04);audio.intensity(aim?.41:.88)
     how.hidden=locked||held;guide.visible=aim;guide.position.x=stance*1.9;guide.rotation.y=Math.atan2(stance*1.9-line,24)
     crank.rotation.z=s*7;sweep.visible=s>0;sweep.position.set(0,2.18-2*Math.min(1,s*4),-22.45-Math.max(0,s-.3)*10)
@@ -141,7 +161,10 @@ export function mount(ctx:Context){
       if(pin.down&&s)mesh.position.z=Math.min(mesh.position.z,sweep.position.z-.3)
       mesh.quaternion.setFromAxisAngle(new T.Vector3(-pin.dz,0,-pin.dx),pin.angle)
     })
-    fans.forEach((f,i)=>f.pose(t+i,s?'cheer':'idle',Math.sin(t+i)*.3))
+    fans.forEach((f,i)=>{
+      f.pose(t+i,s||strike?'cheer':'idle',Math.sin(t+i)*.3)
+      f.root.position.y=strike&&!reduced?.65*Math.abs(Math.sin(7*time+i*.32)):0
+    })
     bowlers.forEach((pet,i)=>{
       pet.root.visible=aim&&p===players[i]
       pet.root.position.set(stance*1.9-.85,0,1.4);pet.root.rotation.y=Math.PI
@@ -153,9 +176,12 @@ export function mount(ctx:Context){
     if(!aim){
       ball.position.set(b.x,b.gutter?.23:.48+(loft?Math.max(0,1-time/.32)*1.35:0),-b.z)
       ball.rotation.x=-b.z/.48
-      if(!reduced&&!impact)bits.burst(ball.position,1,0x73ffe6,1)
+
     }else ball.rotation.set(0,0,0)
-    if(aim){camera.position.set(stance*.7,3.25,7.25);camera.lookAt(0,1.07,-5)}
+    wake.step(streak.set(b.x,.06,-b.z),!aim&&!reduced&&!impact&&!b.gutter)
+    if(strike&&!reduced){
+      camera.position.set(0,2.38,-14.5+Math.min(1,time)*1.8);camera.lookAt(0,1.72,-24.2)
+    }else if(aim){camera.position.set(stance*.7,3.25,7.25);camera.lookAt(0,1.07,-5)}
     else if(b.z<19&&!reduced){camera.position.set(b.x*.8,1.85,4-b.z);camera.lookAt(b.x,.58,-b.z-3)}
     else{camera.position.set(reduced?0:1.45,kick+2.63,-18.5);camera.lookAt(0,1.16,-25.3)}
   }
