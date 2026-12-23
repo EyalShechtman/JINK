@@ -2,6 +2,19 @@ import assert from 'node:assert/strict'
 export default async function play({host,n,touch,shot,tap,wait,phones,pair,command,measure,out}){
   if(process.argv.includes("--tour"))return tour({host,touch,tap,out})
   const advance=seconds=>host.evaluate(s=>window.arcade.session.advance(s),seconds)
+  if(command==='check'&&n){
+    const label=await host.evaluate(()=>{
+      const {session,pause}=window.arcade,p=session.ctx.players[0]
+      const original={name:p.name,seat:p.seat,animal:p.animal,connected:true}
+      pause(true)
+      p.updateSeat({...original,name:'NewPilot'})
+      const text=document.querySelector('#stage').textContent
+      p.updateSeat(original)
+      pause(false)
+      return text
+    })
+    assert.match(label,/NewPilot/)
+  }
   await shot('tutorial')
   if(n)await touch(0,'steer',.07,.5);else await host.keyboard.down('ArrowDown')
   await wait(380)

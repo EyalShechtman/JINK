@@ -21,6 +21,12 @@ export function mount(ctx:Context){
       hud.firstChild!.appendChild(el)
       return el
     })
+    function names(){
+      const {bag,level}=m.state,a=m.f[i]
+      bars[0].firstElementChild!.textContent=p.name+'  '+'★'.repeat(a.stars)
+      bars[1].firstElementChild!.textContent=bag?'Bag · '+a.lands:vs?players[1-i].name:rivals[level]
+    }
+    for(const player of players)player.addEventListener('change',names,{signal:ctx.signal})
     const cue=document.createElement('div')
     cue.style.cssText='position:absolute;top:73%;left:50%;transform:translateX(-50%) rotate(-3deg);font-size:1.45em;color:#ffdc57;background:#102939;padding:.18em .45em'
     const count=document.createElement('div')
@@ -46,7 +52,7 @@ export function mount(ctx:Context){
       return {move,hand,wind,lean:p.seat?Math.abs(roll)>Math.abs(wheel)?roll:wheel:k.axis('ArrowLeft','ArrowRight')*.56,
         duck:p.seat?pitch<-.27&&Math.max(Math.abs(roll),Math.abs(wheel))<.2:k.keys.has('ArrowDown')}
     },update(){
-      const {level,phase,bag,beat,scored,target,down,rise}=m.state,a=m.f[i],o=m.f[1-i]
+      const {phase,bag,beat,scored,target,down,rise}=m.state,a=m.f[i],o=m.f[1-i]
       const msg=phase==='done'?'':phase==='break'?(m.state.winner===i?'Round won!':m.state.winner===-1?'Draw':'Round lost'):phase==='down'?(down===i?a.downs>1?'KO':(p.seat?'Tap Cross  ':'Tap Space  ')+rise+'/4':'Down!'):
         bag?scored?'Nice!':moves[target]+'  '+(Math.ceil(beat*10)/10):
         a.counter?'Counter!':o.wind>.04?(o.move===1?'Duck ↓':'Slip →'):a.show?a.notice:a.stars===3?'Star ready':''
@@ -69,9 +75,9 @@ export function mount(ctx:Context){
       }
       cue.textContent=msg;cue.hidden=!msg||falling&&down!==i
       cue.style.top=falling?'80%':'73%'
+      names()
       bars.forEach((el,j)=>{
         const f=j?o:a
-        el.firstElementChild!.textContent=j?bag?'Bag · '+a.lands:vs?players[1-i].name:rivals[level]:p.name+'  '+'★'.repeat(f.stars)
         const bar=el.lastElementChild!.children
         ;(bar[0] as HTMLElement).style.width=f.hp+'%'
         ;(bar[1] as HTMLElement).style.width=f.gas+'%'

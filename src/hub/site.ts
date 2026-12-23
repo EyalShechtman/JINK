@@ -12,7 +12,7 @@ function clip(g:Listing){
 const brand='<a href="/" class="brand" aria-label="Jink home">'+logo+'JINK</a>'
 const qr='<aside id="ticket"><img alt="Scan to pair"><div><h2>Scan to play</h2><span>Or enter at <a href="/pad/">/pad/</a></span><strong>····</strong></div></aside><div id="chips"></div>'
 const nav='<nav class="top">'+brand+'<a href="/#games">Games</a><a href="/#how">How to play</a><a class="night" href="/#night">Game Night</a></nav>'
-const footer='<footer class="foot">'+brand+'<a href="/#how">How to play</a><a href="/#faq">FAQ</a><a href="/#privacy">Privacy</a><a href="/pad/">Join a room</a></footer>'
+const footer='<footer class="foot">'+brand+'<a href="/#how">How to play</a><a href="/#faq">FAQ</a><a href="/#privacy">Privacy</a><a href="/licences.txt">Licences</a><a href="/pad/">Join a room</a></footer>'
 function skyline(){
   let blocks=''
   for(let j=0;j<3;j++)for(let i=0;i<40;i++){

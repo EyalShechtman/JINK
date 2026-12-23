@@ -8,7 +8,7 @@ test('eight seats, authenticated restart and ordered mailbox across retries',t=>
   t.after(()=>clearInterval(room.timer))
   const open=(join,create=false)=>{
     const messages=[]
-    const ws={readyState:1,send:s=>messages.push(JSON.parse(s)),close(){this.readyState=3;link.close()}}
+    const ws={readyState:1,send:s=>messages.push(JSON.parse(s)),close(code){this.code=code;this.readyState=3;link.close()}}
     const link=room.attach(ws,create)
     const send=m=>link.receive(JSON.stringify(m))
     send(join)
@@ -19,7 +19,8 @@ test('eight seats, authenticated restart and ordered mailbox across retries',t=>
   assert.equal(open({...join,secret:'wrong'}).ws.readyState,3)
   const phone=open({...join,secret:host.secret})
   for(let i=2;i<=8;i++) assert.equal(open(join).seat,i)
-  assert.equal(open(join).ws.readyState,3)
+  assert.equal(open(join).ws.code,4005)
+  assert.equal(open({...join,secret:'wrong'}).ws.code,4004)
   host.ws.close()
   const event={type:'control',id:'jump',down:true,x:0,y:0}
   for(const id of [1,1,2]) phone.send({event,to:0,id})
@@ -28,6 +29,7 @@ test('eight seats, authenticated restart and ordered mailbox across retries',t=>
   host.send({ack:1})
   assert.equal(open({...join,resume:host.resume}).ws.readyState,3)
   phone.ws.close()
+  assert.equal(open({...join,secret:host.secret}).ws.code,4006)
   assert.equal(open({...join,resume:phone.resume}).seat,1)
   host.ws.close()
   assert.deepEqual(open({role:'host',resume:host.resume}).messages.filter(m=>m.event).map(m=>m.id),[2])
@@ -54,4 +56,24 @@ test('shared Node and Party validators enforce role, finite face data and placem
   for(const bad of [{value:Infinity},{id:'__proto__'},{value:null},{value:{}}]) assert.ok(!validEvent({...custom,...bad},false))
   for(const bad of [{width:101},{height:-1},{region:'off'},{hidden:1}])
     assert.ok(!validEvent({...layout,controls:[{...layout.controls[0],...bad}]},true))
+})
+
+test('a replacement updates the same Player and refreshes mounted name labels only',async()=>{
+  const {Player}=await import('../src/sdk/player.ts')
+  const seat={seat:8,name:'Kit',animal:'Fox',connected:true}
+  const p=new Player(seat,()=>{})
+  const game=new AbortController(),labels=[]
+  p.addEventListener('change',()=>labels.push(p.name),{signal:game.signal})
+  p.updateSeat({...seat,connected:false})
+  p.updateSeat(seat)
+  assert.deepEqual(labels,[])
+  p.seq=93
+  p.updateSeat({...seat,name:'New',animal:'Rabbit'})
+  assert.equal(p.seq,0)
+  assert.equal(p.seat,8)
+  assert.equal(p.animal,'Rabbit')
+  assert.equal(p.name,'New')
+  game.abort()
+  p.updateSeat(seat)
+  assert.deepEqual(labels,['New'])
 })

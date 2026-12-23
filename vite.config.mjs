@@ -1,3 +1,4 @@
+import {licences} from './tools/licences.mjs'
 import {attachRelay} from './remote/relay.mjs'
 import {readdirSync} from 'node:fs'
 import {defineConfig} from 'vite'
@@ -41,6 +42,7 @@ export default defineConfig({
         if(g)emit(g.slug+'/index.html',source)
         else bundle['index.html'].source=source
       }
+      emit('licences.txt',licences(bundle))
       emit('robots.txt','User-agent: *\nAllow: /\nDisallow: /pad/\nSitemap: '+origin+'/sitemap.xml\n')
       emit('sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(u=>'<url><loc>'+u+'</loc></url>').join('')+'</urlset>')
     }

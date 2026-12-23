@@ -191,6 +191,10 @@ export function mount(ctx:Context){
     }
     guide.position.set(b.x,b.y,-b.z);guide.rotation.y=-a.line
     guide.scale.z=Math.min(1,distance(b,hole)/10)
+    badge(a)
+  }
+  function badge(a:Lane){
+    const {p,b}=a
     const score=p.name.slice(0,9)+'  ·  '+a.total+(a.total===1?' stroke':' strokes')
     a.badge.textContent=(active(a)?'› ':'')+score+(a.done?'  ✓':active(a)?'  ·  '+distance(b,hole).toFixed(1)+' m left':'')
     a.card.style.fontSize=b.sunk?(rush()?'4vmin':'6vmin'):'2.65vmin'
@@ -198,6 +202,7 @@ export function mount(ctx:Context){
     a.card.hidden=!active(a)||!a.flying&&!a.held&&a.practice<=0
     a.card.textContent=a.report
   }
+  lanes.forEach(a=>a.p.addEventListener('change',()=>badge(a),{signal:ctx.signal}))
   function step(dt:number){
     const t=ctx.now(),mk=k.keys.has('KeyM'),ck=k.keys.has('KeyC')
     fly=Math.max(0,fly-dt);bits.step(dt,9)
@@ -282,5 +287,5 @@ export function mount(ctx:Context){
   }
   return {step,render,get turn(){return turn},get hole(){return hole},get mode(){return mode},
     get status(){return lanes.map(a=>({flying:a.flying,shots:a.shots,total:a.total,done:a.done,club:a.club,practice:a.practice,distance:distance(a.b,hole)}))},
-    pause(){lanes.forEach(a=>a.held=false)},resume(){},dispose(){lanes.forEach(a=>{a.card.remove();a.badge.remove()});title.remove();hint.remove();demo.remove()}}
+    pause(){lanes.forEach(a=>a.held=false)},resume:layouts,dispose(){lanes.forEach(a=>{a.card.remove();a.badge.remove()});title.remove();hint.remove();demo.remove()}}
 }

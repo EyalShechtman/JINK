@@ -7,7 +7,7 @@ export function mount(ctx:Context){
   const {players,keyboard,audio}=ctx,world=metro(ctx),hud=overlay(ctx)
   const crew=players.map((p,i)=>{
     p.layout({slug:'lasttrain',bare:true,modes:['pointer','tilt','flick'],controls:[]})
-    return {...inspector(),color:p.color,name:p.name,held:false,key:false,last:'',safeUntil:-10,online:performance.now(),fallback:false,kick:0,badge:{x:i?.42:-.42,y:.3,r:.2}}
+    return {...inspector(),color:p.color,get name(){return p.name},held:false,key:false,last:'',safeUntil:-10,online:performance.now(),fallback:false,kick:0,badge:{x:i?.42:-.42,y:.3,r:.2}}
   })
   let t=-8,stage=0,next=0,beat=-1,hard=false,branch=0,kick=0,hold=0,red=0,aspect=innerWidth/innerHeight
   const targets:Target[]=[],prints:{x:number,y:number,text:string,life:number,color:string}[]=[]

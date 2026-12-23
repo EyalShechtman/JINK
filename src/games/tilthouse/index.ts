@@ -37,8 +37,13 @@ function lane(ctx:Context,p:Player,index:number){
   let level=0,physics=board(0),floor=house(0),roll=0,pitch=0,fall=0,hits=0,quiet=0,kick=0,entry=0
   pivot.add(floor)
   let moveToy=toy(floor,0)
-  function announce(){
+  function labelFloor(){
+    if(level>=rooms.length)return
     label.textContent=(players.length>1?p.name+' · ':'')+(6-level)+'F  '+rooms[level].name
+  }
+  p.addEventListener('change',labelFloor,{signal:ctx.signal})
+  function announce(){
+    labelFloor()
     p.layout({slug:'tilthouse',modes:['tilt'],private:features[level],status:(6-level)+'F · '+rooms[level].name,
       controls:[{kind:'button',id:'brake',label:'Brake'},{kind:'button',id:'pauseGame',label:'Pause',color:'#ffcf56'}]})
   }

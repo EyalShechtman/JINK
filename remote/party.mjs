@@ -72,7 +72,10 @@ export class Room {
              typeof m.name!=='string'||!/^[-\p{L}\p{N} ._]{1,16}$/u.test(m.name)) return fail()
           seat=0
           while(this.seats.has(seat)) seat++
-          if(seat>8) return fail()
+          if(seat>8){
+            const held=[...this.seats].some(([id,s])=>id!==0&&!s.ws)
+            return ws.close(held?4006:4005,held?'Seat held for reconnect':'Room full')
+          }
           this.seats.set(seat,{resume:token(),name:host?'TV':m.name,animal:host?'Fox':m.animal,
             sent:0,received:0,pending:new Map()})
         }

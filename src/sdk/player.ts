@@ -3,10 +3,11 @@ export const palette=['#ff6039','#4cbfff','#ffd038','#63dd9f','#ff86ae','#b597f5
 export function blank():Motion{
   return {roll:0,pitch:0,wheel:0,x:0,y:0,q:[0,0,0,1],wind:0,steady:1,jolt:0,shake:0,spin:0,dial:0,reel:0,detent:0}
 }
-export class Player {
-  seat:number
-  name:string
-  animal:Seat['animal']
+export class Player extends EventTarget {
+  private identity:Seat
+  get seat(){return this.identity.seat}
+  get name(){return this.identity.name}
+  get animal(){return this.identity.animal}
   connected=true
   color:string
   input=blank()
@@ -17,9 +18,16 @@ export class Player {
   seq=0
   send:(event:EventFrame)=>void
   constructor(s:Seat,send:(event:EventFrame)=>void){
-    this.seat=s.seat;this.name=s.name;this.animal=s.animal
+    super()
+    this.identity=s;this.connected=s.connected
     this.color=palette[Math.max(0,s.seat-1)]
     this.send=send
+  }
+  updateSeat(s:Seat){
+    const changed=s.name!==this.name||s.animal!==this.animal
+    this.identity=s;this.connected=s.connected
+    if(changed||!s.connected)this.reset()
+    if(changed)this.dispatchEvent(new Event('change'))
   }
   reset(){this.input=blank();this.buttons=Object.create(null);this.custom=[];this.events=[];this.seq=0}
   layout(l:Layout){this.last=l;this.send({playerColor:this.color,...l,type:'layout'})}

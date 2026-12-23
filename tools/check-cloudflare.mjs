@@ -111,6 +111,25 @@ async function partyCheck(){
   back.send({id:2,to:0,event:custom})
   await host.expect({ack:2})
   await host.expect({from:1,id:2,event:custom})
+  if(local){
+    const join=async()=>{
+      const pad=await connect(ticket.code,base.origin,true)
+      pad.send({role:'phone',name:'Guest',animal:'Fox',secret:ticket.secret})
+      return pad
+    }
+    const pads=[]
+    for(let i=2;i<=8;i++){
+      const pad=await join()
+      pads.push(pad)
+      assert.equal((await pad.read()).seat,i)
+      await host.read()
+    }
+    await (await join()).expectEnd(4005)
+    pads.pop().close()
+    await host.read()
+    await (await join()).expectEnd(4006)
+    pads.forEach(p=>p.close())
+  }
   back.close();host.close()
   console.log('Passed party pairing, control delivery, resume and haptics')
 }
@@ -120,6 +139,9 @@ async function happyPath() {
     const response = await fetch(new URL(path, base), { signal, redirect: 'error' })
     assert(response.ok && (await response.text()).includes(marker), 'Missing asset ' + path)
   }
+  const notices=await (await fetch(new URL('/licences.txt',base),{signal})).text()
+  for(const name of ['three','qrcode','dijkstrajs','@fontsource-variable/nunito','@fontsource/lilita-one','Permission is hereby granted','SIL OPEN FONT LICENSE'])
+    assert(notices.includes(name),'Missing third-party notice for '+name)
   const { host, phone } = await pair(await invite())
   host.send(chunk)
   await phone.expect(chunk)

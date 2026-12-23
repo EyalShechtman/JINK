@@ -32,18 +32,20 @@ export function mount(ctx:Context){
   const name=(i:number)=>players.length===1&&count>1?'P'+(i+1):players[i].name
   const drawBoard=board(scoreboard,rolls,name)
   const active=()=>players[turn%players.length]
-  function update(){
+  function update(labelsOnly=false){
     const title=mode===2?'Spare Challenge':frames()+' frames'
     const frame=mode===2?round+1:card(rolls[turn],frames()).frame
     modeText.textContent=locked?name(turn)+'  ·  '+frame+' / '+frames():title+'  ·  '+count+'P'
     drawBoard(count,turn,frames(),mode===2,clears)
     scoreboard.hidden=state!=='aim'
     modeText.hidden=state!=='aim'
+    if(labelsOnly)return
     players.forEach(p=>p.layout({slug:'nightlanes',bare:true,modes:['swing','tilt','pointer'],controls:[],
       status:state==='roll'?'Rolling…':p===active()?name(turn)+'  ·  Frame '+frame:name(turn)+' is up',
       private:locked?title:'Mode · '+title,icon:count+' player'+(count>1?'s':''),
       gesture:'Drag and release to roll'}))
   }
+  players.forEach(p=>p.addEventListener('change',()=>update(true),{signal:ctx.signal}))
   update()
   let modeKey=false,peopleKey=false
   function reset(){
@@ -188,5 +190,5 @@ export function mount(ctx:Context){
   }
   const artGold=0xffc453
   return {step,get state(){return state},get turn(){return turn},get depth(){return b.z},render(){ctx.screen.draw(scene,camera)},
-    pause(){held=false},resume(){},dispose(){how.remove();tip.remove();modeText.remove();scoreboard.remove();result.remove()}}
+    pause(){held=false},resume(){update()},dispose(){how.remove();tip.remove();modeText.remove();scoreboard.remove();result.remove()}}
 }

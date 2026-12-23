@@ -5,7 +5,7 @@ type Channel={close():void,signal(e:Signal):void,send(e:EventFrame):boolean}
 declare const courtDirect:(role:string,ws:object,receive:(e:EventFrame)=>void,status:(active:boolean)=>void,validate:typeof validMotion)=>Channel
 type Hello={role:'host'|'phone',code?:string,secret?:string,name?:string,animal?:string}
 type Ticket={code:string,resume:string,seat:number,secret?:string,received:number}
-export function connect(hello:Hello, roster:(s:Seat[],ticket:Ticket)=>void, receive:(from:number,e:EventFrame)=>void, lost:(expired:boolean)=>void){
+export function connect(hello:Hello, roster:(s:Seat[],ticket:Ticket)=>void, receive:(from:number,e:EventFrame)=>void, lost:(expired:boolean,reason?:'full'|'held')=>void){
   const host=hello.role==='host', key='party-'+hello.role
   let ticket:Ticket|undefined=JSON.parse(sessionStorage.getItem(key)||'null')
   if(hello.code && ticket?.code!==hello.code) ticket=undefined
@@ -76,6 +76,10 @@ export function connect(hello:Hello, roster:(s:Seat[],ticket:Ticket)=>void, rece
       peers.forEach(c=>c.close())
       peers.clear()
       if(!running) return
+      if(e.code===4005||e.code===4006){
+        lost(true,e.code===4005?'full':'held')
+        return
+      }
       if(e.code===4004||e.code===4009){
         sessionStorage.removeItem(key)
         ticket=undefined

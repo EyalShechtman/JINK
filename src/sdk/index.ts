@@ -39,6 +39,10 @@ export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finis
     }}
   let game:Game
   game=mod.mount(ctx)
+  // Refresh the paused frame after game listeners update their labels, without advancing time.
+  for(const p of players)p.addEventListener('change',()=>{
+    if(paused&&!done)game.render(acc/step)
+  },{signal})
   const step=1/60
   function advance(dt:number,render=true){
     if(paused||done)return

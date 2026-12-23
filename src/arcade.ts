@@ -27,9 +27,9 @@ const link=connect({role:'host'},(roster,t)=>{
   for(const s of roster)if(s.seat){
     let p=seats.get(s.seat)
     if(!p){p=new Player(s,e=>link.send(s.seat,e));seats.set(s.seat,p)}
-    Object.assign(p,s)
-    if(!s.connected)p.reset()
-    else if(p.last)p.layout(p.last)
+    else p.updateSeat(s)
+    if(!s.connected)continue
+    if(p.last)p.layout(p.last)
     else layout(p)
   }
   update()
@@ -139,7 +139,7 @@ function go(path:string){
 main.onclick=e=>{
   const a=(e.target as HTMLElement).closest('a')
   if(a&&!e.ctrlKey&&!e.metaKey&&a.origin===location.origin&&!a.download){
-    if(a.pathname==='/court/'||a.pathname==='/pad/')return
+    if(a.pathname==='/court/'||a.pathname==='/pad/'||a.pathname==='/licences.txt')return
     e.preventDefault()
     if(a.hash&&a.pathname===location.pathname&&!session&&!voting){
       history.replaceState(null,'',location.pathname+location.search+a.hash)
@@ -156,6 +156,7 @@ function pause(value:boolean){
   const missing=playing.find(p=>!p.connected)
   if(!session||ended||(!value&&missing))return
   if(value&&!paused)saved=playing.map(p=>p.last)
+  if(!value&&paused)playing.forEach((p,i)=>{p.reset();if(saved[i])p.layout(saved[i]!)})
   session.pause(paused=value)
   document.querySelector('#overlay')?.remove()
   if(value){
@@ -167,7 +168,7 @@ function pause(value:boolean){
     const b=overlay.querySelector('button')!
     b.disabled=!!missing;b.onclick=()=>pause(false)
     main.append(overlay)
-  }else playing.forEach((p,i)=>{p.reset();if(saved[i])p.layout(saved[i]!)})
+  }
 }
 function beginNight(rounds:number){
   const help=document.querySelector<HTMLElement>('#nightHelp')!

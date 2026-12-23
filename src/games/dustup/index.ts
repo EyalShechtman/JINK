@@ -5,6 +5,7 @@ import {roof,colors} from './roof'
 export function mount(ctx:Context){
   const {players,keyboard:k,audio,ui}=ctx,m=arena(players.length,ctx.random)
   const names=m.cars.map((_,i)=>players[i]?.name.slice(0,9)||['','Bo','Rio','Mo'][i])
+  players.forEach((p,i)=>p.addEventListener('change',()=>{names[i]=p.name.slice(0,9)},{signal:ctx.signal}))
   const draw=roof(ctx,m,names)
   const header=ui.label('',50,6,3.6),tip=ui.label('',50,94,2.9)
   for(const el of [header,tip])el.style.cssText+=';padding:.27em .68em;border-radius:.37em;background:#30223d;color:#ffeabb'

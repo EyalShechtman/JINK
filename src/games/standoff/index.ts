@@ -4,14 +4,14 @@ import {rank,rivals,miss,foul,offset,rules} from './rules'
 export type Hand={name:string,index:number,time:number,ready:boolean,rate:number,out:boolean,wins:number,color:string}
 export function mount(ctx:Context){
   const {players,audio,keyboard}=ctx,solo=players.length===1,party=players.length>2
-  const hands=players.map((p,index)=>{
+  const hands:Hand[]=players.map((p,index)=>{
     p.layout({slug:'standoff',bare:true,modes:[],controls:[]})
-    return {name:p.name,index,time:0,rate:17,ready:false,out:false,wins:0,color:p.color}
+    return {get name(){return p.name},index,time:0,rate:17,ready:false,out:false,wins:0,color:p.color}
   })
   if(solo)hands.push({...hands[0],index:1,rate:1,color:'#44cabc'})
   const bestTimes=players.map(()=>miss)
   const clocks=players.map(()=>({delta:0,latency:Infinity,count:0}))
-  let round=0,id=0,rule=0,opponent=0,lives=3,fastest=miss,at=0,next=0,start=0,result=0,verdict='',winner=-1,ended=false
+  let round=0,id=0,rule=0,opponent=0,lives=3,fastest=miss,at=0,next=0,start=0,result=0,verdict=()=>'',winner=-1,ended=false
   let bells=0,bait=0,trick='',gap=0,now=0,mouse=false,reset=true
   const active=()=>hands.filter(h=>!h.out)
   const capture=location.search.includes('capture')
@@ -22,7 +22,7 @@ export function mount(ctx:Context){
 
   function prepare(){
     audio.music.gain.cancelScheduledValues(audio.context.currentTime);audio.music.gain.value=0
-    audio.intensity(0);reset=false;start=next=now;result=at=bells=bait=0;winner=-1;verdict='';id++
+    audio.intensity(0);reset=false;start=next=now;result=at=bells=bait=0;winner=-1;verdict=()=>'';id++
     rival=opponent;rule=round%4
     trick=rivals[solo?opponent:round%6][3]
     for(const h of hands){
@@ -47,8 +47,8 @@ export function mount(ctx:Context){
     winner=selected<0?-1:party?[...live].sort((a,b)=>a.time-b.time)[0].index:selected
     result=now;audio.intensity(.46)
     const shame=live.find(h=>h.time===foul)
-    verdict=selected<0?'Too close to call. Again!':hands[selected].name+(party?' is out':' wins')
-    if(shame)verdict=shame.name.slice(0,10)+' wins the itchy paw award!   /   '+verdict
+    verdict=()=>(shame?shame.name.slice(0,10)+' wins the itchy paw award!   /   ':'')+
+      (selected<0?'Too close to call. Again!':hands[selected].name+(party?' is out':' wins'))
     for(const h of live)if(h.index<players.length){
       bestTimes[h.index]=Math.min(bestTimes[h.index],h.time)
       fastest=Math.min(fastest,h.time)
@@ -166,13 +166,13 @@ export function mount(ctx:Context){
       }
       demo.hidden=!!at||!phone
       if(!demo.hidden)demo.style.rotate=(ctx.reduced?150:130+50*Math.cos(age*4))+'deg'
-      const key=[round,id,at,left<=0,bells,bait,left<1.2,verdict,...hands.map(h=>h.ready)].join('/')
+      const key=[round,id,at,left<=0,bells,bait,left<1.2,verdict(),...hands.map(h=>h.name+h.ready)].join('/')
       if(key===last)return
       last=key
       const setup=!at&&!result
       const trickName=['Cough!','BANG!','Chirp!','Ding…?','Knock knock!','Achoo!'][rivals.findIndex(r=>r[3]===trick)]
       const mode=solo?'Rival '+(rival+1)+' / 6    •    '+lives+' lives':party?'Last draw is out':'First to three'
-      info.textContent=verdict||(setup?mode+'   /   '+rules[rule]:left<=0?'DRAW!':
+      info.textContent=verdict()||(setup?mode+'   /   '+rules[rule]:left<=0?'DRAW!':
         bells?rule===2?'Blue!   Wait':bells+'   /   3':bait===1?trickName:left<1.2?'':bait===0?rules[rule]:'')
       info.style.color=left<=0&&!result?'#ff6234':'#ffda74'
       chips.forEach((el,i)=>{

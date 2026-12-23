@@ -43,7 +43,7 @@ export function mount(ctx:Context):Game {
 }
 ```
 
-This sketch illustrates one player. Build a real practice moment and loop over all `ctx.players` for a shared world or independent lanes. Use `p.seat` for stable identity, the array index for viewports. The host takes connected phones up to the manifest limit. Extra phones watch. Seat zero is keyboard try-it mode. Implement your own CPU and turn rules.
+This sketch illustrates one player. Build a real practice moment and loop over all `ctx.players` for a shared world or independent lanes. Use `p.seat` for stable identity, the array index for viewports. A replacement phone reuses the Player. Read `p.name` when drawing. For cached labels use `p.addEventListener('change', refreshLabel, {signal:ctx.signal})`. The SDK redraws a paused game after those listeners run. The host takes connected phones up to the manifest limit. Extra phones watch. Seat zero is keyboard try-it mode. Implement your own CPU and turn rules.
 
 - The host owns the lobby, QR, chips, Escape/pause, disconnect overlay, results and rematch. Rematch mounts a fresh instance. `ctx.finish({title,stat,score})` ends the round. Higher scores win. Include winnerSeat (winning player seat number) and unit (e.g. points) in the result for Game Night and the podium. Omit winnerSeat only for cooperative games. `ctx.best()` reads the saved best. Keep player-provided text out of HTML.
 - `step(dt)` runs at 60 Hz, seconds throughout. `ctx.now()` starts at zero and freezes during pause. `ctx.random()` is seeded with 42 by default or the URL seed. Use it instead of Math.random. Keep state mutation in step. Render may run zero or several times per step. `render(alpha)` can interpolate previous and current state.

@@ -48,7 +48,9 @@ Use the [Cloudflare guide](docs/cloudflare.md) to configure a separate deploymen
 
 ## Dependencies
 
-Three.js, qrcode, sirv and ws use the MIT license. Nunito uses the SIL Open Font License 1.1. See the installed packages for license terms and retain applicable notices when distributing builds.
+The browser bundle includes Three.js, qrcode and dijkstrajs under the MIT license. The self-hosted Nunito Variable and Lilita One fonts use the SIL Open Font License 1.1. The local relay uses sirv and ws under the MIT license.
+
+Each production build generates `dist/licences.txt` from the installed packages that supply bundled code and assets. Keep this file with the build. The site footer links to it under Licences.
 
 ## Shipping changes
 

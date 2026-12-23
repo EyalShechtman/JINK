@@ -251,9 +251,13 @@ form.onsubmit=e=>{
     pattern=>receive(0,{type:'haptic',pattern:typeof pattern==='number'?[pattern]:pattern}),center,control)
   link=connect({role:'phone',code:value,secret:value===room?secret:undefined,name:nickname,animal:pet.value},seats=>{
     if(!seats.some(s=>!s.seat&&s.connected)){face.stop();layout=undefined;main.textContent='Waiting for the TV…'}
-  },receive,expired=>{
+  },receive,(expired,reason)=>{
     face.stop();layout=undefined;main.className=''
-    if(expired){main.replaceChildren(form);form.querySelector('small')!.textContent='Check the TV code and try again.'}
+    if(expired){
+      main.replaceChildren(form)
+      form.querySelector('small')!.textContent=reason==='full'?"Room’s full. Ask someone to leave.":
+        reason==='held'?'A seat is reserved for a disconnected phone. Try again in a minute.':'Check the TV code and try again.'
+    }
     else main.textContent='Reconnecting…'
   })
 }
