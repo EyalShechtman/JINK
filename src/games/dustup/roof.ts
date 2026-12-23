@@ -90,9 +90,12 @@ export function roof(ctx:Context,m:Arena,names:string[]){
     b.oval(orange,-s*3.7,-2.26,0,.23,.28,.23)
     b.build(g,false);return g
   })
+  // Reuse one draw for the playable surfaces, with independent paint and fall transforms.
+  const deck=new T.InstancedMesh(new T.BoxGeometry(size-.042,.38,size-.042),new T.MeshStandardMaterial(),spots.length)
+  deck.receiveShadow=true;deck.frustumCulled=false;scene.add(deck)
+  const pigment=new T.Color()
   const slabs=spots.map(({x,z},i)=>{
-    const mat=new T.MeshStandardMaterial({color:cream})
-    const plane=new T.Mesh(new T.BoxGeometry(size-.042,.38,size-.042),mat)
+    const plane=new T.Group()
     plane.position.set(x,-.2,z);plane.receiveShadow=true;scene.add(plane)
     b.box(0x7c5262,0,-.47,0,2.31,.67,2.31)
     if(i>=54){
@@ -167,8 +170,10 @@ export function roof(ctx:Context,m:Arena,names:string[]){
       p.visible=fall<1.65
       p.position.y=-.2-12*fall*fall
       p.rotation.z=fall*.78+motion*(warn>0?.035*Math.sin(t*23):0)
-      p.material.color.setHex(warn>0?(motion&&Math.sin(t*15)>0?0xffd652:orange):paint>=0?colors[paint]:i%2?0xe8bb91:0xf6cfa6)
+      p.updateMatrix();deck.setMatrixAt(i,p.matrix)
+      deck.setColorAt(i,pigment.setHex(warn>0?(motion&&Math.sin(t*15)>0?0xffd652:orange):paint>=0?colors[paint]:i%2?0xe8bb91:0xf6cfa6))
     })
+    deck.instanceMatrix.needsUpdate=true;deck.instanceColor!.needsUpdate=true
     function place(o:T.Object3D,id:number,y=0){
       const p=slabs[id];o.position.set(p.position.x,p.position.y+.2+y,p.position.z);o.visible=p.visible
     }
@@ -198,7 +203,8 @@ export function roof(ctx:Context,m:Arena,names:string[]){
       const off=Math.abs(v.x)>.94||Math.abs(v.y)>.92
       label.style.left=50+(v.y>.74&&Math.abs(v.x)<.75?6:0)+Math.max(-46,Math.min(46,v.x*50))+'%'
       label.style.top=50-Math.max(-40,Math.min(36,v.y*50))+'%'
-      label.hidden=fall>.38;label.textContent=(off?(v.y<-.92?'↓':v.x<-.94?'←':v.x>.94?'→':'↑'):'')+names[c.i]+(mode?' '+Math.floor(c.points):c.bird?' · Fly':'')
+      label.hidden=fall>.38;const caption=(off?(v.y<-.92?'↓':v.x<-.94?'←':v.x>.94?'→':'↑'):'')+names[c.i]+(mode?' '+Math.floor(c.points):c.bird?' · Fly':'')
+      if(label.textContent!==caption)label.textContent=caption
     }
     if(owner<0)hat.position.set(0,1.23,0)
     ctx.screen.draw(scene,camera)

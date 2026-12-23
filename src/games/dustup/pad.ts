@@ -1,6 +1,6 @@
 import type {FaceAPI,Face} from '../../sdk/face'
 export function face(a:FaceAPI):Face{
-  let mission='',item='',cool=0,bird=false,score=0,bonus=false,practice=true,time=0
+  let last='',mission='',item='',cool=0,bird=false,score=0,bonus=false,practice=true,time=0
   const prev:Record<string,boolean>={}
   return {event(s){
     mission=String(s.mission);item=String(s.item);cool=+s.cool;bird=!!s.bird;score=+s.score;bonus=!!s.bonus;practice=!!s.practice
@@ -13,6 +13,12 @@ export function face(a:FaceAPI):Face{
     function text(str:string,x:number,y:number,size:number,col=cream){
       c.fillStyle=col;c.font=h*size+'px "Lilita One",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(str,w*x,h*y,w*.4)
     }
+    // Repaint on touch, cooldown and mission changes. Idle pads can leave the canvas alone.
+    const key=[w,h,a.color,mission,item,bird,score,bonus,Math.ceil(cool*10),
+      buttons.steer?.down,buttons.steer?.x,buttons.steer?.y,buttons.dash?.down,buttons.hop?.down,
+      practice&&!a.reduced?Math.floor(time*24):-1].join('|')
+    if(last===key)return
+    last=key
     c.fillStyle=a.color;c.fillRect(0,0,w,h)
     c.fillStyle=ink
     for(let i=0;i<w;i+=36){c.beginPath();c.moveTo(i,0);c.lineTo(i+19,0);c.lineTo(i+4,h*.049);c.lineTo(i-15,h*.049);c.fill()}
