@@ -35,12 +35,12 @@ export function face(a:FaceAPI):Face{
       for(const s of [-1,1]){
         c.save();c.scale(s,1)
         stroke(limb,'#672433',.078);stroke(limb,'#e66232',.058);stroke(limb,gold,.018)
-        stroke('M0 '+(u*.075+depth)+'L'+tip+' '+(u*.075+depth*.21),cream,.007)
+        stroke('M'+(draw?.down?s*draw.x*x:0)+' '+(u*.075+depth)+'L'+tip+' '+(u*.075+depth*.21),cream,.007)
         c.restore()
       }
       stroke('M-34 0H34',ink,.09)
       for(let i=-3;i<=3;i++)stroke('M'+(i*9-4)+' 12l8 -24',gold,.015)
-      stroke('M0 '+(u*.075+depth)+'v'+(-u*.29-depth*.46),cream,.012)
+      stroke('M'+(draw?.down?draw.x*x:0)+' '+(u*.075+depth)+'L0 '+(-u*.215+depth*.54),cream,.012)
       c.translate(0,-u*.215+depth*.54);c.fillStyle=a.color;c.fill(new Path2D('M0 -17L15 16L0 10L-15 16Z'));c.restore()
       const ghost=!p&&!started?(t%1.7)/1.7:0
       c.beginPath();c.arc(draw?.down?x+draw.x*x:x,y+u*.075+depth+ghost*h*.3,u*.065,0,7)
