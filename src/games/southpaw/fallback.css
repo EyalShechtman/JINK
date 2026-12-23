@@ -1,0 +1,9 @@
+/* The SDK replaces the face with a swipe field when motion isn't available. */
+main:has([data-id=cross]):has([data-id=substitute]) {
+  font-size:0;
+  padding:4vmin 5vmin 29dvh;
+}
+main:has([data-id=cross]):has([data-id=substitute]) :is(header,footer,#status,#private){display:none}
+main:has([data-id=cross]):has([data-id=substitute]) .gesture{display:flex;font:5vmin var(--title)}
+main:has([data-id=cross]):has([data-id=substitute]) .gesture svg{width:3em}
+main:has([data-id=cross]):has([data-id=substitute]) .placed{font-size:6vmin;padding:0}

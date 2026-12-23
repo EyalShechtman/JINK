@@ -1,3 +1,4 @@
+import { Room, newCode } from '../remote/party.mjs'
 import { DurableObject } from 'cloudflare:workers'
 
 const handshakeMs = 5000
@@ -26,9 +27,14 @@ export default {
       return status(503)
     })
     const match = url.pathname === '/match'
+    if (url.pathname === '/party') return party(request,url,env)
     if (!match && url.pathname !== '/racket') {
-      if (url.pathname === '/') url.pathname = '/index.html'
-      return env.ASSETS.fetch(new Request(url, request))
+      if (url.pathname.endsWith('/')) url.pathname += 'index.html'
+      return env.ASSETS.fetch(new Request(url, request)).then(async response => {
+        if (response.status !== 404 || request.method !== 'GET' || !request.headers.get('Accept')?.includes('text/html')) return response
+        const page = await env.ASSETS.fetch(new URL('/404.html', url))
+        return new Response(page.body, { status: 404, headers: { 'Content-Type': 'text/html;charset=utf-8' } })
+      })
     }
     if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
       return new Response(null, { status: 426 })
@@ -493,4 +499,32 @@ async function upload(request, url, env) {
   ).bind(id, +index, data, samples, swings, hits, misses).run()
   if (result.meta.changes) console.log('replay counts', { samples, swings, hits, misses })
   return status(204)
+}
+
+async function party(request,url,env){
+  if(request.method!=='GET'||request.headers.get('Upgrade')?.toLowerCase()!=='websocket') return status(426)
+  if(request.headers.get('Origin')!==url.origin) return status(403)
+  if(url.search&&!/^\?code=[A-Z]{4}$/.test(url.search)) return status(400)
+  if(!(await env.JOINS.limit({key:request.headers.get('CF-Connecting-IP')||'local'})).success) return status(429)
+  const code=url.searchParams.get('code')??newCode()
+  url.pathname='/'+code
+  return env.PARTIES.getByName(code).fetch(new Request(url,request))
+}
+
+// Active sockets keep this object resident. No names or inputs on disk.
+export class Party extends DurableObject {
+  fetch(request){
+    const url=new URL(request.url), create=!url.search
+    const [client,ws]=Object.values(new WebSocketPair())
+    ws.accept()
+    if(create===!!this.room) ws.close(create?4000:4004)
+    else {
+      this.room??=new Room(url.pathname.slice(1),()=>{this.room=null})
+      const link=this.room.attach(ws,create)
+      ws.addEventListener('message',e=>link.receive(e.data))
+      ws.addEventListener('close',link.close)
+      ws.addEventListener('error',link.close)
+    }
+    return new Response(null,{status:101,webSocket:client})
+  }
 }

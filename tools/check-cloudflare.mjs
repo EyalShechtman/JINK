@@ -18,9 +18,10 @@ endpoint.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:'
 const sockets = new Set()
 const signal = AbortSignal.timeout(30000)
 
-async function connect(room, origin = base.origin) {
+async function connect(room, origin = base.origin, party = false) {
   const target = new URL(endpoint)
-  if (room) target.searchParams.set('room', room)
+  if (party) target.pathname='/party'
+  if (room) target.searchParams.set(party?'code':'room', room)
   const ws = new WebSocket(target, { origin: origin ?? undefined, handshakeTimeout: 8000 })
   sockets.add(ws)
   ws.once('close', () => sockets.delete(ws))
@@ -76,11 +77,71 @@ const enter = { type: 'lab', active: true }
 const exit = { type: 'lab', active: false }
 const pose = { type: 'pose', q: [0, 0, 0, 1], a: [1, 2, 3], g: [4, 5, 6], phase: 'peak', ms: 100, hz: 60 }
 
+async function partyCheck(){
+  const host=await connect(null,base.origin,true)
+  host.send({role:'host'})
+  const ticket=await host.read()
+  assert.ok(/^[A-Z]{4}$/.test(ticket.code)&&ticket.secret?.length===32)
+  await host.read()
+  const phone=await connect(ticket.code,base.origin,true)
+  phone.send({role:'phone',name:'Fox',animal:'Fox',secret:ticket.secret})
+  const seat=await phone.read()
+  assert.equal(seat.seat,1)
+  await phone.read()
+  await host.read()
+  const event={type:'control',id:'brake',down:true,x:0,y:0}
+  phone.send({to:0,id:1,event})
+  await host.expect({from:1,id:1,event})
+  await phone.expect({ack:1})
+  host.send({ack:1})
+  phone.close()
+  await host.read()
+  const back=await connect(ticket.code,base.origin,true)
+  back.send({role:'phone',resume:seat.resume})
+  assert.equal((await back.read()).seat,1)
+  await back.read()
+  await host.read()
+  host.send({id:1,to:1,event:{type:'haptic',pattern:[20]}})
+  await back.expect({from:0,id:1,event:{type:'haptic',pattern:[20]}})
+  await host.expect({ack:1})
+  const face={type:'face',state:{turn:2,ready:true}}
+  host.send({id:2,to:1,event:face})
+  await back.expect({from:0,id:2,event:face})
+  const custom={type:'custom',id:'draw',value:.25}
+  back.send({id:2,to:0,event:custom})
+  await host.expect({ack:2})
+  await host.expect({from:1,id:2,event:custom})
+  if(local){
+    const join=async()=>{
+      const pad=await connect(ticket.code,base.origin,true)
+      pad.send({role:'phone',name:'Guest',animal:'Fox',secret:ticket.secret})
+      return pad
+    }
+    const pads=[]
+    for(let i=2;i<=8;i++){
+      const pad=await join()
+      pads.push(pad)
+      assert.equal((await pad.read()).seat,i)
+      await host.read()
+    }
+    await (await join()).expectEnd(4005)
+    pads.pop().close()
+    await host.read()
+    await (await join()).expectEnd(4006)
+    pads.forEach(p=>p.close())
+  }
+  back.close();host.close()
+  console.log('Passed party pairing, control delivery, resume and haptics')
+}
+
 async function happyPath() {
-  for (const [path, marker] of [['/', 'Rally challenge'], ['/controller.html', 'Phone racket']]) {
+  for (const [path, marker] of [['/', 'Jink'], ['/court/', 'Rally challenge'], ['/tilthouse/', 'Tilt House'], ['/pad/', 'Jink'], ['/controller.html', 'Phone racket']]) {
     const response = await fetch(new URL(path, base), { signal, redirect: 'error' })
     assert(response.ok && (await response.text()).includes(marker), 'Missing asset ' + path)
   }
+  const notices=await (await fetch(new URL('/licences.txt',base),{signal})).text()
+  for(const name of ['three','qrcode','dijkstrajs','@fontsource-variable/nunito','@fontsource/lilita-one','Permission is hereby granted','SIL OPEN FONT LICENSE'])
+    assert(notices.includes(name),'Missing third-party notice for '+name)
   const { host, phone } = await pair(await invite())
   host.send(chunk)
   await phone.expect(chunk)
@@ -241,7 +302,11 @@ const timer = setTimeout(() => {
   process.exit(1)
 }, 30000)
 try {
+  const missing = await fetch(new URL('/unknown-game/', base), {headers:{Accept:'text/html'}})
+  assert.equal(missing.status,404)
+  assert.match(await missing.text(), /Wrong stop/)
   await happyPath()
+  await partyCheck()
   if (local) await localChecks()
 } finally {
   clearTimeout(timer)

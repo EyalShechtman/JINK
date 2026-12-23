@@ -5,14 +5,16 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "postbuild": "node tools/check-size.mjs",
     "preview": "vite preview",
-    "test": "node --test tests/*.mjs",
+    "test": "node --test tests/*.mjs tests/games/*.test.mjs",
     "remote": "node remote/server.mjs",
     "cf:dev": "npm run build && wrangler dev",
     "cf:deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/lilita-one": "^5.3.1",
     "qrcode": "^1.5.4",
     "sirv": "^3.0.2",
     "three": "^0.187.0",
@@ -22,6 +24,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/three": "^0.187.0",
     "miniflare": "5.20261208.1",
+    "playwright-core": "^1.66.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "wrangler": "4.173.1"
