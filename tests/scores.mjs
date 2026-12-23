@@ -34,6 +34,17 @@ test('every multiplayer finish supplies one result per controller seat',()=>{
       assert.ok(expr,slug+' missing scores')
       const rows=runInNewContext('('+source.slice(expr.start,expr.end)+')',fixture)
       assert.deepEqual(Object.keys(rows),single?['2']:['2','7'],slug)
+      if(!single&&['kitearrow','nightlanes','skylinks'].includes(slug)){
+        const tied=result.properties.find(p=>p.key?.name==='winnerSeats')?.value
+        assert.ok(tied,slug+' must identify tied seats')
+        const players=[{seat:2},{seat:5},{seat:7}]
+        const scores=[100,0,100]
+        const game={players,scores,score:100,best:3,winner:{score:100},
+          bows:players.map((p,i)=>({p,score:scores[i]})),
+          lanes:players.map((p,i)=>({p,total:i===1?7:3}))}
+        const seats=runInNewContext('('+source.slice(tied.start,tied.end)+')',game)
+        assert.deepEqual([...seats],[2,7],slug)
+      }
       for(const value of Object.values(rows))assert.ok(Number.isFinite(value)||typeof value==='string'&&value.trim()&&!/undefined|NaN|Played/.test(value),slug)
     }
     function visit(node){
