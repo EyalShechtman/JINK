@@ -1,6 +1,6 @@
 import {truck,drive,collide,type Input} from './drive.ts'
 export const modes=['Last Truck Standing','Crown','Paint the Roof']
-export const goals=['Stay on the roof','Hold the hat','Claim the most tiles']
+export const goals=['Stay on the roof','Hold the crown','Claim the most tiles']
 export const items=['Air horn','Soap','Anvil','Popcorn','Spring','Paint bomb']
 export const missions=['Dash 3 times','Hop 4 times','Grab 2 crates','Dodge a fall for 30s']
 export const size=2.4

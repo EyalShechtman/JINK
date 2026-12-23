@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {art,type Animal,type Context} from '../../sdk'
+import {road,tags} from "./effects"
 import {spots,size,type Arena} from './arena'
 const {Batch,ink,cream,gold,sides}=art
 const tar=0x342941,orange=0xf55822
@@ -48,7 +49,7 @@ export function roof(ctx:Context,m:Arena,names:string[]){
   scene.fog=new T.Fog(0xffbd97,45,77)
   const key=new T.DirectionalLight(0xffe2ba,2.52)
   key.position.set(-9,19,8);key.castShadow=true
-  key.shadow.mapSize.setScalar(1024);key.shadow.normalBias=.037
+  key.shadow.mapSize.setScalar(768);key.shadow.normalBias=.037
   Object.assign(key.shadow.camera,{left:-16,right:16,top:16,bottom:-16,far:55})
   scene.add(key,new T.HemisphereLight(0xfff6e3,0xffb1a9,1.92))
   const b=new Batch()
@@ -137,9 +138,14 @@ export function roof(ctx:Context,m:Arena,names:string[]){
     b.build(g);return g
   })
   const hat=new T.Group()
-  b.oval(gold,0,0,0,.76,.1,.72)
-  b.add(new T.CylinderGeometry(.42,.54,.56,12),gold,0,.29,0)
-  b.add(new T.CylinderGeometry(.53,.55,.12,12),orange,0,.14,0)
+  b.add(new T.CylinderGeometry(.81,.72,.39,12),gold,0,.12,0)
+  b.add(new T.CylinderGeometry(.79,.8,.12,12),orange,0,.03,0)
+  for(let i=0;i<7;i++){
+    const x=.64*Math.cos(i*6.283/7),z=.64*Math.sin(i*6.283/7)
+    b.add(new T.ConeGeometry(.37,.8,5),gold,x,.54,z)
+    b.oval(cream,x,.93,z,.104,.104,.104)
+    b.oval(0xed2957,x*1.24,.23,z*1.24,.134,.134,.134)
+  }
   b.build(hat);scene.add(hat)
   const puddles=Array.from({length:32},()=>{
     b.oval(0x69eac8,0,.05,0,.78,.06,.71);b.dot(cream,.22,.12,.24,.12)
@@ -153,13 +159,17 @@ export function roof(ctx:Context,m:Arena,names:string[]){
     label.style.cssText+=';background:#231e37;padding:.15em .38em;border-radius:.38em;border-bottom:.2em solid #'+colors[i].toString(16).padStart(6,'0')
     return {g,...toyCar,label,prev:0}
   })
-  let zoom=10,last=0
+  const track=road(scene,m),positionTags=tags(trucks.map(t=>t.label),names)
+  const rubble=art.pool(scene,ctx.random,150)
+  const fell=m.panels.map(()=>false)
+  let zoom=9,last=0
   return function render(){
     const {mode,time,hat:owner,kick,ramps:jump,tanker:tank,spray:water}=m.state
     const aspect=ctx.screen.view(),t=ctx.now(),dt=Math.min(.1,t-last),motion=+!ctx.reduced
-    last=t;bits.step(dt,12)
-    const spread=Math.max(...m.cars.map(c=>Math.max(Math.abs(c.x)/aspect,Math.abs(c.z)*.78)))
-    zoom+=(Math.max(8.5,12.7/aspect,Math.min(9.6,spread+2.3))-zoom)*(1-Math.exp(-dt*4))
+    last=t;bits.step(dt,12);rubble.step(dt,19);track(t)
+    const shrink=m.panels.filter(p=>p.fall).length/63
+    const spread=Math.max(0,...m.cars.filter(c=>!c.fall&&!c.bird).map(c=>Math.max((Math.abs(c.x)+1.85)/aspect,Math.abs(c.z)*.76+2.28)))
+    zoom+=(Math.max(Math.max(8.45,12.35/aspect)*(1-shrink*.57),Math.min(9.5,spread))-zoom)*(1-Math.exp(-dt*4))
     const h=zoom+kick*.64*motion
     camera.position.set(0,30,29+motion*kick);camera.lookAt(0,0,0)
     camera.top=h;camera.bottom=-h;camera.left=-h*aspect;camera.right=h*aspect
@@ -167,9 +177,14 @@ export function roof(ctx:Context,m:Arena,names:string[]){
     cranes.forEach((c,j)=>c.rotation.y=(j?1:-1)*(.38+.56*Math.sin(t*.59)*motion))
     slabs.forEach((p,i)=>{
       const {paint,fall,warn}=m.panels[i]
+      if(motion&&fall&&!fell[i]){
+        v.set(spots[i].x,.43,spots[i].z)
+        rubble.burst(v,29,0x9d6653,6);bits.burst(v,18,0xffe0af,4)
+      }
+      fell[i]=!!fall
       p.visible=fall<1.65
       p.position.y=-.2-12*fall*fall
-      p.rotation.z=fall*.78+motion*(warn>0?.035*Math.sin(t*23):0)
+      p.rotation.z=fall*.78+motion*(warn>0?.013*Math.sin(t*23):0)
       p.updateMatrix();deck.setMatrixAt(i,p.matrix)
       deck.setColorAt(i,pigment.setHex(warn>0?(motion&&Math.sin(t*15)>0?0xffd652:orange):paint>=0?colors[paint]:i%2?0xe8bb91:0xf6cfa6))
     })
@@ -187,7 +202,7 @@ export function roof(ctx:Context,m:Arena,names:string[]){
     puddles.forEach((p,j)=>{const d=m.drops[j];p.visible=!!d;if(d)p.position.set(d.x,0,d.z)})
     hat.visible=mode===1
     for(const c of m.cars){
-      const {g,body,wings,pet,label}=trucks[c.i]
+      const {g,body,wings,pet}=trucks[c.i]
       const fall=c.fall?1.15-c.fall:0
       g.position.set(c.x,c.y-fall*fall*13,c.z)
       body.visible=!c.bird;wings.visible=c.bird
@@ -197,15 +212,16 @@ export function roof(ctx:Context,m:Arena,names:string[]){
       pet.pose(t,c.flash?'cheer':'idle')
       if(motion&&c.flash>trucks[c.i].prev)bits.burst(g.position,17,gold,6)
       if(motion&&c.boost)bits.burst(g.position,3,cream,2)
+      if(motion&&!c.bird&&!c.fall&&!c.y&&Math.hypot(c.vx,c.vz)>5){
+        v.copy(g.position);v.x-=Math.sin(c.yaw)*.93;v.z-=Math.cos(c.yaw)*.93
+        bits.burst(v,2,0xffdb9a,1.5)
+      }
+      if(motion&&c.fall&&fall<dt)rubble.burst(g.position,28,0xe69d5d,7)
       trucks[c.i].prev=c.flash
       if(owner===c.i)hat.position.copy(g.position).y+=2.12
-      v.copy(g.position);v.y+=c.bird?1.31:3.12;v.project(camera)
-      const off=Math.abs(v.x)>.94||Math.abs(v.y)>.92
-      label.style.left=50+(v.y>.74&&Math.abs(v.x)<.75?6:0)+Math.max(-46,Math.min(46,v.x*50))+'%'
-      label.style.top=50-Math.max(-40,Math.min(36,v.y*50))+'%'
-      label.hidden=fall>.38;const caption=(off?(v.y<-.92?'↓':v.x<-.94?'←':v.x>.94?'→':'↑'):'')+names[c.i]+(mode?' '+Math.floor(c.points):c.bird?' · Fly':'')
-      if(label.textContent!==caption)label.textContent=caption
     }
+    positionTags(m.cars,camera,mode,owner)
+    hat.rotation.y=t*motion
     if(owner<0)hat.position.set(0,1.23,0)
     ctx.screen.draw(scene,camera)
   }

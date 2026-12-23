@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-export default async function play({host,n,touch,shot,tap,wait,phones,pair,command}){
+export default async function play({host,n,touch,shot,tap,wait,phones,pair,command,measure,out}){
   const advance=seconds=>host.evaluate(s=>window.arcade.session.advance(s),seconds)
   await shot('tutorial')
   if(n)await touch(0,'steer',.07,.5);else await host.keyboard.down('ArrowDown')
@@ -18,7 +18,7 @@ export default async function play({host,n,touch,shot,tap,wait,phones,pair,comma
   }else await host.keyboard.down('Space')
   await wait(220)
   await shot('peak')
-  if(command!=='check')return
+  if(command!=="check"&&!measuring)return
   if(!n){
     await advance(220)
     await shot('results')
@@ -47,6 +47,7 @@ export default async function play({host,n,touch,shot,tap,wait,phones,pair,comma
     }
     assert.equal(await host.evaluate(()=>window.arcade.session.game.state.mode),mode)
     await advance(9)
+    if(mode===2&&measuring)await rally({host,phones,touch,wait,measure})
     await shot(mode===1?'hat':'paint')
   }
   await advance(70)
@@ -64,4 +65,26 @@ export async function frame({touch,tap,n},i){
     if(i===172||i===300)await tap(j,'dash')
     if(i===230)await tap(j,'hop')
   }
+}
+let measuring=false
+export async function busy(){measuring=true}
+async function rally({host,phones,touch,wait,measure}){
+  const duration=measure(10)
+  const start=Date.now()
+  for(let k=0;Date.now()-start<10100;k++){
+    const trucks=await host.evaluate(()=>window.arcade.session.game.trucks)
+    await Promise.all(phones.map(async(_,i)=>{
+      const a=i*Math.PI/4+k*.41,t=trucks[i]
+      const angle=Math.atan2(Math.sin(a)*5-t.x,Math.cos(a)*4-t.z)
+      await touch(i,'steer',.5-.47*Math.cos(angle),.5+.47*Math.sin(angle),k?'pointermove':'pointerdown')
+      if((k+i)%5===0){
+        const button=k%3?'dash':'hop'
+        await touch(i,button,.5,.5,'pointerdown',2)
+        await touch(i,button,.5,.5,'pointerup',2)
+      }
+    }))
+    await wait(240)
+  }
+  await duration
+  await Promise.all(phones.map((_,i)=>touch(i,'steer',.5,.5,'pointerup')))
 }
