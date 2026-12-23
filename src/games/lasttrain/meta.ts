@@ -2,12 +2,12 @@ import type {Meta} from '../../sdk/types'
 export default {
   "slug": "lasttrain",
   "name": "Last Train",
-  "pitch": "On-rails shooter through the metro: lost luggage has come alive.",
+  "pitch": "Lost luggage is loose on the midnight metro. Stamp it FOUND.",
   "players": [
     1,
     2
   ],
-  "minutes": 3,
+  "minutes": 5,
   "role": "blaster",
   "colors": [
     "#ffbb33",
@@ -15,9 +15,9 @@ export default {
   ],
   "steps": [
     "Point at the TV",
-    "Tap to fire"
+    "Hold to charge · Flick down to refill"
   ],
-  "keys": "Mouse aims · Click fires",
+  "keys": "Mouse aims · Hold to charge · R reloads · Space shields",
   "poster": "/media/lasttrain.jpg",
   "video": "/media/lasttrain.mp4"
 } satisfies Meta
