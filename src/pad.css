@@ -1,0 +1,23 @@
+@import './sdk/base.css';
+html,body,main{overscroll-behavior:none;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+main{position:fixed;inset:0;display:flex;flex-direction:column;gap:1.5vmin;padding:max(env(safe-area-inset-top),4vmin) max(env(safe-area-inset-right),5vmin) max(env(safe-area-inset-bottom),5vmin) max(env(safe-area-inset-left),5vmin);background:radial-gradient(ellipse at 100% 0%,#ffffff20,transparent 70%),var(--base)}
+form{display:grid;gap:2vmin;margin:auto;width:min(100%,25em)}
+form h1{font-size:2.5em;color:#ffcd54}
+form button{background:#ff6446}
+input,select{font:800 1.1em 'Nunito Variable';width:100%;user-select:auto}
+#code{letter-spacing:.3em;text-transform:uppercase}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:2vmin}
+header{font:4.8vmin var(--title);color:var(--cream)}
+footer button{font-size:4.5vmin}
+section{flex:1;display:grid;gap:4vmin;min-height:0;grid-template-columns:repeat(auto-fit,minmax(min(36%,32vmin),1fr));grid-auto-rows:minmax(0,1fr)}
+section button{position:relative;font-size:6vmin;overflow:hidden;background:var(--accent);text-shadow:0 1px #ffffff50;padding:1vmin}
+section i{position:absolute;pointer-events:none;width:14vmin;height:14vmin;border:1vmin solid white;border-radius:50%;background:#ffffff44;transform:translate(-50%,-50%);left:50%;top:50%}
+section .stick,section .dial,section .d-pad{background:repeating-radial-gradient(circle,#ffffff33 0 9vmin,#ffffff66 9vmin 10vmin);color:white}
+#status{font:6.5vmin var(--title)}
+#private{color:#ffd34b}
+main.flash{box-shadow:inset 0 0 0 3vmin #ffe97e}
+@media(orientation:portrait){main.wide{width:100dvh;height:100vw;transform-origin:top left;transform:translateX(100vw) rotate(90deg);padding:5vmin max(6vmin,env(safe-area-inset-bottom)) 5vmin max(6vmin,env(safe-area-inset-top))}}
+@media(orientation:landscape){form{grid-template-columns:1fr 1fr;width:100%}form h1{font-size:1.5em}}
+@media(orientation:landscape),(max-height:630px){.gesture svg{width:12vmin}main{font-size:4vmin}}
+.wide .gesture svg{width:13vmin}
+.wide{font-size:4vmin}

@@ -1,0 +1,197 @@
+import './pad.css'
+import {createMotionTracker} from '../public/motion-core.js'
+import {animals} from '../remote/protocol.js'
+import {circle,sensor} from './sdk/motion'
+import {gesture,logo,meta} from './sdk/catalog'
+import {connect} from './sdk/link'
+import type {Control,Layout,Motion,EventFrame,Mode} from './sdk/types'
+
+const main=document.querySelector('main')!, form=document.querySelector('form')!
+const code=form.querySelector('input')!, name=form.querySelectorAll('input')[1], pet=form.querySelector('select')!
+const [room,secret]=location.hash.slice(1).split('.')
+history.replaceState(null,'',location.pathname+location.search)
+code.value=room||JSON.parse(sessionStorage.getItem('party-phone')||'null')?.code||''
+animals.forEach(a=>pet.add(new Option(a,a)))
+pet.value=localStorage.getItem('animal')||'Fox'
+name.value=localStorage.getItem('nickname')||''
+const tracker=createMotionTracker()
+let link:ReturnType<typeof connect>, audio:AudioContext, lock:WakeLockSentinel|undefined
+let layout:Layout|undefined, read=sensor(), orientation:DeviceOrientationEvent|undefined
+let last=0,seq=0,missing=false,enabled=false,flash=0,waiting=0
+const send=(e:EventFrame)=>link.send(0,e)
+const has=(mode:Mode)=>layout?.modes.includes(mode)
+const rotated=()=>!!layout?.landscape&&innerHeight>innerWidth
+function center(){read=sensor();tracker.reset()}
+function tone(hz:number,duration:number){
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+  o.frequency.value=hz
+  g.gain.value=.28
+  g.gain.exponentialRampToValueAtTime(.001,t+duration)
+  o.connect(g).connect(audio.destination)
+  o.start();o.stop(t+duration)
+}
+async function wake(){
+  try{if(!lock||lock.released) lock=await navigator.wakeLock.request('screen')}catch{}
+  void audio.resume()
+}
+document.addEventListener('visibilitychange',()=>{if(enabled&&!document.hidden){void wake();center()}})
+addEventListener('contextmenu',e=>e.preventDefault())
+addEventListener('deviceorientation',e=>{orientation=e})
+addEventListener('devicemotion',e=>{
+  if(!enabled||!orientation||!layout) return
+  const now=performance.now(),sample=tracker.sample(e,now,orientation)
+  if(!sample) return
+  if(missing){missing=false;draw()}
+  const {state:s,hit}=read(sample,rotated()?90:screen.orientation?.angle??Number(window.orientation||0))
+  if(hit){
+    if(has('swing')) send(hit)
+    if(has('flick')&&hit.duration<270) send({...hit,type:'flick'})
+  }
+  if(now-last<14) return
+  last=now
+  const fields:Partial<Motion>={}
+  if(has('tilt')) Object.assign(fields,{roll:s.roll,pitch:s.pitch})
+  if(has('wheel')) fields.wheel=s.wheel
+  if(has('pointer')) Object.assign(fields,{x:s.x,y:s.y})
+  if(has('orientation')) fields.q=s.q
+  if(has('dial')) Object.assign(fields,{dial:s.dial,detent:s.detent})
+  if(has('swing')||has('flick')) Object.assign(fields,{wind:s.wind,spin:s.spin})
+  if(has('reelCircle')) fields.reel=s.reel
+  for(const key of ['steady','shake','jolt'] as const) if(has(key)) fields[key]=s[key]
+  if(Object.keys(fields).length) motion(fields)
+})
+function motion(values:Partial<Motion>){
+  for(const k of Object.keys(values) as (keyof Motion)[]){
+    const n=values[k]
+    if(typeof n==='number') Object.assign(values,{[k]:Math.round(n*10000)/10000})
+  }
+  send({type:'motion',seq:++seq,...values})
+}
+const releases=new Set<()=>void>()
+function control({id,label,kind,color}:Control){
+  const b=document.createElement('button')
+  b.dataset.id=id
+  b.className=kind
+  b.textContent=label
+  if(color)b.style.background=color
+  const knob=document.createElement('i')
+  const analog=!['button','hold','trigger'].includes(kind)
+  if(analog) b.append(knob)
+  const reel=circle()
+  let pointer=-1,x=0,y=0,stamp=0,origin=0
+  function update(down:boolean){
+    if(id==='substitute'){
+      const turns=reel(x,y),d=turns*2*Math.PI,n=Math.hypot(x,y)||1
+      motion({roll:x*.48,pitch:y*.48,wheel:x,x,y,dial:d,detent:Math.round(turns*24),reel:turns,
+        wind:down?Math.min(1,n):0,q:[y*.5,x*.5,0,Math.sqrt(1-(x*x+y*y)*.25)],
+        shake:+down,jolt:+down,steady:+!down})
+      if(!down) for(const type of ['swing','flick'] as const) if(has(type))
+        send({type,onset:origin,duration:Math.min(4999,performance.now()-origin),direction:[x/n,y/n,0],peak:14,power:Math.min(1,n),spin:x})
+    }else send({type:'control',id,down,x,y})
+  }
+  function move(e:PointerEvent){
+    if(e.pointerId!==pointer)return
+    const r=b.getBoundingClientRect()
+    const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height
+    const clamp=(v:number)=>Math.max(-1,Math.min(1,v))
+    x=clamp(2*(rotated()?v:u)-1)
+    y=clamp(2*(rotated()?1-u:v)-1)
+    if(kind==='d-pad'){if(Math.abs(x)>Math.abs(y)){x=Math.sign(x);y=0}else{x=0;y=Math.sign(y)}}
+    if(kind==='slider') y=0
+    if(kind==='pull-string'){x=0;y=(y+1)/2}
+    knob.style.left=(x+1)*50+'%'
+    knob.style.top=(kind==='pull-string'?y*100:(y+1)*50)+'%'
+    if(stamp===0||performance.now()-stamp>=24){stamp=performance.now();update(true)}
+  }
+  function release(){
+    if(pointer<0)return
+    pointer=-1
+    update(false)
+    if(id==='substitute'&&!has('pointer')) motion({roll:0,pitch:0,wheel:0})
+    b.classList.remove('pressed')
+    knob.style.left=knob.style.top='50%'
+    releases.delete(release)
+  }
+  b.onpointerdown=e=>{
+    if(pointer!==-1)return
+    pointer=e.pointerId
+    origin=performance.now()
+    stamp=0
+    b.setPointerCapture(pointer)
+    b.classList.add('pressed')
+    releases.add(release)
+    move(e)
+  }
+  b.onpointermove=e=>{if(analog)move(e)}
+  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{if(pointer===e.pointerId)release()}
+  return b
+}
+function draw(){
+  if(!layout)return
+  releases.forEach(f=>f())
+  const game=meta(layout.slug)
+  main.classList.toggle('wide',!!layout.landscape)
+  main.style.setProperty('--base',game?.colors[1]||'#263365')
+  main.style.setProperty('--accent',layout.color||game?.colors[0]||'#ff6945')
+  main.innerHTML='<header>'+logo+'<span></span><b></b></header><div id="status"></div><div id="private"></div><section></section><footer><button>Recentre</button></footer>'
+  main.querySelector('span')!.textContent=game?.name||'Jink City'
+  main.querySelector('b')!.textContent=layout.icon||pet.value
+  const zone=main.querySelector('section')!
+  zone.before(gesture(layout.slug,layout.gesture))
+  if(missing&&layout.modes.length){
+    zone.before('No motion. Allow sensors in site settings and reload, or drag below.')
+    zone.append(control({kind:'stick',label:'Drag',id:'substitute'}))
+  }
+  layout.controls.forEach(c=>zone.append(control(c)))
+  main.querySelector('footer button')!.addEventListener('click',()=>{center();tone(500,.1)})
+  if(!lock) main.querySelector('footer')!.append('Tap to stay awake')
+  statusText()
+}
+function statusText(){
+  document.getElementById('status')!.textContent=layout?.status||''
+  document.getElementById('private')!.textContent=layout?.private||''
+}
+function receive(_:number,e:EventFrame){
+  if(e.type==='layout'){
+    const {status,private:info,...next}=e
+    const changed=layout?.slug!==e.slug||layout.landscape!==e.landscape
+    const same=layout&&JSON.stringify({...layout,status:undefined,private:undefined})===JSON.stringify(next)
+    layout=e
+    if(changed)center()
+    if(same)statusText();else draw()
+  }
+  if(e.type==='sound')tone(e.hz,e.duration)
+  if(e.type==='haptic'){
+    if(!navigator.vibrate?.(e.pattern))tone(115,.1)
+    main.classList.add('flash')
+    clearTimeout(flash)
+    flash=window.setTimeout(()=>main.classList.remove('flash'),100)
+  }
+}
+form.onsubmit=e=>{
+  e.preventDefault()
+  if(!enabled){
+    enabled=true
+    audio=new AudioContext()
+    void wake()
+    tone(550,.14)
+    for(const api of [window.DeviceOrientationEvent,window.DeviceMotionEvent] as {requestPermission?:()=>Promise<string>}[])
+      try{void api?.requestPermission?.().catch(()=>{})}catch{}
+    main.addEventListener('pointerdown',()=>void wake())
+    setInterval(()=>{if(layout&&!missing&&performance.now()-last>1800){missing=true;draw()}},1800)
+  }
+  const nickname=name.value.replace(/[^-\p{L}\p{N} ._]/gu,'').trim()||pet.value
+  localStorage.setItem('nickname',nickname)
+  localStorage.setItem('animal',pet.value)
+  const value=code.value.toUpperCase()
+  link?.stop()
+  main.textContent='Finding the TV…'
+  link=connect({role:'phone',code:value,secret:value===room?secret:undefined,name:nickname,animal:pet.value},seats=>{
+    clearTimeout(waiting)
+    if(!seats.some(s=>!s.seat&&s.connected)){layout=undefined;main.textContent='Waiting for the TV…'}
+  },receive,expired=>{
+    layout=undefined
+    if(expired){main.replaceChildren(form);form.querySelector('small')!.textContent='Check the TV code and try again.'}
+    else main.textContent='Reconnecting…'
+  })
+}

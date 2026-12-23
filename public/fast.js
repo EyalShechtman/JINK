@@ -1,5 +1,5 @@
 // Optional motion transport. The paired WebSocket remains the session owner.
-globalThis.courtDirect = function courtDirect(role, socket, onPacket, onStatus) {
+globalThis.courtDirect = function courtDirect(role, socket, onPacket, onStatus, validate) {
   const host = role === 'host'
   const width = 392, limit = 120
   let peer, channel, timeout
@@ -19,6 +19,7 @@ globalThis.courtDirect = function courtDirect(role, socket, onPacket, onStatus) 
 
   // Rebuild packets on both boundaries so diagnostics and raw samples stay out.
   function motion(packet) {
+    if (validate) return validate(packet) ? packet : undefined
     if (!packet) return
     const { type, seq, hand } = packet
     if (!Number.isSafeInteger(seq) || seq < 1 || (hand !== 'left' && hand !== 'right')) return

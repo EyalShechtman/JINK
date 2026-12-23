@@ -1,0 +1,18 @@
+@import '@fontsource/lilita-one/latin-400.css';
+@font-face{font-family:'Nunito Variable';src:url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2');font-weight:200 1000;font-display:swap}
+*{box-sizing:border-box}
+:root{--cream:#fff4d9;--ink:#1c1a40;--accent:#ff5637;--base:#203463;--title:'Lilita One',sans-serif;font:800 clamp(17px,2.2vmin,34px) 'Nunito Variable',sans-serif;background:var(--ink);color:var(--cream)}
+body,h1,h2,p{margin:0}
+h1,h2,button,.display{font:400 1.4em/1 var(--title)}
+button,input,select{color:var(--ink);border:0;border-radius:.65em;background:var(--cream);padding:.5em .8em;cursor:pointer;touch-action:none}
+button{box-shadow:0 .15em 0 #11112d}
+button:active,.pressed{transform:translateY(3px);box-shadow:none;background:#ffd24a}
+button:focus-visible,a:focus-visible{outline:4px solid gold}
+.gesture{display:flex;align-items:center;gap:.4em}
+.gesture svg{width:5em;flex:none}
+.gesture g{animation:tip 1.65s ease-in-out infinite alternate;transform-origin:center}
+.gesture.hairpin g,.gesture.dustup g{rotate:90deg}
+.gesture.nightlanes g,.gesture.skylinks g,.gesture.southpaw g{animation-name:drive}
+@keyframes tip{from{transform:rotate(-30deg)}to{transform:rotate(30deg)}}
+@keyframes drive{from{transform:translateY(12px) scale(.7)}to{transform:translateY(-8px) rotate(25deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
