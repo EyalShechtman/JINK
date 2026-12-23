@@ -5,6 +5,7 @@ export function face(a:FaceAPI):Face{
   const c=a.ctx,abort=new AbortController(),signal=abort.signal
   let h=holster(),serial=-1,rule=0,at=0,ready=false,sent=false,playing=false,verdict='',pitch=0
   let count=0,last=performance.now(),manual=false,seen=false,bump=0,tip=0,practice=false
+  let frameKey='',previous=0
   function report(){
     if(h.time&&!sent){
       sent=true;bump=.24
@@ -65,6 +66,10 @@ export function face(a:FaceAPI):Face{
         if(!sent&&now-at>2300){a.send('shot',[serial,miss,h.rate].join(','));sent=true}
       }
       const go=at>0&&now>=at,live=go&&!sent
+      // Sample and ring every frame, only repaint a changing face.
+      const signature=[w,H,serial,rule,ready,manual,seen,sent,live,count,verdict,tip>now,practice,Math.round(pitch),bump].join('/')
+      if(signature===frameKey&&(ready||at||now-previous<42))return
+      frameKey=signature;previous=now
       function rect(x:number,y:number,width:number,height:number,col:string,r=3){
         c.fillStyle=col;c.beginPath();c.roundRect((x-width/2)*w,(y-height/2)*H,width*w,height*H,r*u);c.fill()
       }

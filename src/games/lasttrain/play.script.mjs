@@ -21,13 +21,30 @@ export default async function play({host,phones,n,shot,sample,tap,pair,wait,noSe
     },t)
     await wait(100)
   }
+  if(n&&noSensors)await phones[0].waitForSelector('[data-id=fire]')
   await shot('tutorial')
+  if(n&&noSensors){
+    await tap(0,'fire');await wait(200)
+    await host.waitForFunction(()=>window.arcade.session.game.crew[0].shots>0)
+  }
   if(n&&!noSensors){
     await tap(0,'fire');await wait(250)
     await host.waitForFunction(()=>window.arcade.session.game.crew[0].shots>0)
     await sample(0,{beta:70})
     await host.waitForFunction(()=>window.arcade.session.game.crew[0].shield>0)
-    await sample(0,{beta:0});await tap(0,'reload')
+    await sample(0,{beta:0})
+    await phones[0].evaluate(async()=>{
+      for(let i=0;i<7;i++){
+        window.sample({a:[0,0,-15],beta:-18})
+        await new Promise(requestAnimationFrame)
+      }
+      window.sample({beta:0})
+    })
+    await wait(330)
+    const flicked=await host.evaluate(()=>window.arcade.session.game.crew[0].ammo===8)
+    console.log('Flick reload',flicked)
+    if(!flicked)await tap(0,'reload')
+    await host.waitForFunction(()=>window.arcade.session.game.crew[0].ammo===8)
   }else if(!n){
     await host.mouse.down();await wait(100);await host.mouse.up()
   }
@@ -60,7 +77,9 @@ export async function frame({host,phones,n,sample,tap},i){
   }else{
     const {width,height}=host.viewportSize()
     await host.mouse.move((1+a.x)*width/2,(1+a.y)*height/2)
-    if(i%36===25)await host.mouse.down()
+    if(i%324===313)await host.keyboard.down('KeyR')
+    else if(i%36===25)await host.mouse.down()
+    if(i%324===315)await host.keyboard.up('KeyR')
     if(i%36===27)await host.mouse.up()
   }
 }

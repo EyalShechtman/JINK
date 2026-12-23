@@ -47,8 +47,11 @@ export default async function play({host,phones,n,shot,sample,tap,wait,pair,touc
   throw Error('No winner')
 }
 export async function frame({host,n,sample,tap},i){
-  const left=await host.evaluate(()=>window.arcade.session.game.at-window.arcade.session.ctx.now()*1000)
-  if(!i){if(n)await sample(0,{beta:-74});else await host.keyboard.down('Space')}
+  const left=await host.evaluate(()=>{const s=window.arcade.session;return s.game.at?s.game.at-s.ctx.now()*1000:1e6})
+  if(!i){
+    if(n)await sample(0,{beta:-74})
+    else await host.keyboard.down('Space')
+  }
   if(left< -120&&left>=-137){if(n)await sample(0,{beta:0});else await host.keyboard.up('Space')}
   if(left< -270&&left>=-287){if(n)await tap(0,'fire');else await host.mouse.down()}
   if(left< -360&&left>=-377&&!n)await host.mouse.up()

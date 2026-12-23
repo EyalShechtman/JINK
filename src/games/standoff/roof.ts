@@ -8,7 +8,7 @@ export function roof(ctx:Context){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.05,130)
   const sun=new T.DirectionalLight(0xffca71,3.7)
   sun.position.set(-7,6,-6)
-  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
+  sun.castShadow=true;sun.shadow.mapSize.set(768,768)
   Object.assign(sun.shadow.camera,{left:-10,right:10,bottom:-9,top:9,near:.2,far:33})
   sun.shadow.normalBias=.014
   scene.add(sun,new T.HemisphereLight(0xfff1cf,0xe28694,1.74))
@@ -57,7 +57,7 @@ export function roof(ctx:Context){
   }
   box(ink,0,.84,-4.4,.18,1.76,.18)
   box(ink,0,1.59,-4.4,2.66,.14,.19)
-  b.build(scene)
+  b.build(scene,false,true,new T.MeshLambertMaterial({vertexColors:true}))
   const board=new T.Group();scene.add(board);board.position.set(0,1.6,-4.4)
   for(const s of sides)box(ink,s*.85,-.23,0,.06,.5,.07)
   box(oak,0,-.59,0,2.52,.71,.17,.08)
@@ -102,6 +102,10 @@ export function roof(ctx:Context){
   const cast=ctx.players.map(p=>cowboy(p.animal,p.color))
   const bots=cast.length===1?rivals.map((r,i)=>cowboy(r[1],['#38beaf','#ed5765','#ffb221','#349dc1','#c43428','#4860a1'][i])):[]
   const bits=ctx.art.pool(scene,ctx.random)
+  const paint=new T.MeshLambertMaterial({vertexColors:true})
+  for(const actor of [...cast,...bots])actor.pet.root.traverse(o=>{
+    if(o instanceof T.Mesh)o.material=paint
+  })
   let last=-1
   return (hands:Hand[],cpu:number,age:number,left:number,elapsed:number,winner:number,rule:number,bells:number)=>{
     const aspect=ctx.screen.view(),t=ctx.now(),soft=ctx.reduced

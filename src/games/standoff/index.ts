@@ -145,10 +145,24 @@ export function mount(ctx:Context){
   trail.style.cssText+=';width:3vmin;height:2vmin;border-radius:60%;background:#38ddc8;box-shadow:-1.6vmin .3vmin #45bfa8,-3vmin .3vmin #2b9287'
   const demo=ctx.ui.label('',50,66,4)
   demo.style.cssText+=';width:6vmin;height:11vmin;border:.65vmin solid #fff2c6;background:#e6532a;border-radius:1vmin;box-shadow:inset 0 1.2vmin #211a3c,inset 0 -1.2vmin #211a3c'
+  let last=''
   return {hands,get at(){return at},get rule(){return rule},get round(){return round},get result(){return result},step,
     render(){
       const left=at?(at-now)/1000:99,age=(now-start)/1000
       draw(hands,rival,age,left,result?(now-result)/1000+.001:0,winner,rule,bells)
+      const flight=(now-result)/280
+      trail.hidden=ctx.reduced||!result||winner<0||flight>1
+      if(!trail.hidden){
+        const direction=winner<hands.length/2?1:-1
+        trail.style.left=(50+direction*(flight-.5)*(rule===3?25:45))+'%'
+        trail.style.top=(rule===3?58+flight*13:56-flight*21)+'%'
+        trail.style.rotate=direction>0?'-24deg':'204deg'
+      }
+      demo.hidden=!!at||!phone
+      if(!demo.hidden)demo.style.rotate=(ctx.reduced?150:130+50*Math.cos(age*4))+'deg'
+      const key=[round,id,at,left<=0,bells,bait,verdict,...hands.map(h=>h.ready)].join('/')
+      if(key===last)return
+      last=key
       info.textContent=(solo?'Rival '+(rival+1)+' / 6    •    '+lives+' lives':party?'Last draw is out':'First to three')+'     /     '+rules[rule]
       const ready=hands.every(h=>h.ready||h.out)
       label.textContent=verdict||(!at?ready?'Steady…':phone?'Point down':'Hold Space':left<=0?'DRAW!':bells?rule===2?'Blue!   Wait':bells+'   /   3':bait===1?trick+'!':'Easy…')
@@ -160,15 +174,8 @@ export function mount(ctx:Context){
       bottom.textContent=result?'Local clocks   /   Within '+tolerance+' ms is a draw at this sensor rate.':
         phone?!at?'Top edge to the floor   •   Hold tight and clear some space':rule===3?'Raise level and tap Bottle':'Raise level and tap Stamp':
         'Try it   /   Hold Space, release on cue, then click'+(rule===3?' on the right':'')
-      const flight=(now-result)/280
-      trail.hidden=ctx.reduced||!result||winner<0||flight>1
-      const direction=winner<hands.length/2?1:-1
-      trail.style.left=(50+direction*(flight-.5)*(rule===3?25:45))+'%'
-      trail.style.top=(rule===3?58+flight*13:56-flight*21)+'%'
-      trail.style.rotate=direction>0?'-24deg':'204deg'
-      demo.hidden=!!at||!phone
       label.style.maxWidth='90vw';label.style.whiteSpace='normal';label.style.textAlign='center'
-      demo.style.rotate=(ctx.reduced?150:130+50*Math.cos(age*4))+'deg'
+
     },
     pause(){},resume(){if(!result)reset=true;else result=clock()},dispose(){}}
 }

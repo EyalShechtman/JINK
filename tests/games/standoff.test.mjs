@@ -25,3 +25,19 @@ test('synchronized local measurements are independent of delivery order',()=>{
  assert.deepEqual(rank(times,false),{index:-1,tolerance:34})
  assert.equal(rank(times.reverse(),true).index,3)
 })
+test('one honest level draw at 30, 60 and 120 Hz, even after repeated taps',()=>{
+ for(const hz of [30,60,120]){
+   const h=holster(),dt=1000/hz
+   for(let t=0;t<900;t+=dt)h.sample(-75,t)
+   h.arm(1000)
+   for(let t=900;t<1300;t+=dt)h.sample(t<1130?-75:-12,t)
+   assert.ok(Math.abs(h.rate-dt)<1.01)
+   h.fire(1300);h.fire(1400)
+   assert.equal(h.time,300)
+ }
+})
+test('the slow pair ties in elimination even with a clear first place',()=>{
+ const times=[211,540,556].map((time,index)=>({time,index,rate:17}))
+ assert.equal(rank(times,true).index,-1)
+ assert.equal(rank(times,false).index,0)
+})
