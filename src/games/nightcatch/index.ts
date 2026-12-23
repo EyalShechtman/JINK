@@ -108,7 +108,7 @@ export function mount(ctx:Context){
   box(590,28,420,68,ink,34);text(title,800,63,36,gold)
   for(const [i,{p,f,rope}] of lanes.entries()){
    const x=f.home,y=794,color=p.color,fish=f.state==='fight',bite=f.state==='bite',ready=f.state==='ready'
-   const b=rope.nodes.at(-1)!
+   const b=rope.nodes.at(-1)!,touch=!!p.seat&&!p.last?.modes.length
    const sx=n===1?800:200+i*1200/(n-1)
    if(f.splash&&!ctx.reduced)for(let j=0;j<19;j++){
     const a=j*2.4,s=1-f.splash/.8
@@ -134,13 +134,13 @@ export function mount(ctx:Context){
     if(n===1){box(sx-250,590,500,51,ink,20);text(quirks[f.id],sx,615,28,mint,477)}
    }
    if(bite||fish){
-    const help=bite?'Lift!':f.stress>.72?'Ease off!':f.snag?f.note:'Circle + lean '+(f.run>0?'left':'right')
+    const help=bite?touch?'Tap!':p.seat?'Lift!':'Space!':f.stress>.72?'Ease off!':f.snag?f.note:touch?'Reel in circles':'Circle + lean '+(f.run>0?'left':'right')
     box(sx-172,265,344,80,ink,25);text(help,sx,299,38,bite?gold:f.stress>.72?red:mint,320)
     if(fish){box(sx-149,326,298,9,'#566079',4);box(sx-149,326,298*f.stress,9,f.stress>.72?red:gold,4)}
    }
    const width=n===1?760:365
    box(sx-width/2,790,width,92,ink,24)
-   const msg=ready?(p.seat?'Hold reel · Flick · Release':'Space to cast'):bite?'Lift or tap':fish?'Reel · '+Math.ceil(f.left*100)+'% out':f.state==='wait'?'Feel for a bite':f.state==='flight'?Math.ceil(f.power*40)+' m':f.state==='lost'?f.note:'Landed!'
+   const msg=ready?(touch?'Drag reel · Release':p.seat?'Hold reel · Flick · Release':'Space to cast'):bite?'Lift or tap':fish?'Reel · '+Math.ceil(f.left*100)+'% out':f.state==='wait'?'Feel for a bite':f.state==='flight'?Math.ceil(f.power*40)+' m':f.state==='lost'?f.note:'Landed!'
    text((n>1?p.name+'   ':'')+f.score+' cm   /   '+bait[f.lure],sx,813,26,color,width-26)
    text(msg,sx,853,34,ivory,width-23)
   }
@@ -148,9 +148,10 @@ export function mount(ctx:Context){
    box(390,112,820,49,ink,21);text('Space to strike · Hold to reel · Arrows to lean · F to finish',800,137,26)
   }
   if(!started){
+   const touch=!!players[0].seat&&!players[0].last?.modes.length
    box(466,333,668,129,ink,32);phone(543,396,motion,1.25)
-   text(players[0].seat?'Hold tight. Short flick.':'Try it · Space to cast',849,376,44,ivory,540)
-   text(players[0].seat?'Clear space · Release as you flick':'B bait   M mode   L log   F finish',849,426,29,mint)
+   text(touch?'Drag on the reel':players[0].seat?'Hold tight. Short flick.':'Try it · Space to cast',849,376,44,ivory,540)
+   text(touch?'Drag farther to cast longer':players[0].seat?'Clear space · Release as you flick':'B bait   M mode   L log   F finish',849,426,29,mint)
   }
   if(book){
    box(124,102,1352,660,ivory,35);text('Pier log   /   '+log.filter(Boolean).length+' of 24',800,147,46,ink)

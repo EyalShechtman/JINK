@@ -219,7 +219,9 @@ export function comic(ctx:Context){
   box(1080,32,331,43,shade,14);box(1080,32,331*clamp(s.alarm/100,0,1),43,red,14);text('ALARM   '+Math.floor(s.alarm)+'%',1245,55,30)
   box(376,731,842*clamp((s.progress+(v===1?0:v===5?s.hold/5.55/marks(s):v===4?s.hold/3.25/marks(s):0)),0,1),16,mint,5)
   box(16,762,1568,124,s.warning?red:paper,11)
-  text(s.warning?'Careful!':wait||hint(s,n,keys),800,811,48,ink,1520)
+  const tip=wait||hint(s,n,keys)
+  const touch=!keys&&!leader.last?.modes.length
+  text(s.warning?'Careful!':touch?(!s.active?'Drag the dial to the right':tip.replace('Turn slowly','Drag slowly').replace('Tilt','Drag')):tip,800,811,48,ink,1520)
   text(v===6?'Next stop, '+job.place:!s.active?'Take it back from Sir Hamish Hock':v===0?'Listen for the higher double tick':names[v]+'   /   '+Math.floor(s.progress*100)+'% complete',800,859,28,ink)
  }
  return {draw,dispose(){canvas.remove()}}

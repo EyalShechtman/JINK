@@ -51,3 +51,16 @@ test('two turns through dropped orientation packets at different sample rates',(
   assert.equal(pos,48)
  }
 })
+test('tray tolerates delayed corrections and sparse input',()=>{
+ for(const interval of [11,20,33,42]){
+  const s=Object.assign(create(),{stage:1,active:true})
+  let last=idle
+  for(let i=0;i<240&&s.stage===1;i++){
+   const hand={...idle,x:.26*Math.sin((s.age+.22)*.91)-s.x-.21*s.vx,
+    y:.23*Math.cos((s.age+.22)*.75)-s.y-.21*s.vy}
+   for(let j=0;j<interval&&s.stage===1;j++)advance(s,[j<interval*.55?last:hand],1/60)
+   last=hand
+  }
+  assert.equal(s.stage,2);assert.equal(s.mistakes,0)
+ }
+})

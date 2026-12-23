@@ -46,6 +46,8 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
  await shot('peak')
  await skip(3.2)
  if(n===1){
+  await phones[0].tap('[data-id=journal]');await wait(215);await shot('logbook')
+  await phones[0].tap('[data-id=journal]');await wait(160)
   await phones[0].setViewportSize({width:844,height:390});await wait(220);await shot('wide')
   await phones[0].tap('[data-id=contest]')
  }else if(n>1)await skip(181)
