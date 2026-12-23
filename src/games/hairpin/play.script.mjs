@@ -1,23 +1,7 @@
 import assert from 'node:assert/strict'
 import {bend,clamp} from './physics.ts'
 export default async function play({host,phones,n,shot,wait,touch,tap,sample,command,out,pair,noSensors}){
-  if(command==='bench'){
-    await Promise.all(phones.map((_,i)=>touch(i,'gas',.9,.5)))
-    await host.waitForFunction(()=>window.arcade.session.game.cars.every(c=>c.v>24))
-    await Promise.all(phones.map((_,i)=>sample(i,{alpha:i%2?22:-22})))
-    await Promise.all(phones.map((_,i)=>touch(i,'mode',.5,.5,'pointerdown',2)))
-    await wait(340)
-    await Promise.all(phones.map((_,i)=>touch(i,'mode',.5,.5,'pointerup',2)))
-    await Promise.all(phones.map((_,i)=>phones[i].evaluate(i=>{
-      const start=performance.now()
-      const timer=setInterval(()=>{
-        const t=(performance.now()-start)/1000
-        window.sample({alpha:Math.sin(t*2+i)*19})
-        if(t>10)clearInterval(timer)
-      },50)
-    },i)))
-    return measure(host)
-  }
+  if(command==='bench')return busy({host,phones,n,sample,tap,touch,wait,measure:()=>measure(host)})
   if(command==='tour')return tour({host,phones,sample,touch,tap,out})
   await shot('attract')
   if(noSensors){
@@ -84,7 +68,7 @@ async function measure(host){
     frames.sort((a,b)=>a-b)
     const tail=frames.slice(-Math.ceil(frames.length*.01))
     return {frames:frames.length,median:1000/frames[frames.length>>1],
-      low:1000*tail.length/tail.reduce((a,b)=>a+b),time:session.ctx.now(),
+      percentile1:1000/frames[Math.ceil(frames.length*.99)-1],low:1000*tail.length/tail.reduce((a,b)=>a+b),time:session.ctx.now(),
       width:session.ctx.screen.gl.domElement.width}
   })
   console.log('Busy play',summary)
@@ -102,7 +86,12 @@ async function steer({host,touch,tap,sample},k){
   if(k===108)await touch(0,'mode',.5,.5,'pointerdown',2)
   if(k===132)await touch(0,'mode',.5,.5,'pointerup',2)
   if(k>=216&&c.reserve>=1)await tap(0,'push')
-  await host.waitForFunction(w=>Math.abs(window.arcade.session.ctx.players[0].input.wheel-w)<.012,wheel)
+  // Gentle auto-recentring moves the absolute neutral on long recordings.
+  const seq=await host.evaluate(()=>window.arcade.session.ctx.players[0].seq)
+  await host.waitForFunction(([w,seq])=>{
+    const p=window.arcade.session.ctx.players[0]
+    return Math.abs(p.input.wheel-w)<.012||p.seq>=seq+2
+  },[wheel,seq])
   return true
 }
 async function tour(api){
@@ -118,25 +107,6 @@ async function tour(api){
   }
   await host.waitForSelector('#overlay')
   console.log(await host.locator('#overlay').innerText())
-}
-// Keep each recorded shot at game speed. Run the intervening course on the
-// same pad, omitting the cut from the offline mix and the picture together.
-async function cut(api,start,end){
-  await api.host.evaluate(()=>{
-    const audio=window.arcade.session.ctx.audio
-    window.restoreMix=audio.step
-    audio.step=()=>{}
-  })
-  try{
-    for(let k=start;k<end;k+=12){
-      if(!await steer(api,k))break
-      await api.host.evaluate(()=>{
-        for(let n=0;n<12;n++)window.arcade.session.advance(1/60,false)
-      })
-    }
-  }finally{
-    await api.host.evaluate(()=>window.arcade.session.ctx.audio.step=window.restoreMix)
-  }
 }
 async function inset({host,phones},i){
   if(i===0){
@@ -160,16 +130,33 @@ async function inset({host,phones},i){
     img.style.opacity=String(Math.min(1,(288-i)/18))
   },{data,i})
 }
-export async function frame(api,i){
-  if(!i)await cut(api,0,84)
-  if(i===528)await cut(api,612,768)
-  if(i===780)await cut(api,1020,6132)
-  const k=i+(i<528?84:i<780?240:5352)
+export const cuts=[[84,612],[768,1020],[6132,6444]]
+export async function frame(api,k){
   if(k%12===0)await steer(api,k)
+  const i=k-84
+  if(i<0)return
   if([48,68,96,130,160,214,372,637,875].includes(i)){
     const hide=await api.host.addStyleTag({content:'#stage>*:not(canvas),#pause,#live-pad{visibility:hidden}'})
     await api.host.screenshot({path:api.out+'/poster-'+i+'.jpg',quality:98})
     await hide.evaluate(el=>el.remove())
   }
   await inset(api,i)
+}
+
+export async function busy({host,phones,n,sample,tap,touch,wait,measure}){
+  await Promise.all(phones.map((_,i)=>touch(i,'gas',.9,.5)))
+  await host.waitForFunction(()=>window.arcade.session.game.cars.every(c=>c.v>24))
+  await Promise.all(phones.map((_,i)=>sample(i,{alpha:i%2?22:-22})))
+  await Promise.all(phones.map((_,i)=>touch(i,'mode',.5,.5,'pointerdown',2)))
+  await wait(340)
+  await Promise.all(phones.map((_,i)=>touch(i,'mode',.5,.5,'pointerup',2)))
+  await Promise.all(phones.map((_,i)=>phones[i].evaluate(i=>{
+    const start=performance.now()
+    const timer=setInterval(()=>{
+      const t=(performance.now()-start)/1000
+      window.sample({alpha:Math.sin(t*2+i)*19})
+      if(t>10)clearInterval(timer)
+    },50)
+  },i)))
+  return measure()
 }
