@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
 export default async function play({host,n,shot,touch,sample,wait,phones,pair,tap,command,noSensors}){
+  if(process.env.SWING_FPS){
+    const {measure}=await import('../nightlanes/measure.mjs')
+    return measure({slug:'skylinks',host,phones,touch,tap,wait})
+  }
   const ready=i=>host.waitForFunction(i=>window.arcade.session.game.status[i].flying,i)
   if(noSensors){
     await phones[0].waitForSelector('[data-id=substitute]')
@@ -15,7 +19,7 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
       await host.waitForFunction(()=>window.arcade.session.game.mode===2)
     }
   }
-  await step(2)
+  await step(2.6)
   await shot('tutorial')
   const grip=async i=>{
     await touch(i,'hold',.5,.5)
@@ -28,7 +32,7 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
     assert.equal(await host.evaluate(()=>window.arcade.session.game.status[0].shots),0)
     if(n===3){
       for(let j=1;j<=2;j++){await tap(0,'mode');await host.waitForFunction(m=>window.arcade.session.game.mode===m,j)}
-      await step(2);await shot('rush')
+      await step(2.6);await shot('rush')
       for(let i=1;i<n;i++)await grip(i)
     }
     await grip(0)

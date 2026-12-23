@@ -2,6 +2,18 @@ import * as T from 'three'
 import {art,type Context} from '../../sdk'
 import {floor,green,hand,holes,train} from './physics'
 const ink=0x253454,gold=0xffb21e,red=0xf34a24,cream=0xffefbc,teal=0x13716e,grass=0x70cb57
+const skies=[
+  ['#fa8462','#ffe59a'],['#85cbd6','#ffe6a6'],['#cf5870','#ffb254'],
+  ['#d0765d','#ffefbd'],['#ee9d58','#fff3bc'],['#9c85b2','#ffc78c'],
+  ['#775497','#ff9958'],['#5694ae','#fff4b1'],['#bd4f72','#ffc052']
+]
+export function feet(parent:T.Object3D){
+  const shade=new T.Mesh(new T.PlaneGeometry(1.82,1.05),new T.MeshBasicMaterial({
+    map:art.contactMap(),transparent:true,opacity:.84,depthWrite:false
+  }))
+  shade.rotation.x=-Math.PI/2;parent.add(shade)
+  return shade
+}
 export function course(ctx:Context,i:number){
   const scene=new T.Scene(),{x:cx,length:l}=holes[i],mid=l/2,g=green(i)
   const b=new art.Batch(),box=b.box.bind(b),rod=b.rod.bind(b),dot=b.dot.bind(b)
@@ -11,10 +23,10 @@ export function course(ctx:Context,i:number){
   Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:80})
   sun.shadow.normalBias=.025
   scene.add(sun,sun.target,new T.HemisphereLight(0xffebd0,0xed86a1,1.92))
-  scene.background=art.sky('#ef735e','#ffdc78')
-  scene.fog=new T.FogExp2(0xffb377,.018)
+  scene.background=art.sky(skies[i][0],skies[i][1])
+  scene.fog=new T.FogExp2(skies[i][1],.015)
   const basic=()=>new T.MeshBasicMaterial({vertexColors:true})
-  b.oval(0xfff6b0,12,10,-55,5,5,5)
+  b.oval(0xfff6b0,(i%2?-1:1)*(10+i*1.2),7+i%4,-55,5,5,5)
   for(let k=0;k<22;k++){
     const x=39*Math.sin(k*2.43),y=7+k%7,z=-46+k%4*6
     for(let j=-1;j<=1;j++)b.oval(0xffd797,x+2*j,y,z,2.8,j?.56:1.4,1.4)
@@ -24,8 +36,8 @@ export function course(ctx:Context,i:number){
   for(let k=0;k<145;k++)box(0xffd696,30*Math.sin(k),-19.92,40*Math.cos(k*37),1+k%4,.03,.24)
   for(let n=0;n<45;n++){
     const x=n<32?(n%2?1:-1)*(14+n%5*4):6*(n-38),z=n<32?6-4*Math.floor(n/2):-l-22
-    const y=(Math.sin(n*37)*7-2)+(i===8?-8:0)
-    box([0x973e58,0x454467,0x28526a,0xd96b46][n%4],x,y-15,z,5,30,5)
+    const y=(Math.sin(n*37+i*5)*8-2)+(i===8?-8:0)
+    box([0x973e58,0x454467,0x28526a,0xd96b46][(n+i)%4],x,y-15,z,5,30,5)
     box(ink,x,y,z,5.3,.48,5.3)
     for(let r=0;r<6;r++)for(const s of [-1,1]){
       const color=(r+n)%3?0xffad58:ink
@@ -52,7 +64,26 @@ export function course(ctx:Context,i:number){
   roof(0,0,-2,12,12)
   for(let n=0;n<8;n++)box(n%2?grass:0x56bc56,0,-.066,3.25-n*1.5,12,.13,1.5)
   for(const s of [-1,1]){
-    pot(s*5,0,-6)
+    if(i===0||i===7)pot(s*5,0,-6)
+    if(i===1||i===3){
+      box(ink,s*5,.14,-6,1.52,.27,1,.07)
+      for(const k of [-1,0,1])box(gold,s*5+k*.52,.28,-6,.25,.07,1)
+      box(red,s*5,.65,-6,.44,.87,.44,.1)
+      b.oval(cream,s*5,1.12,-6,.28,.28,.28)
+    }
+    if(i===2||i===6){
+      for(let j=0;j<3;j++){
+        const x=s*(4.5+j*.5)
+        rod(ink,.045,[x,0,-7],[x,2+j*.47,-7])
+        box(j%2?gold:red,x,1.55+j*.47,-7,.42,1,.055)
+      }
+    }
+    if(i===4||i===8){
+      for(const z of [-7,-4,-1])b.add(new T.CylinderGeometry(.19,.19,1.22,16),0x954536,s*5.27,.56,z)
+      rod(cream,.057,[s*5.27,1,-7],[s*5.27,.67,-5.5],[s*5.27,1,-4],[s*5.27,.67,-2.5],[s*5.27,1,-1])
+      b.add(new T.TorusGeometry(.51,.125,8,32),red,s*5.26,.73,-3.69)
+    }
+    if(i===5)for(let n=0;n<3;n++)box([cream,teal,gold][n],s*4.8,.16+n*.28,-6,1.39,.32,.94,.12)
     box(cream,s*.92,.09,0,.34,.18,.35,.06)
     box(red,s*.92,.17,0,.27,.12,.29,.04)
     for(let k=0;k<6;k++)dot(cream,s*5.65,.03,-k,.085)
@@ -81,9 +112,11 @@ export function course(ctx:Context,i:number){
   dot(gold,cx,cup+3.62,-l,.13)
   for(const s of [-1,1])pot(cx+6*s,g,-l-4)
   const moving=new T.Group();scene.add(moving);moving.position.z=-mid
+  let glass:T.MeshStandardMaterial|undefined
   if(i===0){
     roof(0,0,-mid,10,8)
     box(grass,0,-.07,-mid,10,.14,8)
+    b.build(scene)
     for(const s of [-1,1]){
       for(let j=0;j<5;j++){
         const z=-mid-4+j*2
@@ -145,7 +178,10 @@ export function course(ctx:Context,i:number){
     }
     for(const s of [-1,1])rod(red,.12,[5*s,.7,-8],[5*s,-9.3,9-l])
   }
-  b.build(scene)
+  if(i===0){
+    glass=new T.MeshStandardMaterial({transparent:true,vertexColors:true,roughness:.45,depthWrite:false})
+    b.build(scene,false,true,glass)
+  }else b.build(scene)
   if(i===3||i===6){
     if(i===3){
       box(red,0,-.67,0,6,1.32,12,.18)
@@ -160,9 +196,15 @@ export function course(ctx:Context,i:number){
     c.fillStyle='#f94320';c.fillRect(0,0,256,160);c.fillStyle='#fff1bc';c.font='115px "Lilita One", sans-serif';c.fillText('0'+(i+1),60,121)
   })}))
   flag.position.set(cx,cup+3,-l);scene.add(flag)
-  const caddy=art.cast(scene,'Mouse',gold),washer=art.cast(scene,'Bear',red)
-  caddy.root.position.set(3.4,0,-3);caddy.root.rotation.y=-.77
-  washer.root.position.set(cx-5,g,-l-1)
+  const cast=['Mouse','Rabbit','Panda','Cat','Bear','Fox'] as const
+  const caddy=art.cast(scene,cast[i%6],[gold,teal,red][i%3]),washer=art.cast(scene,cast[(i+4)%6],red)
+  const side=[1,-1,1,-1,1,-1,-1,1,-1][i]
+  caddy.root.position.set(side*(3.28+i%3*.4),-.035,-2.4-i%4*.85);caddy.root.rotation.y=-side*.77
+  washer.root.position.set(cx-5,floor(i,cx-5,l+1,0)-.04,-l-1)
+  for(const pet of [caddy,washer]){
+    const shade=feet(scene),{x,y,z}=pet.root.position
+    shade.position.set(x,y+.056,z)
+  }
   rod(ink,.05,[0,-.6,0],[0,1,0]);box(teal,0,1,0,.79,.24,.18)
   b.build(washer.grips[1])
   const birds=Array.from({length:4},()=>{
@@ -170,11 +212,13 @@ export function course(ctx:Context,i:number){
     return b.build(scene,false)
   })
   const smoke=Array.from({length:6},()=>{dot(cream,0,0,0,.55);return b.build(scene,false)})
-  return {scene,animate(t:number,wind:number,happy:boolean){
+  return {scene,fade(near:boolean){if(glass)glass.opacity=near?.13:1},animate(t:number,wind:number,happy:boolean){
     if(i===3)moving.position.x=train(t)
     if(i===6)moving.rotation.y=-hand(t)
     flag.rotation.y=(wind<0?Math.PI:0)+.31*Math.sin(8*t);flag.scale.x=.72+Math.abs(wind)*.24
     caddy.pose(t,happy?'cheer':'idle');washer.pose(t+.7,happy?'cheer':'idle')
+    if(happy)flag.rotation.z=Math.sin(t*13)*.24
+    else flag.rotation.z=0
     birds.forEach((bird,j)=>{
       bird.position.set((t*2+j*3)%36-18,5+j%2+Math.sin(t+j),-mid-j)
       bird.scale.y=Math.sin(t*6+j)*(happy?2:1)

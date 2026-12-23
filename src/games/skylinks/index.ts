@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {art,disposeTree,type Context} from '../../sdk'
 import {gesture} from '../../sdk/catalog'
-import {course} from './course'
+import {course,feet} from './course'
+import {ribbon} from '../nightlanes/ribbon'
 import {choose,clubs,daily,distance,floor,holes,move,ranges,start,strike} from './physics'
 import {address,angle,clamp} from './swing'
 
@@ -9,7 +10,7 @@ export function mount(ctx:Context){
   const {players,keyboard:k,ui,audio,reduced}=ctx
   const day=daily(new Date().toISOString().slice(0,10))
   const modes=players.length===1?['3 holes','9 holes','Daily pin']:['3 holes','9 holes','Scramble Rush']
-  let mode=0,index=0,hole=0,wind=.66,turn=0,locked=false,fly=reduced?0:1.8,done=false,mKey=false,cKey=false
+  let mode=0,index=0,hole=0,wind=.66,turn=0,locked=false,fly=reduced?0:2.5,done=false,mKey=false,cKey=false
   let world=course(ctx,0)
   const scene=new T.Scene(),props=new T.Group()
   scene.add(props,world.scene);scene.background=world.scene.background;scene.fog=world.scene.fog
@@ -40,9 +41,10 @@ export function mount(ctx:Context){
     for(let j=1;j<19;j++)b.dot(art.cream,0,.094,-.48*j,.065)
     b.add(new T.ConeGeometry(.22,.48,5),art.gold,0,.13,-9.2,1,1,1,0,0,-Math.PI/2)
     const guide=b.build(props,false,false,new T.MeshBasicMaterial({vertexColors:true}))
-    const badge=label(2,3+i*5.8,2.8);badge.style.transform='none'
+    const foot=feet(props),trail=ribbon(props,0xfff7cb,.062,17)
+    const badge=label(1.5,2+i*4.9,2.28);badge.style.transform='none'
     const card=label(50,83,2.65)
-    return {p,i,camera,pet,shaft,ball,shadow,guide,badge,card,b:start(),origin:start(),club:2,
+    return {p,i,camera,foot,trail,pet,shaft,ball,shadow,guide,badge,card,b:start(),origin:start(),club:2,
       aim:0,line:0,offset:0,held:false,swing:address(p.input),age:0,clock:0,shots:0,total:0,released:true,
       flying:false,done:false,landed:false,wait:0,best:Infinity,report:'',practice:0}
   })
@@ -67,7 +69,7 @@ export function mount(ctx:Context){
     wind=dailyPin()?day.wind:Math.cos(hole*7.3)*.66
     scene.remove(world.scene);disposeTree(world.scene)
     world=course(ctx,hole);scene.add(world.scene);scene.background=world.scene.background;scene.fog=world.scene.fog
-    fly=reduced?0:1.9;turn=0
+    fly=reduced?0:2.5;turn=0
     for(const a of lanes){a.b=start();a.shots=0;a.done=false;a.report='';setup(a)}
     layouts()
   }
@@ -146,7 +148,7 @@ export function mount(ctx:Context){
       a.landed=true;audio.tone(235,.08,.09,88);a.p.haptic(9)
       if(!reduced)bits.burst(a.ball.position,6,0xffdc65,1.7)
     }
-    if(!reduced&&!a.b.rolling)bits.burst(a.ball.position,1,art.cream,.55)
+    
     if(r.stop||a.age>7){
       const lost=r.lost||!r.stop
       if(lost){a.b={...a.origin};a.report='Off the roof  ·  Try again'}
@@ -154,28 +156,39 @@ export function mount(ctx:Context){
         if(a.shots===1)a.best=Math.min(a.best,distance(a.b,hole))
         if(a.b.sunk){
           a.report=['','Ace!','Birdie!','Par!'][a.shots]||'In for '+a.shots
-          audio.tone(523,.42,.14,1046);a.p.haptic([30,40,70]);a.p.sound(880)
-          if(!reduced)bits.burst(a.ball.position,54,art.gold,5)
+          audio.sting();audio.tone(523,.42,.14,1046);a.p.haptic([30,40,70]);a.p.sound(880)
+          if(!reduced){
+            bits.burst(a.ball.position,70,art.gold,6)
+            a.card.animate([{scale:'.7'},{scale:'1.15'},{scale:'1'}],{duration:380})
+          }
         }else if(a.b.lip)a.report='Off the lip!'
       }
       if(!isFinite(a.best))a.best=distance(a.origin,hole)
       if(!a.b.sunk&&a.shots===6)a.report='Six shots · Pick up'
-      a.wait=a.b.sunk?1.3:.79
+      a.wait=a.b.sunk?1.82:.79
     }
   }
   function pose(a:Lane,t:number){
     const {b,origin:o,pet,ball,shaft,guide,shadow,p}=a
     const theta=a.flying?-1.21:p.seat?angle(p.input.q):a.held?a.clock*1.4:.03
-    pet.root.position.set(o.x-1.36,o.y,-o.z);pet.root.rotation.y=Math.PI/2
+    pet.root.position.set(o.x-1.36,o.y-.025,-o.z)
+    a.foot.position.set(o.x-1.36,o.y+.014,-o.z);pet.root.rotation.y=Math.PI/2
     pet.pose(t,b.sunk?'cheer':'idle',.35,.36)
     pet.grips.forEach((grip,j)=>grip.parent!.rotation.set(-1.22,0,(j?-.7:.7)+theta*.6))
     shaft.position.set(o.x-.68,o.y+1.12,-o.z-.24*Math.sin(theta))
     shaft.rotation.set(theta,p.input.roll,.52,'YXZ')
     ball.position.set(b.x,b.y+.18,-b.z);ball.rotation.x=-b.z/.18
     shadow.position.set(b.x,floor(hole,b.x,b.z,t)+.022,-b.z)
+    a.trail.step(ball.position,!reduced&&a.flying&&!b.rolling&&!a.wait)
+    if(!reduced&&b.sunk&&a.wait>1&&Math.floor(t*60)%7===0){
+      for(const side of [-1,1])bits.burst(new T.Vector3(b.x+side*1.8,b.y+.25,-b.z),6,side===1?0xff7133:art.cream,5.4)
+    }
     guide.position.set(b.x,b.y,-b.z);guide.rotation.y=-a.line
     guide.scale.z=Math.min(1,distance(b,hole)/10)
-    a.badge.textContent=(active(a)?'› ':'')+p.name+'  ·  '+a.total+(a.done?'  ✓':active(a)?'  ·  '+distance(b,hole).toFixed(1)+' m':'')
+    const score=p.name.slice(0,9)+'  ·  '+a.total+(a.total===1?' stroke':' strokes')
+    a.badge.textContent=(active(a)?'› ':'')+score+(a.done?'  ✓':active(a)?'  ·  '+distance(b,hole).toFixed(1)+' m left':'')
+    a.card.style.fontSize=b.sunk?(rush()?'4vmin':'6vmin'):'2.65vmin'
+    a.card.style.color=b.sunk?'#ffcb44':'#fff1c5'
     a.card.hidden=!active(a)||!a.flying&&!a.held&&a.practice<=0
     a.card.textContent=a.report
   }
@@ -210,23 +223,41 @@ export function mount(ctx:Context){
   }
   function render(){
     const count=rush()?players.length:1
+    const shadows=ctx.screen.gl.shadowMap
+    const enabled=shadows.enabled
+    if(count>1)shadows.enabled=false
     for(let j=0;j<count;j++){
       const a=lanes[rush()?j:turn],{camera:c,b,line}=a,h=holes[hole]
       for(const other of lanes){
         const show=a===other
         other.ball.visible=other.shadow.visible=show
-        other.pet.root.visible=other.shaft.visible=other.guide.visible=show&&!a.flying
+        other.trail.mesh.visible=show&&!reduced&&a.flying&&!a.wait&&!b.rolling
+        other.foot.visible=other.pet.root.visible=other.shaft.visible=other.guide.visible=show&&!a.flying
         if(rush()){
           const cols=count===2&&innerHeight>innerWidth?1:2
           const full=count===3&&other.i===2
           const x=full?50:(other.i%cols+.5)*100/cols,y=Math.floor(other.i/cols)*50
           other.badge.style.left=(x-100/(2*cols)+2)+'%';other.badge.style.top=(y+9)+'%'
           other.card.style.left=x+'%';other.card.style.top=(y+36)+'%'
+        }else{
+          other.badge.style.left='1.5%';other.badge.style.top=(2+other.i*4.9)+'%'
+          other.card.style.left='50%';other.card.style.top='81%'
         }
       }
+      world.fade(a.flying||b.z>4)
+      const offset=[0,1.35,-1.35,1.9,-1.6,.95,1.35,-1.1,.32][hole]
+      const putt=a.club===0,high=b.z>7&&distance(b,hole)>5,stairs=hole===8&&b.z<38
+      const teeHeight=stairs?8.5:high?5:putt?1.42:[3.27,3.8,2.85,4.25,4.5,3.5,5.35,4.45,4][hole]
+      const teeX=b.x-5.6*Math.sin(line)+(b.z===0?offset:0)
       if(fly>0&&!reduced){
-        const f=fly/1.9
-        c.position.set(6*f,3.26+f*9,5.6-f*h.length);c.lookAt(0,1,-8-f*(h.length-8))
+        const f=T.MathUtils.smoothstep(fly,0,2.5),end=hole===8?-8:0
+        const z=h.length*f
+        c.position.set(teeX*(1-f)+f*(hole%2?-8:8),teeHeight+f*(10+end),5.6-z*.88)
+        c.lookAt(h.x*f,1+f*end,-8-f*(h.length-8))
+      }else if(b.sunk){
+        const a0=reduced?0:(1.82-a.wait)*.77
+        c.position.set(b.x+Math.sin(a0)*5,b.y+2.16,-b.z+Math.cos(a0)*5)
+        c.lookAt(b.x,b.y+1.26,-b.z)
       }else if(a.flying&&!reduced){
         if(a.landed||a.wait){
           const high=distance(b,hole)>5
@@ -235,12 +266,12 @@ export function mount(ctx:Context){
         }
         else{c.position.set(b.x-1,Math.max(b.y+2.75,hole===8?b.y+3.5:4.3),5.3-b.z);c.lookAt(b.x,b.y-.46,-b.z-2)}
       }else{
-        const putt=a.club===0,high=b.z>7&&distance(b,hole)>5,stairs=hole===8&&b.z<38
-        c.position.set(b.x-5.6*Math.sin(line),b.y+(stairs?8.5:high?5:putt?1.42:3.27),-b.z+5.6*Math.cos(line))
+        c.position.set(teeX,b.y+teeHeight,-b.z+5.6*Math.cos(line))
         c.lookAt(b.x+5*Math.sin(line),b.y+(stairs?1.4:high?-.5:putt?.4:1),-b.z-5*Math.cos(line))
       }
       ctx.screen.draw(scene,c,j,count)
     }
+    shadows.enabled=enabled
   }
   return {step,render,get turn(){return turn},get hole(){return hole},get mode(){return mode},
     get status(){return lanes.map(a=>({flying:a.flying,shots:a.shots,total:a.total,done:a.done,club:a.club,practice:a.practice,distance:distance(a.b,hole)}))},
