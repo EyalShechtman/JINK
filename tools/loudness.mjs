@@ -11,9 +11,10 @@ function ffmpeg(args,input){
   return result.stderr
 }
 
-const target=(i,tp)=>'loudnorm=I='+i+':TP='+tp+':LRA=11'
-function measure(source,pcm){
-  const log=ffmpeg([...source,'-map','0:a:0','-af',target(-16,-1.5)+':print_format=json','-f','null','-'],pcm)
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
+const target=(i,tp)=>'loudnorm=I='+clamp(i,-70,-5)+':TP='+clamp(tp,-9,0)+':LRA=11'
+function measure(source,pcm,prefix=''){
+  const log=ffmpeg([...source,'-map','0:a:0','-af',prefix+target(-16,-1.5)+':print_format=json','-f','null','-'],pcm)
   const data=JSON.parse(log.slice(log.lastIndexOf('{'),log.lastIndexOf('}')+1))
   if(!Number.isFinite(+data.input_i))throw Error('No measurable audio. Leave silent loops untouched.')
   return data
@@ -27,12 +28,21 @@ export function normalize(video,output=video,pcm){
   const input=['-i',resolve(video)]
   const audio=pcm?['-f','s16le','-ar','44100','-ac','1','-i','-']:input
   const m=measure(audio,pcm)
-  let intensity=-16,peak=-1.5
+  const measured=':measured_I='+clamp(m.input_i,-99,0)+':measured_TP='+clamp(m.input_tp,-99,99)+
+    ':measured_LRA='+clamp(m.input_lra,0,99)+':measured_thresh='+clamp(m.input_thresh,-99,0)+
+    ':offset='+clamp(m.target_offset,-99,99)+':linear=true'
+  const compressor='acompressor=threshold=0.04:ratio=6:attack=0.2:release=90:detection=peak,'
+  let intensity=-16,peak=-1.5,gain=0
   try{
-    // Verify decoded AAC. If the codec overshoots, retry from source with the measured headroom.
-    for(let pass=0;pass<5;pass++){
-      const filter=target(intensity,peak)+':measured_I='+m.input_i+':measured_TP='+m.input_tp+
-        ':measured_LRA='+m.input_lra+':measured_thresh='+m.input_thresh+':offset='+m.target_offset+':linear=true'
+    // Always encode from the original. Sparse transients can defeat loudnorm even on retry.
+    for(let pass=0;pass<7;pass++){
+      if(pass===2){
+        console.log('Retrying with compression and a lookahead limiter')
+        gain=-16-Number(measure(audio,pcm,compressor).input_i)
+        peak=-3
+      }
+      const filter=pass<2?target(intensity,peak)+measured:
+        compressor+'volume='+gain+'dB,alimiter=level=false:latency=true:limit='+clamp(10**(peak/20),0.0625,1)
       ffmpeg(['-y',...input,...(pcm?audio:[]),'-map','0:v:0','-map',pcm?'1:a:0':'0:a:0',
         '-c:v','copy','-af',filter,'-ar','48000','-c:a','aac','-b:a','160k','-movflags','+faststart',temp],pcm)
       const check=measure(['-i',temp])
@@ -43,7 +53,12 @@ export function normalize(video,output=video,pcm){
         if(statSync(output).size>=12000000)console.warn('Over 12 MB. Increase --crf when recording.')
         return
       }
-      intensity+=error
+      if(pass<2)intensity+=error
+      else{
+        gain+=error
+        // Raise the ceiling with the gain when the limiter is absorbing the correction.
+        if(error>0)peak+=Math.min(error,Math.max(0,-2-Number(check.input_tp)))
+      }
       if(+check.input_tp> -1.5)peak-=Number(check.input_tp)+1.7
     }
     throw Error('AAC missed the loudness target. Original left intact.')
