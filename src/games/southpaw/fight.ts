@@ -50,6 +50,7 @@ export function resolve(a:Fighter,b:Fighter,level:number,cpu:boolean,versus:bool
 export function match(versus:boolean){
   const f=[boxer(),boxer()]
   let phase='practice',level=0,left=45,clock=0,next=2,pattern=0,down=-1,rise=0,slow=0,freeze=0,winner=-1
+  const pending=[{move:-1,hand:1,ttl:0},{move:-1,hand:1,ttl:0}]
   let bag=false,beat=0,target=0,scored=false,tip='',wins=0
   function start(workout:boolean){
     bag=workout&&!versus;phase='fight';clock=0;left=bag?60:45
@@ -66,6 +67,7 @@ export function match(versus:boolean){
   function step(dt:number,inputs:Input[]){
     if(phase==='done')return
     if(phase==='break'){
+      pending.forEach(q=>q.ttl=0)
       if((clock-=dt)<=0){
         level++;phase='fight';next=2;pattern=0;left=45;clock=0
         f.forEach(x=>Object.assign(x,{...boxer(),damage:x.damage,perfect:x.perfect,best:x.best,lands:x.lands,throws:x.throws}))
@@ -73,12 +75,19 @@ export function match(versus:boolean){
       return
     }
     if(phase==='down'){
+      pending.forEach(q=>q.ttl=0)
       if(inputs[down]?.move>=0||(!versus&&down===1))rise+=down===1&&!versus?dt*1.6:1
       if(rise>=4&&f[down].downs<2){
         Object.assign(f[down],{hp:32,gas:85});phase='fight';next=1.6
       }else if((clock-=dt)<=0)endRound(1-down)
       return
     }
+    // A thumb tap or reliable stroke may arrive inside hit-stop or the previous recovery.
+    inputs.forEach(({move,hand},i)=>{
+      const q=pending[i]
+      if(move>=0)Object.assign(q,{move,hand,ttl:.15})
+      else q.ttl-=dt
+    })
     if((freeze-=dt)>0)return
     if((slow-=dt)>0)dt*=.52
     const active=phase==='fight'
@@ -95,7 +104,10 @@ export function match(versus:boolean){
       if(input){
         x.lean=input.lean;x.duck=input.duck;x.wind=input.wind
         x.dodge=x.duck||Math.abs(x.lean)>.2?x.dodge+dt:0
-        strike(x,input.move,input.hand)
+        const q=pending[i]
+        if(q.ttl>0&&!x.cool&&x.hurt<=.19){
+          strike(x,q.move,q.hand);q.ttl=0
+        }
       }else if(active&&!bag){
         next-=dt
         const tell=[.98,.78,.59][level]

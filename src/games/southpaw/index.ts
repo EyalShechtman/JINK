@@ -42,7 +42,7 @@ export function mount(ctx:Context){
       else if(id==='body'||id==='hook'||id==='upper'||id==='jab')move=['jab','hook','upper','body'].indexOf(id)
       const {roll,wheel,pitch,wind}=p.input
       return {move,hand,wind,lean:p.seat?Math.abs(roll)>Math.abs(wheel)?roll:wheel:k.axis('ArrowLeft','ArrowRight')*.56,
-        duck:p.seat?pitch<-.27:k.keys.has('ArrowDown')}
+        duck:p.seat?pitch<-.27&&Math.max(Math.abs(roll),Math.abs(wheel))<.2:k.keys.has('ArrowDown')}
     },update(){
       const {level,phase,bag,beat,scored,target,down,rise}=m.state,a=m.f[i],o=m.f[1-i]
       const msg=phase==='done'?'':phase==='down'?(down===i?a.downs>1?'KO':(p.seat?'Tap Cross  ':'Tap Space  ')+rise+'/4':'Down!'):
@@ -81,6 +81,7 @@ export function mount(ctx:Context){
     step(dt:number){
       m.step(dt,views.map(v=>v.input()))
       const {level,left,phase,bag,tip:coach,winner,wins}=m.state
+      if(bag&&m.state.beat+dt>.75+left/120)audio.tone(530,.07,.13,240)
       if(lastPhase!==phase){
         audio.tone(825,.62,.14,806);audio.tone(1242,.43,.06)
         lastPhase=phase
