@@ -19,6 +19,11 @@ export default async function play({host,n,touch,shot,tap,wait,phones,pair,comma
   await wait(220)
   await shot('peak')
   if(command!=='check')return
+  if(!n){
+    await advance(220)
+    await shot('results')
+    return
+  }
   await phones[0].setViewportSize({width:844,height:390})
   await wait(200)
   await shot('wide')
@@ -28,9 +33,12 @@ export default async function play({host,n,touch,shot,tap,wait,phones,pair,comma
   await tap(0,'pauseGame')
   await host.waitForSelector('#overlay',{state:'detached'})
   await phones[0].waitForSelector('[data-id=dash]')
+  await host.waitForFunction(()=>{
+    const {trucks,state}=window.arcade.session.game,t=trucks[0]
+    return state.phase==='race'&&!t.fall&&(t.bird||t.y===0)
+  })
   await tap(0,'hop')
-  await wait(180)
-  assert.ok(await host.evaluate(()=>window.arcade.session.game.trucks[0].y>0||window.arcade.session.game.trucks[0].fall))
+  await host.waitForFunction(()=>window.arcade.session.game.trucks[0].y>0)
   for(let mode=1;mode<=2;mode++){
     for(let i=0;i<24;i++){
       const state=await host.evaluate(()=>window.arcade.session.game.state)
