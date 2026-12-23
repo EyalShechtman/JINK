@@ -122,11 +122,14 @@ export function city(scene:T.Scene,random:()=>number){
     for(const d of sides)b.add(new T.BoxGeometry(),red,d*1.35,.73,0,3.5,.27,.62,d*.6)
     box(red,0,-.35,0,.72,.69,.69)
   }
-  const mail=boxes.map(a=>{
+  const mail=boxes.map((a,i)=>{
     box(red,0,-2,0,4.5,4,3,.6);box(cream,0,-.4,0,5,.4,3.3)
     box(ink,0,-1.36,1.49,3,.6,.2)
-    envelope(cream)
     const g=b.build(scene,false,false,matte);place(a,g)
+    envelope(cream)
+    const letter=b.build(g,false,false,matte)
+    const resident=art.cast(g,(['Rabbit','Mouse','Fox','Panda','Cat','Bear'] as const)[i%6],i%2?sea:red)
+    resident.root.position.set(-Math.sign(a.x)*4.8,-4,0);resident.root.scale.setScalar(2.55)
     const flag=texture(256,256,c=>{
       c.fillStyle='#ff4c26';c.beginPath();c.arc(128,109,91,0,7);c.fill()
       c.beginPath();c.moveTo(76,174);c.lineTo(128,250);c.lineTo(180,174);c.fill()
@@ -135,7 +138,7 @@ export function city(scene:T.Scene,random:()=>number){
     })
     const pin=new T.Sprite(new T.SpriteMaterial({map:flag,transparent:true,depthWrite:false}))
     pin.position.y=10;pin.scale.setScalar(13);g.add(pin)
-    return g
+    return {g,pin,letter,resident,delivered:-1}
   })
   const secret=letters.map(a=>{envelope(gold);const g=b.build(scene,false,false,basic);place(a,g);return g})
   const hoop=new T.TorusGeometry(8,.55,8,48)
@@ -161,7 +164,13 @@ export function city(scene:T.Scene,random:()=>number){
     for(let j=0;j<66;j++)points.push([Math.cos(j*.15+i*1.57)*9,32+Math.sin(j*.15+i*1.57)*9,-115-j*2])
     b.add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(x,y,z))),88,.18,5),i%2?cream:gold,0,0,0)
   }
-  b.build(ribbons,false,false,basic)
+  const silk=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.76})
+  silk.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+      'diffuseColor.a *= smoothstep(8., 31., 1. / gl_FragCoord.w);\n#include <opaque_fragment>')
+  }
+  b.build(ribbons,false,false,silk)
+  let seconds=0
   const birds=Array.from({length:23},(_,i)=>{
     for(const d of sides)b.add(new T.BoxGeometry(),ink,d*.62,.23,0,1.45,.14,.52,d*.38)
     return b.build(scene,false,false,basic)
@@ -172,7 +181,9 @@ export function city(scene:T.Scene,random:()=>number){
     b.rod(ink,.028,[0,0,0],[6,-29,0])
     return b.build(scene,false,false,basic)
   })
-  return {animate(t:number){
+  return {animate(t:number,reduced:boolean){
+    seconds=t
+    if(reduced)t=0
     kites.forEach((k,i)=>{
       k.position.set((i%2?1:-1)*(21+Math.cos(i+t)*5),54+Math.sin(t+i)*4,-i*66-28)
       k.rotation.z=Math.sin(t+i)*.42
@@ -201,7 +212,21 @@ export function city(scene:T.Scene,random:()=>number){
       g.visible=Math.abs(p.x-b.x)<240&&Math.abs(p.z-b.z)<240&&
         !(Math.abs(cam.position.x-b.x)<b.w+2&&Math.abs(cam.position.z-b.z)<b.d+2&&cam.position.y<b.y+2)
     })
-    mail.forEach((g,i)=>g.visible=mode===0&&!p.seen.has(i))
+    mail.forEach((m,i)=>{
+      const a=boxes[i],d=Math.hypot(a.x-p.x,a.z-p.z)
+      m.g.visible=mode===0&&d<185
+      if(!m.g.visible)return
+      if(p.seen.has(i)&&m.delivered<0)m.delivered=seconds
+      const age=m.delivered<0?-1:seconds-m.delivered
+      m.pin.visible=age<0&&d>31
+      m.resident.root.rotation.y=Math.atan2(p.x-a.x-m.resident.root.position.x,p.z-a.z)
+      m.resident.pose(seconds,age>=0&&age<2?'cheer':'idle',0,-.18)
+      const u=age<0?0:Math.min(1,age*2.9)
+      m.letter.visible=u<1
+      m.letter.position.set(0,3.8-5.16*u*u,1.7)
+      m.letter.scale.setScalar(.84-.62*u)
+      m.letter.rotation.z=(1-u)*.18
+    })
     secret.forEach((g,i)=>g.visible=!p.seen.has(i+100))
     gates.forEach((g,i)=>g.visible=mode===1&&i>=p.ring)
   }}

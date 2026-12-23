@@ -27,12 +27,20 @@ export function mount(ctx:Context){
     const glider=paper(scene,p.color)
     const tag=ui.label('',0,0,n>1?2.85:3.5),arrow=ui.label('',0,0,n>1?2.8:3.15),speed=ui.label('',0,0,n>1?2.65:3.2)
     for(const el of [tag,arrow,speed])el.style.cssText+=';background:#173955;color:#fff4dc;border-radius:.28em;padding:.23em .56em'
+    const stamp=ui.label('DELIVERED',82,17,3.7)
+    stamp.style.cssText+=';border:.15em double currentColor;color:#b53321;background:#fff1c5;letter-spacing:.08em;padding:.14em .45em;transform:translate(-50%,-50%) rotate(-11deg);text-shadow:none'
+    stamp.hidden=true
+    arrow.style.cssText+=';background:transparent;color:#fff9d5;text-shadow:0 .08em .06em #172a49,0 0 .2em #172a49;padding:0'
+    const pointer=document.createElement('span')
+    pointer.textContent='➤'
+    pointer.style.cssText='display:inline-block;color:#ffdb54;font-size:1.38em;margin-right:.22em'
+    arrow.append(pointer,document.createTextNode(''))
     tag.style.borderLeft='.27em solid '+p.color
     tag.style.transform=speed.style.transform='none'
     const divider=document.createElement('div')
     divider.style.cssText='position:absolute;box-sizing:border-box;border:2px solid #173955;pointer-events:none'
     if(n>1)ui.root.append(divider)
-    return {glider,tag,arrow,speed,divider,tuck:false,notice:'',until:0,quiet:0}
+    return {glider,tag,stamp,pointer,arrow,speed,divider,tuck:false,notice:'',until:0,quiet:0}
   })
   function step(dt:number){
     const t=ctx.now()
@@ -74,7 +82,11 @@ export function mount(ctx:Context){
         const win=f.mail>mail||f.ring>ring||f.gold>gold||f.landed
         if(win){
           l.notice=f.landed?'Landed!':f.gold>gold?'Golden letter':f.mail>mail?'Delivered!':'Through!'
-          l.until=t+.93
+          l.until=t+1.25
+          if(f.mail>mail){
+            audio.hit(.48)
+            if(!ctx.reduced)l.stamp.animate([{scale:1.7,opacity:0},{scale:.9,opacity:1,offset:.75},{scale:1}],260)
+          }
           p.haptic([15,25,36]);p.sound(880,.16)
           audio.tone(523,.28,.17,1046);audio.tone(784,.31,.09,1568)
           if(!ctx.reduced)bits.burst(new T.Vector3(f.x,f.y,f.z),50,art.gold,9)
@@ -95,33 +107,30 @@ export function mount(ctx:Context){
   }
   function render(){
     const t=ctx.now()
-    world.animate(ctx.reduced?0:t)
+    world.animate(t,ctx.reduced)
     diagram.hidden=started;diagram.style.rotate=(ctx.reduced?0:Math.sin(t*2.7)*32)+'deg'
-    hint.hidden=time>5
+    hint.hidden=time>2.4||n>1&&started
     hint.textContent=!players[0].seat?ctx.meta.keys:!started?'Bank to practise   ·   Flick up to launch':
       mode===1?'Fly through the hoops in order':mode===0?'Skim the mailboxes in any order':'Land on the river pad to finish'
     title.textContent=started?Math.floor(Math.ceil(180-time)/60)+':'+String(Math.ceil(180-time)%60).padStart(2,'0'):modes[mode]
-    title.hidden=started&&mode===2
+    title.hidden=started&&(mode===2||n>1)
     planes.forEach((f,i)=>{
       lanes[i].glider.update(f,t,lanes[i].tuck,ctx.reduced)
       if(t-send>=.12)players[i].face({alt:f.y,speed:started?f.v:0,cool:f.flap,waiting:!started,mode:modes[mode],solo:n===1,missed:mode===1&&rings[f.ring]?.z>f.z+4})
     })
     if(t-send>=.12)send=t
-    lanes.forEach(({tag,speed,arrow,divider,notice,until},i)=>{
+    lanes.forEach(({tag,stamp,pointer,speed,arrow,divider,notice,until},i)=>{
       const f=planes[i],aspect=screen.view(i,n),vertical=n===2&&innerHeight>innerWidth
       const left=vertical?0:i*50,top=vertical?i*50:0,width=n===1||vertical?100:50,h=vertical?50:100
       Object.assign(divider.style,{left:left+'%',top:top+'%',width:width+'%',height:h+'%'})
       tag.style.left=speed.style.left=left+1.6+'%';tag.style.top=top+2+'%';speed.style.top=top+h-8+'%'
-      arrow.style.left=left+width/2+'%';arrow.style.top=top+h*.29+'%'
       const goal=target(f,mode)??landing,delta=wrap(Math.atan2(goal.x-f.x,f.z-goal.z)-f.heading)
-      const direction=Math.abs(delta)<.13?'↑':Math.abs(delta)>2.1?'Turn back':delta>0?'→':'←'
-      const altitude=Math.round(goal.y-f.y)
-      arrow.textContent=t<until?notice:mode===1&&goal.z>f.z+4&&!players[i].seat?'R to retry ring':(goal===landing?'Land  ':'')+direction+' '+Math.round(distance(f,goal))+' m   '+(altitude>4?'Climb':altitude< -4?'Dive':'Level')
-      arrow.style.background=t<until?'#bb4328':'#173955df'
-      arrow.hidden=!started
+      const meters=distance(f,goal)
+      stamp.hidden=notice!=='Delivered!'||t>=until
+      arrow.hidden=!started||meters<13||!stamp.hidden
       tag.hidden=!started&&n===1
-      tag.textContent=(n>1?players[i].name+'  ':'')+(mode===1?f.ring+' / '+rings.length:mode===0?f.mail+' / '+boxes.length+' letters':Math.round(f.points)+' pts')
-      speed.hidden=time<5
+      tag.textContent=(n>1?players[i].name.slice(0,10)+'  '+(started?title.textContent+'   ':''):'')+(mode===1?f.ring+' / '+rings.length:mode===0?f.mail+' / '+boxes.length+' letters':Math.round(f.points)+' pts')
+      speed.hidden=time<2.5
       speed.textContent=Math.round(f.y)+' m   ·   '+Math.round(f.v*3.6)+' km/h   '+(f.stall?'Nose down':f.lift>0?'Lift!':'×'+f.whoosh.toFixed(1))
       const dx=Math.sin(f.heading),dz=-Math.cos(f.heading)
       const pitch=clamp(f.vertical*.22,3)
@@ -133,6 +142,17 @@ export function mount(ctx:Context){
         other.glider.root.visible=i===j||distance(f,o)>3&&distance(cam.position,o)>6
       })
       cam.fov=aspect<1?70:55+(ctx.reduced?0:f.v*.16)
+      cam.aspect=aspect;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+      const marker=new T.Vector3(goal.x,goal.y+(goal===landing?0:mode===1?9:meters>31?17:7),goal.z).project(cam)
+      const behind=marker.z>1||marker.z< -1
+      const u=behind?Math.sign(delta):marker.x,v=behind?0:marker.y
+      arrow.style.left=left+width*(.5+.5*clamp(u,.76))+'%'
+      arrow.style.top=top+h*(.5-.5*clamp(v+.12,.68))+'%'
+      pointer.style.transform='rotate('+(behind||Math.abs(u)>.76?(u>0?0:180):v>.68?-90:90)+'deg)'
+      arrow.lastChild!.textContent=Math.round(meters)+' m'
+      if(mode===1&&goal.z>f.z+4&&!players[i].seat)arrow.lastChild!.textContent+='  ·  R to retry'
+      if(t<until&&notice==='Golden letter'){stamp.textContent='GOLD +1000';stamp.hidden=false}
+      else stamp.textContent='DELIVERED'
       world.show(f,mode,aspect,cam)
       screen.draw(scene,cam,i,n)
     })
