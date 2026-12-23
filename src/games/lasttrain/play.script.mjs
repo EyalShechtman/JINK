@@ -1,8 +1,22 @@
 import assert from 'node:assert/strict'
 export default async function play({host,phones,n,shot,sample,tap,pair,wait,noSensors}){
   async function seek(t){
-    await host.evaluate(t=>{
+    await host.evaluate(async t=>{
       const s=window.arcade.session
+      for(let step=0;t-s.game.time>.32 && s.game.time<324.9;step++){
+        if(step%24===0)await new Promise(resolve=>setTimeout(resolve,55))
+        if(step>1100)throw Error("Simulation paused")
+        // Stream a synthetic party through the quiet stretches between physical phone checks.
+        s.ctx.players.forEach((p,i)=>{
+          const a=s.game.crew[i],b=s.game.targets[i]||s.game.targets[0]
+          if(!b||!p.seat||s.game.time<80)return
+          const control=(id,down)=>p.accept({type:'control',id,down,x:0,y:0})
+          p.input.x=b.x;p.input.y=b.y
+          if(!a.ammo){control('reload',true);control('reload',false)}
+          else control('fire',!a.held)
+        })
+        s.advance(.32,false)
+      }
       s.advance(Math.max(0,t-s.game.time))
     },t)
     await wait(100)

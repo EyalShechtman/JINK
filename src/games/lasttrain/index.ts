@@ -2,7 +2,7 @@ import type {Context} from '../../sdk'
 import {act,aim,inspector,pose,stamp,distance,defend,stops} from './rules'
 import {metro} from './metro'
 import {overlay} from './overlay'
-export type Target={x:number,y:number,r:number,k:number,flash:number,born:number,lane:number,hp:number,attack:number,rare:boolean}
+export type Target={x:number,y:number,r:number,k:number,flash:number,born:number,lane:number,hp:number,attack:number,rare:boolean,victim:number}
 export function mount(ctx:Context){
   const {players,keyboard,audio}=ctx,world=metro(ctx),hud=overlay(ctx)
   const crew=players.map((p,i)=>{
@@ -13,9 +13,9 @@ export function mount(ctx:Context){
   const targets:Target[]=[],prints:{x:number,y:number,text:string,life:number,color:string}[]=[]
   const print=(x:number,y:number,text:string,color='#ffe370')=>prints.push({x,y,text,life:.76,color})
   const bossMax=60*players.length
-  let phase=0,finished=false
+  let victim=0,phase=0,finished=false
   const spawn=(k:number,lane:number,attack=Infinity,rare=false)=>{
-    const a={k,lane,x:lane,y:0,r:k===3?.42:.19,born:t,flash:0,hp:k===3?bossMax:1,attack,rare}
+    const a={k,lane,x:lane,y:0,r:k===3?.42:.19,born:t,flash:0,hp:k===3?bossMax:1,attack,rare,victim:Number.isFinite(attack)?victim++%players.length:0}
     targets.push(a);return a
   }
   spawn(0,0);spawn(1,-.48);spawn(2,.48)
@@ -38,7 +38,7 @@ export function mount(ctx:Context){
       audio.tone(742,.4,.17,1100);next=beat+3
       if(stage===3)spawn(3,0,t+5)
     }
-    if(stage===0&&local===138)targets.length=0
+    if(stage===0&&local===138){targets.length=0;for(const a of crew){a.down=0;a.hp=Math.max(1,a.hp)}}
     if(local>=156||stage===0&&local>=138)return
     if(local%16===4)spawn(4+Math.floor(local/16+stage)%4,local%32===4?-.76:.76,Infinity,local===52||local===116)
     if(beat<next)return
@@ -113,16 +113,17 @@ export function mount(ctx:Context){
       }
       if(t>=b.attack){
         crew.forEach((a,i)=>{
-          if(a.down)return
+          if(a.down||i!==b.victim)return
           const blocked=defend(a)
           print(a.x,.22,blocked?'BLOCK +75':'OUCH!',a.color)
           if(!blocked)red=.35
           players[i].haptic(blocked?28:[45,40,45]);audio.tone(blocked?840:190,.32,.19,blocked?1650:55)
         })
+        b.victim=(b.victim+1)%players.length
         b.attack=b.k===3?t+6-phase:Infinity
       }
     }
-    const warn=targets.some(b=>b.attack-t<1.55)
+
     crew.forEach((a,i)=>{
       const p=players[i],input=p.seat?p.input:keyboard.mouse
       if(p.custom.some(e=>e.id==='online')){
@@ -161,6 +162,7 @@ export function mount(ctx:Context){
         if(key&&!a.key&&t<0)hard=!hard
         a.key=key
       }
+      const warn=targets.some(b=>b.victim===i&&b.attack-t<1.55)
       const state={ammo:a.ammo,warn,hard,practice:t<0,down:!!a.down,stage}
       const signature=JSON.stringify(state)
       if(signature!==a.last){p.face(state);a.last=signature}

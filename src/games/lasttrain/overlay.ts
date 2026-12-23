@@ -43,11 +43,11 @@ export function overlay(ctx:Context){
       c.globalCompositeOperation='source-over'
     }
     if(damage)box(w/2,h/2,w,h,'rgba(244,48,20,'+damage+')')
-    let warning=false
+    let warning=false,who=0
     for(const b of targets){
       if(b.rare)label('★',X(b.x),Y(b.y-b.r-.04),3,gold)
       if(b.attack-t<1.55){
-        warning=true;ring(X(b.x),Y(b.y),h*(b.r*.5+.08*(b.attack-t)),red)
+        warning=true;who=b.victim;ring(X(b.x),Y(b.y),h*(b.r*.5+.08*(b.attack-t)),red)
       }
       if(b.k===3){
         label(['Grand tantrum','Luggage attack','Final chord'][phase],w/2,h*.145,3)
@@ -63,7 +63,7 @@ export function overlay(ctx:Context){
       box(left,h*.946,26*u,4*u,navy)
       for(let j=0;j<8;j++)box(left+(j-3.5)*2.95*u,h*.946,u*2.2,u*2.6,j<a.ammo?col:'#49476d')
       for(let j=0;j<5;j++)box(left+(j-2)*2*u,h*.852,1.7*u,.8*u,j<a.hp?gold:navy)
-      if(a.down){label('Stamp to revive   '+Math.ceil(a.down),X(a.badge.x),Y(a.badge.y),3,navy,col);continue}
+      if(a.down){label((crew.some(b=>!b.down)?'Stamp to revive   ':'Back in   ')+Math.ceil(a.down),X(a.badge.x),Y(a.badge.y),3,navy,col);continue}
       if(a.shield){label('SHIELD',left,h*.77,4,navy,col);continue}
       const r=u*(3.7+Math.min(.55,Math.max(0,a.charge))*3+a.kick*10)
       ring(x,y,r+.37*u,navy);ring(x,y,r,col)
@@ -79,7 +79,7 @@ export function overlay(ctx:Context){
       c.save();c.translate(X(p.x),Y(p.y)-(1-p.life)*u*9);c.rotate(-.15)
       c.globalAlpha=Math.min(1,p.life*4);label(p.text,0,0,4,navy,p.color);c.restore()
     }
-    const hint=warning?phone?'Shield!   Hold upright':'Shield!   Hold Space':t<0?phone?'Point and tap   /   Hold to charge':ctx.meta.keys:
+    const hint=warning?phone?(crew.length>1?crew[who].name.slice(0,8)+'!   ':'')+'Shield!   Hold upright':'Shield!   Hold Space':t<0?phone?'Point and tap   /   Hold to charge':ctx.meta.keys:
       t<6?phone?'Flick down to reload':'Press R to reload':t>=69&&t<80?branch?'Route locked':'Stamp a route':phase===3?'Bonus   /   Stamp the stragglers':''
     if(hint)label(hint,w/2,h*.92,phone?3:2.5,paper,warning?red:navy)
     if(t<0&&phone){
