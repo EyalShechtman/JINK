@@ -25,7 +25,7 @@ export function podium(root:HTMLElement,players:Player[],winners:number[]){
   function draw(){
     const t=still?.3:performance.now()/1000
     for(const {a,first} of castmates)a.pose(t,first?'cheer':'sulk')
-    const aspect=screen.view(),size=Math.max(2.4,players.length*1.05/aspect)
+    const aspect=screen.view(),size=Math.max(2.08,players.length*1.02/aspect)
     camera.top=size;camera.bottom=-size;camera.right=size*aspect;camera.left=-camera.right
     camera.updateProjectionMatrix();screen.draw(scene,camera)
   }

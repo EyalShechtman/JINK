@@ -25,3 +25,8 @@ test('explicit seats take priority and shared rounds preserve ties',()=>{
   night.score(winner(players,{title:'Draw'}))
   assert.deepEqual(night.champions,players)
 })
+test('empty rounds never award a win or name a champion',()=>{
+  const season=new Season(1,players,games)
+  season.score(winner(players,{title:'Pip',score:0,winnerSeat:2}))
+  assert.deepEqual(season.champions,[])
+})

@@ -30,7 +30,7 @@ export default async function play({host,n,shot,wait,sample,command,pair,phones,
     await sample(0,{gamma:25})
     await host.waitForFunction(()=>window.arcade.session.ctx.players[0].input.roll>.1)
     await host.evaluate(()=>window.arcade.session.advance(181,false))
-    await host.getByText(/Time up/).waitFor()
+    await host.locator('#overlay.results').waitFor()
     await shot('results')
     await tap(0,'again')
     await phones[0].waitForSelector('[data-id=brake]')

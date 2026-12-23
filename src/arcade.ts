@@ -64,6 +64,7 @@ const link=connect({role:'host'},(roster,t)=>{
   if(e.type==='control'&&e.down){
     if(e.id==='select'&&!session&&!game)target?.click()
     if(e.id==='start'&&game&&!session)void start(false)
+    if(e.id==='next'&&ended&&!night)go('/#games')
     if(e.id==='saveCard'&&ended&&night?.over)document.querySelector<HTMLButtonElement>('#overlay button')?.click()
     if(e.id==='again'&&ended){if(night)nextRound();else void start(!playing[0]?.seat)}
     if(e.id==='pauseGame'&&session&&!ended)pause(!paused)
@@ -77,7 +78,8 @@ function layout(p:Player){
   const hub=!game
   const controls=[{kind:'button' as const,id:hub?'select':ended?'again':paused?'pauseGame':'start',
     label:hub?'Choose':ended?(night?night.over?'Finish':'Next round':'Rematch'):paused?'Resume':'Play'}]
-  if(ended&&night?.over)controls.unshift({kind:'button',id:'saveCard',label:'Save card on TV'})
+  if(ended&&!night)controls.push({kind:'button',id:'next',label:'Next game'})
+  if(ended&&night?.over&&night.champions.length)controls.unshift({kind:'button',id:'saveCard',label:'Save card on TV'})
   if(!hub)controls.push({kind:'button',id:'home',label:'Arcade'})
   p.layout({slug:game?.slug||'arcade',modes:hub?['pointer','tilt']:[],controls:session&&!ended&&!playing.includes(p)?[]:controls,
     status:hub?'Aim at the edges to scroll':ended?'Round over':paused?'Paused':session?'Watching this round':game?.name})
@@ -202,21 +204,56 @@ function finish(result:Result,best:number){
   seats.forEach(layout)
   const overlay=document.createElement('div')
   overlay.id='overlay';overlay.className='results'
-  overlay.innerHTML='<h2></h2><h1></h1><div id="podium"></div><p></p><div id="standings"></div><button></button><a href="/">Back to arcade</a>'
+  const order=night?.order()??playing.slice().sort((a,b)=>Number(b.seat===seat)-Number(a.seat===seat))
+  const winners=night?.over?night.champions:order.filter(p=>seat===undefined||p.seat===seat)
+  const names=winners.map(p=>p.name).join(' + ')
+  const title=night?.over?(names?names+(winners.length>1?' win':' wins')+' Game Night':'One more night?'):
+    result.score<=0?'One more go?':result.title
+  overlay.innerHTML='<div id="podium"></div><section><h2></h2><h1></h1><p></p><div id="standings"></div><small></small><nav><button></button><a href="/#games">Next game</a><a href="/">Back to arcade</a></nav></section>'
   overlay.querySelector('h2')!.textContent=night?'Game Night · '+night.played+' / '+night.rounds:game!.name
-  overlay.querySelector('h1')!.textContent=night?.over?night.champions.map(p=>p.name).join(' + ')+(night.champions.length>1?' win':' wins')+' Game Night':result.title
-  overlay.querySelector('p')!.textContent=result.stat
-  const order=night?.order()??playing
-  overlay.querySelector('#standings')!.textContent=night?order.map(p=>p.name+' '+night!.wins.get(p.seat)).join('   ·   '):'Best · '+best+' '+(result.unit||'points')
+  overlay.querySelector('h1')!.textContent=title
+  overlay.querySelector('p')!.textContent=night?.over?'Final standings':result.stat
+  for(const p of order){
+    const row=document.createElement('div')
+    row.style.borderColor=p.color
+    row.innerHTML='<b></b><span></span>'
+    row.firstElementChild!.textContent=p.name
+    row.firstElementChild!.setAttribute('style','color:'+p.color)
+    const wins=night?.wins.get(p.seat)
+    row.lastElementChild!.textContent=wins!==undefined?wins+(wins===1?' win':' wins'):
+      String(result.scores?.[p.seat]??(winners.includes(p)||order.length===1?result.score+' '+(result.unit||'points'):'Played'))
+    overlay.querySelector('#standings')!.append(row)
+  }
+  if(!night&&best>0)overlay.querySelector('small')!.textContent='Best · '+best+' '+(result.unit||'points')
   const button=overlay.querySelector('button')!
+  if(night)overlay.querySelector('nav a')!.remove()
   button.textContent=night?night.over?'Save champion card':'Next round':'Rematch'
+  button.hidden=!!night?.over&&!names
   button.disabled=!!night?.over
   button.onclick=()=>{if(night?.over){podium?.draw();card(night,overlay)}else if(night)nextRound();else void start(!playing[0].seat)}
   main.append(overlay)
+  document.querySelector<HTMLButtonElement>('#pause')!.hidden=true
+  if(names){
+    session?.ctx.audio.sting()
+    if(!session?.ctx.reduced)for(let i=0;i<70;i++){
+      const bit=document.createElement('i')
+      bit.style.cssText='left:'+i*1.45+'%;background:'+['#ffcf46','#fff3db','#ff6039',game!.colors[0]][i%4]+';animation-delay:'+((i*71)%120/100-.72)+'s'
+      overlay.append(bit)
+    }
+  }
+  // The SDK renders the final step before yielding. Copy it before WebGL clears its buffer.
+  queueMicrotask(()=>{
+    if(!overlay.isConnected||!session)return
+    const canvas=session.ctx.screen.gl.domElement
+    const still=document.createElement('canvas')
+    still.width=canvas.width;still.height=canvas.height
+    still.getContext('2d')!.drawImage(canvas,0,0)
+    document.querySelector('#stage')!.replaceChildren(still)
+  })
   void import('./hub/podium').then(mod=>{
     if(!overlay.isConnected)return
     button.disabled=false
-    podium=mod.podium(overlay.querySelector('#podium')!,order,night?.over?night.champions.map(p=>p.seat):seat===undefined?order.map(p=>p.seat):[seat])
+    podium=mod.podium(overlay.querySelector('#podium')!,order,winners.map(p=>p.seat))
   })
 }
 async function start(keys:boolean){
@@ -230,6 +267,7 @@ async function start(keys:boolean){
   ended=paused=false
   playing=keys?[new Player({seat:0,animal:'Fox',name:'Player',connected:true},()=>{})]:night?.roster??online().slice(0,game.players[1])
   main.innerHTML='<div id="stage"></div><button id="pause">Pause</button>'
+  document.querySelector<HTMLButtonElement>('#pause')!.hidden=new URLSearchParams(location.search).has('capture')
   document.querySelector<HTMLButtonElement>('#pause')!.onclick=()=>pause(true)
   playing.forEach(p=>p.reset())
   session=sdk.run(mod,document.querySelector('#stage')!,game,playing,finish)

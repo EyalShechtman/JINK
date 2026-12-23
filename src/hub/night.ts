@@ -42,11 +42,12 @@ export class Season {
   }
   get champions(){
     const rank=this.order()
-    return rank.filter(p=>this.wins.get(p.seat)===this.wins.get(rank[0].seat))
+    return rank.filter(p=>this.wins.get(p.seat)!>0&&this.wins.get(p.seat)===this.wins.get(rank[0].seat))
   }
   get over(){return this.played>=this.rounds}
 }
 export function winner(players:Player[],r:Result){
+  if(r.score<=0)return -1
   if(r.winnerSeat!==undefined)return r.winnerSeat
   if(players.length===1)return players[0].seat
   const matches=players.filter(p=>r.title.toLowerCase().includes(p.name.toLowerCase()))
@@ -62,8 +63,11 @@ export function card(season:Season,el:HTMLElement){
   g.fillText('JINK   /   GAME NIGHT',600,94)
   g.fillStyle='#fff3dc';g.font='92px "Lilita One"'
   g.fillText(season.champions.map(p=>p.name).join(' + '),600,212,1100)
-  const rendered=el.querySelector('canvas')
-  if(rendered)g.drawImage(rendered,0,242,1200,350)
+  const rendered=el.querySelector<HTMLCanvasElement>('#podium canvas')
+  if(rendered){
+    const w=Math.min(1160,390*rendered.width/rendered.height),h=w*rendered.height/rendered.width
+    g.drawImage(rendered,600-w/2,425-h/2,w,h)
+  }
   g.fillStyle='#ffcd46';g.font='56px "Lilita One"'
   g.fillText('Champion'+(season.champions.length>1?'s':'')+'   ·   '+season.rounds+' rounds',600,680)
   const a=document.createElement('a')

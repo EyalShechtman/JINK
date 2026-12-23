@@ -28,6 +28,16 @@ export function mixer(){
     music.gain.cancelScheduledValues(t);music.gain.setValueAtTime(.2,t);music.gain.linearRampToValueAtTime(1,t+.45)
   }
   return {context:ctx,time,fx,music,tone,duck,
+    sting(){
+      const t=time()
+      for(const [i,hz] of [392,523,659,784,1046].entries()){
+        const o=ctx.createOscillator(),g=ctx.createGain(),at=t+i*.09
+        o.type='triangle';o.frequency.value=hz
+        g.gain.setValueAtTime(.001,at);g.gain.linearRampToValueAtTime(.13,at+.012)
+        g.gain.exponentialRampToValueAtTime(.001,at+.5)
+        o.connect(g).connect(ctx.destination);o.start(at);o.stop(at+.52)
+      }
+    },
     hit(power=1){tone(190,.13,.18*power,54);tone(740,.067,.07*power,216,'triangle');duck()},
     loop(){
       const o=ctx.createOscillator(),g=ctx.createGain()

@@ -10,7 +10,7 @@ export * from './types'
 export {Player,art,math,cameraRig}
 export {disposeTree} from './render'
 export type Game={step(dt:number):void,render(alpha:number):void,pause():void,resume():void,dispose():void}
-export type Result={title:string,stat:string,score:number,winnerSeat?:number,unit?:string}
+export type Result={title:string,stat:string,score:number,winnerSeat?:number,unit?:string,scores?:Record<number,string|number>}
 export type Context={
   meta:Meta,players:Player[],random:()=>number,now:()=>number,signal:AbortSignal,reduced:boolean,
   screen:ReturnType<typeof display>,audio:ReturnType<typeof mixer>,ui:ReturnType<typeof hud>,
