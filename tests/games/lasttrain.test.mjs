@@ -28,3 +28,10 @@ test('each six-piece formation passes through the playable field',async()=>{
    assert.ok(Math.abs(a.x)<.8&&Math.abs(a.y)+a.r<.72)
  }
 })
+test('the vault opens before the slam and goes straight to the podium',async()=>{
+ const {finale}=await import('../../src/games/lasttrain/rules.ts')
+ assert.equal(finale(0).open,0)
+ assert.equal(finale(.55).open,1)
+ assert.deepEqual(finale(1.01),{open:0,slam:true,done:false})
+ assert.ok(finale(2.1).done)
+})

@@ -22,12 +22,12 @@ export function overlay(ctx:Context){
     const ring=(x:number,y:number,r:number,col:string,arc=1)=>{
       c.beginPath();c.arc(x,y,r,-Math.PI/2,Math.PI*(2*arc-.5));c.strokeStyle=col;c.lineWidth=.56*u;c.stroke()
     }
-    if(t>=325)return
+    if(t>=325||phase===3)return
     if(t>=320){
       box(w/2,h/2,w,h,'#101737ea')
       label('Night service   /   Route '+(branch===1?'B':'A'),w/2,h*.22,6,gold)
       box(w/2,h*.45,w*.66,u,gold)
-      ;['Central',branch===1?'Express':'Local','Tunnel',phase===3?'Vault cleared':'Vault'].forEach((s,i)=>{
+      ;['Central',branch===1?'Express':'Local','Tunnel','Vault'].forEach((s,i)=>{
         const x=w*(.17+i*.22);ring(x,h*.45,2*u,gold);label(s,x,h*.54)
       })
       crew.forEach((a,i)=>label(a.name+'   '+a.score+'   •   '+Math.round(a.hits*100/Math.max(1,a.shots))+'%   •   '+a.best+' streak   •   '+a.secrets+' secrets',w/2,h*(.69+i*.09),3.5,a.color))
@@ -50,11 +50,11 @@ export function overlay(ctx:Context){
         warning=true;who=b.victim;ring(X(b.x),Y(b.y),h*(b.r*.5+.08*(b.attack-t)),red)
       }
       if(b.k===3){
-        label(['Grand tantrum','Luggage attack','Final chord'][phase],w*.143,h*.062,3)
-        box(w*.143,h*.103,w*.208,u*1.4,navy);box(w*(.039+.104*b.hp/max),h*.103,w*.208*b.hp/max,u,gold)
+        label(['Grand tantrum','Luggage attack','Final chord'][phase],w*.5,h*.036,3)
+        box(w*.5,h*.073,w*.208,u*1.4,navy);box(w*(.396+.104*b.hp/max),h*.073,w*.208*b.hp/max,u,gold)
       }
     }
-    if((t<240||phase===3)&&!(t>=80&&t<160))label(t<0?'Practice   /   '+(hard?'Rush':'Regular')+'   '+Math.ceil(-t):'0'+(1+Math.floor(t/80))+'   /   '+stop+'    '+Math.ceil(80-t%80)+'s',w*.145,h*.055,3.1,gold)
+    if(t<240&&!(t>=80&&t<160))label(t<0?'Practice   /   '+(hard?'Rush':'Regular')+'   '+Math.ceil(-t):'0'+(1+Math.floor(t/80))+'   /   '+stop+'    '+Math.ceil(80-t%80)+'s',w*.145,h*.055,3.1,gold)
     if(t>=69&&t<80)for(const s of [-1,1])if(!branch||s===branch)label(s<0?'← Local':'Express →',X(s*.35),Y(0),5,navy,gold)
     for(const [i,a] of crew.entries()){
       const x=Math.max(5*u,Math.min(w-5*u,X(a.x))),y=Math.max(5*u,Math.min(h-5*u,Y(a.y))),col=a.color
@@ -84,7 +84,7 @@ export function overlay(ctx:Context){
       c.globalAlpha=Math.min(1,p.life*4);label(p.text,0,0,4,navy,p.color);c.restore()
     }
     const hint=warning&&crew[who].hp?phone?(crew.length>1?crew[who].name.slice(0,8)+'!   ':'')+'Shield!   Hold upright':'Shield!   Hold Space':t<0?phone?'Point and tap   /   Hold to charge':ctx.meta.keys:
-      t<6?phone?'Flick down to reload':'Press R to reload':t>=69&&t<80?branch?'Route locked':'Stamp a route':phase===3?'Bonus   /   Stamp the stragglers':t>=80&&t<160?(branch<0?'Local':'Express')+'   /   '+Math.ceil(160-t)+'s':''
+      t<6?phone?'Flick down to reload':'Press R to reload':t>=69&&t<80?branch?'Route locked':'Stamp a route':t>=80&&t<160?(branch<0?'Local':'Express')+'   /   '+Math.ceil(160-t)+'s':''
     if(hint)label(hint,w/2,h*.918,phone?3:2,paper,warning?red:navy)
     if(t<0&&phone){
       c.save();c.translate(w/2,h*.77);c.rotate(ctx.reduced?0:Math.sin(t*3)*.48)

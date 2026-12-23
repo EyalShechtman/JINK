@@ -106,7 +106,7 @@ export default async function play({host,phones,n,shot,sample,tap,pair,wait,noSe
   if(n)await phones[0].setViewportSize({width:390,height:844})
   await seek(187);await shot('torch')
   await seek(262);await shot('peak')
-  await seek(321);await shot('map')
+  await seek(321)
   await seek(326)
   assert.ok(await host.locator('#overlay').isVisible())
   await shot('results')
@@ -128,7 +128,7 @@ async function leadIn(host,until){
       let frame=0
       while(game.time<until){
         const boss=game.targets.find(b=>b.k===3)
-        const target=boss&&boss.hp>22?boss:!boss?game.targets[0]:null
+        const target=boss&&boss.hp>32?boss:!boss?game.targets[0]:null
         if(target){
           p.input.x=target.x;p.input.y=target.y-.1
           if(!a.ammo){control('reload',true);control('reload',false)}
@@ -156,18 +156,18 @@ export async function frame({host,n,sample,touch},i){
     await host.addStyleTag({content:'#filmPad{width:10.5vw!important;bottom:12vh!important;right:1.8vw!important}'})
     await leadIn(host,9.15)
   }
-  if(i===330)await leadIn(host,309.4)
-  const boss=i>=330,local=boss?i-330:i,period=boss?55:41
+  if(i===246)await leadIn(host,306.8)
+  const boss=i>=246,local=boss?i-246:i,period=boss?55:41
   const state=await host.evaluate(()=>{
     const g=window.arcade.session.game
-    return {t:g.time,a:g.targets.find(b=>b.k===3)||g.targets.find(b=>b.k===0)||g.targets[0],ammo:g.crew[0].ammo}
+    return {t:g.time,a:g.targets.find(b=>b.k===3)||g.targets.find(b=>b.k===0)||g.targets[0],ammo:g.crew[0].ammo,won:g.time>=325}
   })
   if(i%120===0)console.log('Highlight',i,state.t,state.a?.hp,state.ammo)
-  if(!n)return
-  if(i===2||i===164||i===330||i===455||i===904)await host.evaluate(show=>{
+  if(!n||state.won||boss&&!state.a)return
+  if(i===2||i===164||i===246||i===371)await host.evaluate(show=>{
     const pad=document.querySelector('#filmPad')
     if(pad)pad.style.opacity=show?'1':'0'
-  },i===2||i===330)
+  },i===2||i===246)
   if(state.t>=320)return
   if(i%2===0&&state.a){
     const b=state.a

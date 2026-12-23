@@ -1,5 +1,5 @@
 import type {Context} from '../../sdk'
-import {act,aim,inspector,pose,stamp,distance,defend,stops,formation} from './rules'
+import {act,aim,inspector,pose,stamp,distance,defend,stops,formation,finale} from './rules'
 import {metro} from './metro'
 import {overlay} from './overlay'
 export type Target={x:number,y:number,r:number,k:number,flash:number,born:number,lane:number,hp:number,attack:number,rare:boolean,victim:number,slot:number}
@@ -13,6 +13,7 @@ export function mount(ctx:Context){
   const targets:Target[]=[],prints:{x:number,y:number,text:string,life:number,color:string}[]=[]
   const print=(x:number,y:number,text:string,color='#ffe370')=>prints.push({x,y,text,life:.76,color})
   const bossMax=60*players.length
+  let defeat=-1
   let victim=0,phase=0,finished=false
   const spawn=(k:number,lane:number,attack=Infinity,rare=false)=>{
     const a={k,lane,x:lane,y:0,r:k===3?.42:.19,born:t,flash:0,hp:k===3?bossMax:1,attack,rare,slot:-1,victim:Number.isFinite(attack)?victim++%players.length:0}
@@ -71,7 +72,7 @@ export function mount(ctx:Context){
   }
   function fire(i:number,big:boolean){
     const a=crew[i],p=players[i]
-    if(a.down||a.reload||!a.ammo)return
+    if(defeat>=0||a.down||a.reload||!a.ammo)return
     a.kick=kick=big?.21:.125
     audio.hit(big?.94:.45);audio.tone(big?440:720,.11,.12,94)
     const buddy=crew.find(b=>b!==a&&b.down&&distance(a,b.badge,aspect)<.25)
@@ -96,19 +97,41 @@ export function mount(ctx:Context){
       }
       if(b.k===3){
         phase=dead?3:Math.max(phase,Math.floor((1-b.hp/bossMax)*3))
-        if(dead){a.score+=3000;targets.length=0;print(0,-.38,'BONUS ROUND')}
+        if(dead){
+          a.score+=3000;targets.length=prints.length=0
+          defeat=0;red=0;world.crash(b,aspect)
+          audio.tone(120,.45,.2,48);p.haptic([40,30,80])
+        }
       }
       if(b.rare){a.secrets++;a.score+=500}
-      if(b.k!==0)print(b.x,dead?b.y:Math.min(.72,b.y+b.r+.16),b.rare?'SECRET +500':dead?'FOUND':big?'WHAM!':critical?'ENCORE!':'CLANG',a.color)
+      if(b.k!==0&&defeat<0)print(b.x,dead?b.y:Math.min(.72,b.y+b.r+.16),b.rare?'SECRET +500':dead?'FOUND':big?'WHAM!':critical?'ENCORE!':'CLANG',a.color)
       if(!ctx.reduced)world.bits.burst(world.place(b.x,b.y,aspect),big?36:15,b.rare?0xffce36:parseInt(a.color.slice(1),16),3)
       audio.tone(460+Math.min(15,a.combo)*40,.2,.1,1340)
       p.haptic(22);hold=.048
     }
     if(!hits.length&&!buddy&&!choice)print(a.x,a.y,'MISS',a.color)
-    if(!a.ammo)print(a.x,.51,p.seat?'FLICK DOWN':'R TO RELOAD')
+    if(!a.ammo&&defeat<0)print(a.x,.51,p.seat?'FLICK DOWN':'R TO RELOAD')
   }
   function step(dt:number){
     aspect=innerWidth/innerHeight
+    if(defeat>=0){
+      const before=finale(defeat)
+      defeat+=dt
+      const now=finale(defeat)
+      if(!before.slam&&now.slam){
+        audio.hit(.92);audio.tone(196,.5,.22,98)
+        for(const p of players)p.haptic(55)
+        kick=.2
+      }
+      for(const [i,note] of [523,659,784,1047].entries()){
+        const cue=.2+i*.13
+        if(defeat-dt<cue&&defeat>=cue)audio.tone(note,.33,.14)
+      }
+      kick=Math.max(0,kick-dt)
+      world.bits.step(dt);world.step(dt)
+      if(now.done){t=325;end()}
+      return
+    }
     if(t>=320){
       if(!finished){finished=true;audio.tone(780,.68,.15,1560)}
       t+=dt;if(t>=325)end()
@@ -202,7 +225,7 @@ export function mount(ctx:Context){
   }
   return {crew,targets,get time(){return t},step,
     render(){
-      world.draw(t,stage,targets,kick,branch||1,crew)
+      world.draw(t,stage,targets,kick,branch||1,crew,defeat)
       hud(t,crew,targets,prints,stops[stage],red,hard,branch,phase,bossMax)
     },
     pause(){},resume(){for(const a of crew){a.online=performance.now();a.last='';a.held=false;a.charge=-1}},dispose(){}

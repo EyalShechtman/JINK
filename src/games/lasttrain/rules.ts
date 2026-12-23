@@ -46,3 +46,10 @@ export function formation(stage:number,slot:number,age:number){
   const s=slot%2?1:-1,row=Math.floor(slot/2)
   return {x:s*(.13+row*.214)+.13*Math.sin(age*1.4),y:.38*Math.sin(age*1.7-row*.67),r:.145+.032*row}
 }
+
+// Hold the impact, spring the lid up, then slam it shut on the downbeat.
+export function finale(age:number){
+  const rise=Math.max(0,Math.min(1,(age-.12)/.28))
+  const fall=Math.max(0,Math.min(1,(age-.78)/.22))
+  return {open:rise*(2-rise)-fall*fall,slam:fall===1,done:age>=2.1}
+}

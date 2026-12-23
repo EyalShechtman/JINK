@@ -1,3 +1,4 @@
+import {finale} from './rules'
 import {laundry} from './burst'
 import * as T from 'three'
 import {Batch,cream,ink,orange,gold,sides,texture} from '../../art/shapes'
@@ -60,8 +61,8 @@ function carriage(stage:number){
   }
   box(0x28385e,0,H,0,W*2,.2,12)
   box(ink,0,H-.55,-6,W*2,.7,.58)
-  box(gold,0,H-1,-6,4,.99,.55,.12)
-  sign(g,vault?'LOST   +   FOUND':car?'M  •  NIGHT LINE':'09   CENTRAL   ↓',0,H-1,-5.69,3.84,.85)
+  if(!vault)box(gold,0,H-1,-6,4,.99,.55,.12)
+  if(!vault)sign(g,car?'M  •  NIGHT LINE':'09   CENTRAL   ↓',0,H-1,-5.69,3.84,.85)
   b.build(g,false,true)
   return g
 }
@@ -89,7 +90,7 @@ function prop(k:number){
     box(ink,0,.16,-.15,2.08,1.36,1.22,.25)
     box(plum,0,.35,.2,1.94,.85,.68,.15)
     box(gold,0,.81,0,2.2,.1,1.42,.05)
-    b.add(new T.BoxGeometry(),ink,0,1,0,2.19,.13,1.44,.15)
+
     for(const s of sides){
       box(ink,s*.83,-.68,0,.18,.76,.19)
       oval(gold,s*.83,-1,0,.15,.12,.15)
@@ -125,6 +126,12 @@ function prop(k:number){
       if(k===3&&i%3)box(ink,x-.06,-.1,.76,.074,.12,.08)
     }
     b.build(jaw)
+  }
+  if(k===3){
+    const lid=new T.Group()
+    lid.position.set(-1.06,.92,0)
+    box(ink,1.06,0,0,2.19,.13,1.44,.04)
+    b.build(lid);obj.add(lid)
   }
   if(k<3){
     for(const s of sides){
@@ -169,7 +176,12 @@ export function metro(ctx:Context){
     }
     return root
   })
+  // One sign suspended at the far end of the vault, below the centred meter.
+  const vaultSign=new T.Group()
+  scene.add(vaultSign)
+  sign(vaultSign,'LOST   +   FOUND',0,5.83,-12.3,3.84,.85)
   const frame=new T.Group(),b=new Batch()
+  b.box(gold,0,5.83,-12.5,4,.99,.28,.06);b.build(vaultSign,false)
   cam.add(frame)
   for(const s of sides){
     b.box(ink,0,s*2.27,-4,16,1.45,.34,.15)
@@ -187,6 +199,40 @@ export function metro(ctx:Context){
   function place(x:number,y:number,aspect:number){return new T.Vector3(x*aspect*2.6,-y*2.6,-5.2)}
   const debris=new T.Group();cam.add(debris)
   const fx=laundry(debris,ctx.reduced)
+  const piano=models[3].obj.clone(),shower=new T.Group()
+  piano.visible=shower.visible=false
+  debris.add(piano,shower)
+  const pieces=Array.from({length:25},(_,i)=>{
+    const key=i<13
+    const part=key?new T.Group():models[(i-13)%3].obj.clone()
+    if(key){
+      b.box(cream,0,0,0,.15,.34,.12,.025)
+      if(i%3)b.box(ink,-.05,.09,.07,.074,.18,.08)
+      b.build(part,false)
+    }else part.children[2].visible=false
+    shower.add(part)
+    return part
+  })
+  function spill(age:number){
+    const {open,slam}=finale(age),soft=ctx.reduced
+    piano.children[2].rotation.z=soft?0:open*.94
+    piano.children[1].visible=age<.18
+    const squash=slam?Math.min(1,(age-1)*10):0
+    piano.scale.y=shower.scale.y*(1-.58*squash)
+    piano.position.y=shower.position.y-shower.scale.y*.54*squash
+    piano.rotation.z=soft?0:.11*Math.sin(32*age)*Math.max(0,1-age)
+    if(slam&&!soft)piano.position.y-=6*(age-1)**2
+    pieces.forEach((part,i)=>{
+      const key=i<13,u=age-(key?.18:.32+(i-13)*.065)
+      part.visible=!soft&&u>=0&&u<1.48
+      if(!part.visible)return
+      const lane=key?(i-6)/6:(((i*7)%12)-5.5)/5.5
+      const x=key?lane*.89:0
+      part.position.set(x+lane*u*4.5,(key?-.22:.75)+u*(5+i%4*.69-7*u),.86+u*.66)
+      part.rotation.set(u*(i%4+1),u*(key?5:1),lane*u*6)
+      part.scale.setScalar(key?1.18:Math.min(.34,u*3))
+    })
+  }
   // Luggage stays in front of the carriage walls, even on the outside of a bend.
   let fresh=true
   for(const root of [...actors.flat(),debris,sparks])root.traverse(o=>{
@@ -196,8 +242,14 @@ export function metro(ctx:Context){
     }
   })
   return {bits,place,step:fx.step,
+    crash(a:{x:number,y:number,r:number},aspect:number){
+      piano.visible=shower.visible=true
+      piano.position.copy(place(a.x,a.y,aspect));shower.position.copy(piano.position)
+      piano.scale.setScalar(a.r*2.6);shower.scale.copy(piano.scale)
+      fx.burst(piano.position.clone().add(new T.Vector3(0,-a.r*1.2,a.r*2.55)),a.r*1.18)
+    },
     unpack(a:{x:number,y:number,r:number},aspect:number){fx.burst(place(a.x,a.y,aspect),a.r*2.6)},
-    draw(t:number,stage:number,targets:{x:number,y:number,r:number,k:number,flash:number}[],kick:number,branch:number,crew:{x:number,y:number,kick:number}[]){
+    draw(t:number,stage:number,targets:{x:number,y:number,r:number,k:number,flash:number}[],kick:number,branch:number,crew:{x:number,y:number,kick:number}[],defeat:number){
     const aspect=ctx.screen.view(),soft=ctx.reduced
     sets.forEach((root,i)=>{
       root.visible=i===stage
@@ -212,6 +264,8 @@ export function metro(ctx:Context){
       spot.position.set(2.6*x*aspect,-2.6*y,-4.05)
       spot.intensity=dark?5+kick*42:0
     })
+    vaultSign.visible=stage===3
+    if(defeat>=0)spill(defeat)
     frame.visible=stage===2
     cam.position.set(soft?0:Math.sin(t*.54)*.54,2.45+.38*Math.cos(.33*t),0)
     cam.rotation.set(.038*Math.cos(t*.37)+(soft?0:kick*.16),soft?0:Math.sin(t*.38)*.15*branch,soft?0:.024*Math.sin(t*.83))
@@ -221,6 +275,7 @@ export function metro(ctx:Context){
       if(!o)continue
       o.position.copy(place(a.x,a.y,aspect));o.scale.setScalar(a.r*2.6)
       o.rotation.set(.09,.26*Math.sin(t*3+a.x)-a.x*.36,a.flash*1.4+.09*Math.sin(4*t+a.y))
+      if(a.k===3)o.children[2].rotation.z=.15
       if(a.k<3)o.children[2].visible=dark
       o.children[1].position.y=-.09*(1+Math.sin(t*8+a.x*4))
       if(a.k===1)o.scale.x*=1+.2*Math.sin(t*12)
