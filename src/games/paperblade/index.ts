@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Vector3 as V,Quaternion as Q} from 'three'
 import {disposeTree,type Context} from '../../sdk'
 import {pose,sweep,grip,split,phrase,crossing,direction,exchange} from './physics'
-import {dojo,paper,washi,sword,setSword} from './art'
+import {dojo,fighter,paper,washi,sword,setSword} from './art'
 const rush='Lantern Rush',folds='The Five Folds',duel='Blade Duel'
 const lessons=['Catch the blade upright','Lean against the slant','Follow the counter arrow','Parry just before impact','Read the changing guard']
 const names=['Fox','Heron','Tiger','Hare','Paper Dragon']
@@ -13,7 +13,7 @@ export function mount(ctx:Context){
   canvas.width=1600;canvas.height=900;canvas.style.pointerEvents='none';ui.root.append(canvas)
   const c=canvas.getContext('2d')!
   let mode=players.length>1?duel:rush,active=false,clock=0,freeze=0,flash=0,score=0,combo=0,best=0,cuts=0
-  let wave=0,next=1.4,level=0,health=3,enemy=2,beat=0,open=0,rest=0,message='',until=0,perfect=0
+  let wave=0,next=.34,level=0,health=3,enemy=2,beat=0,open=0,rest=0,message='',until=0,perfect=0
   let record=0,velocity=0,angle=0,ready=0,finished=false,slow=0
   const enemySword=sword(0xff3422)
   scene.add(enemySword)
@@ -22,21 +22,14 @@ export function mount(ctx:Context){
       controls:[{kind:'stick',id:'swipe',label:'Blade'},...players.length===1?[{kind:'button' as const,id:'masters',label:folds}]:[],{kind:'button',id:'pauseGame',label:'Pause'}]})
     const blade=sword(new T.Color(p.color).getHex());scene.add(blade)
     const trail:V[]=[]
-    const body=new T.Group()
-    if(mode===duel){
-      const b=new ctx.art.Batch()
-      b.add(new T.CylinderGeometry(.34,.87,1.7,6),new T.Color(p.color).getHex(),0,-.65,0)
-      b.box(0x1b1931,0,-.86,0,1.36,.24,.94)
-      b.build(body)
-      const head=washi(paper('mask',i).flat());head.scale.setScalar(.67);head.position.y=.64
-      body.add(head);scene.add(body);body.rotation.y=i?-.57:.57
-    }
-    return {p,i,body,blade,trail,last:pose(new Q()),age:0,cool:0,guardAge:2,wins:0,posture:4,lunge:0,init:false}
+    const avatar=mode===duel?fighter(scene,i,p.color):undefined
+    const body=avatar?.root??new T.Group()
+    return {p,i,body,avatar,blade,trail,last:pose(new Q()),age:0,cool:0,guardAge:2,wins:0,posture:4,lunge:0,init:false}
   })
   function spawn(kind:string,x:number,y:number,mark:number|null=null){
     const shells=paper(kind,level),obj=washi(shells.flat())
     obj.position.set(x,y,0);scene.add(obj)
-    return {obj,kind,shells,mark,x,y,age:0}
+    return {obj,kind,shells,mark,x,y,age:0,lift:10.6}
   }
   type Target=ReturnType<typeof spawn>
   let targets:Target[]=[]
@@ -47,7 +40,7 @@ export function mount(ctx:Context){
   const say=(s:string,t=.85)=>{message=s;until=ctx.now()+t}
   const sync=()=>fighters.forEach(f=>f.p.face({mode,active}))
   function tutorial(){
-    if(mode===rush)targets.push(spawn('lantern',0,1))
+    if(mode===rush)for(const x of [-2.65,0,2.65])targets.push(spawn('lantern',x,x?.54:1))
     if(mode===folds)targets.push(spawn('master',0,1))
     sync()
   }
@@ -151,7 +144,8 @@ export function mount(ctx:Context){
       blade.scale.setScalar(.85)
       const tilt=Math.atan2(current.axis.x,current.axis.y)
       blade.rotation.set(0,0,-side*(.14+f.lunge*1.65)-tilt)
-      f.body.rotation.z=side*(f.posture-4)*.044+Math.sin(ctx.now()*3)*.026
+      f.body.rotation.z=side*(f.posture-4)*.026+Math.sin(ctx.now()*3)*.019
+      f.avatar!.reach(blade)
     }else setSword(blade,current)
     blade.updateMatrix();f.trail.push(new V(0,5.55,0).applyMatrix4(blade.matrix))
     if(f.trail.length>9)f.trail.shift()
@@ -171,26 +165,35 @@ export function mount(ctx:Context){
     for(const k of [...targets]){
       const plane=s.contact(k.obj.position,k.kind==='master'?1:.79)
       if(!plane)continue
+      if(!k.obj.visible)continue
       if(k.mark!==null&&!direction(s.angle,k.mark)){say('Follow the arrow',.45);continue}
       cut(k,plane,s)
     }
   }
   function lanterns(dt:number){
-    if(clock>=90){finish('Last lantern');return}
+    if(clock>=90){finish(score>=1200?'Lantern ace!':'Last lantern');return}
     if(clock>=next){
-      if(wave===16||wave===32)audio.theme([50,57,62,65,69,72,69,57],wave===16?125:160)
-      const a=phrase(wave)
+      if(wave===9||wave===18)audio.theme([50,57,62,65,69,72,69,57],wave===9?120:150)
+      const a=phrase(wave++)
       next+=a.interval
-      const x=[-2.33,1.8,-.6,2.53,.4,-1.44][wave%6]
-      targets.push(spawn(a.crane?'crane':'lantern',x,-4.4,a.mark))
-      audio.tone([330,392,494,587][wave++%4],.27,.09)
+      for(const note of a.notes){
+        const k=spawn(note.crane?'crane':'lantern',note.x,-5.36,note.crane?null:note.mark)
+        k.age=-note.delay;k.lift=note.lift;k.obj.visible=false
+        k.obj.scale.setScalar(.88);targets.push(k)
+      }
     }
     for(const k of [...targets]){
       k.age+=dt
-      if(k.y>0&&k.age<2.4)continue
-      const t=k.y>0?k.age-2.4:k.age
-      k.obj.position.y=k.y>0?1-5*t*t:k.y+10.6*t-4.8*t*t
-      k.obj.position.x=k.x*(1-t*.42);k.obj.rotation.z=.21*Math.sin(k.age*4)
+      if(k.age<0)continue
+      if(!k.obj.visible){
+        k.obj.visible=true
+        audio.tone([330,392,494,587,660][Math.round(Math.abs(k.x))%5],.31,.09)
+      }
+      if(k.y>0&&k.age<1.68)continue
+      const t=k.y>0?k.age-1.68:k.age
+      k.obj.position.y=k.y>0?k.y-5*t*t:k.y+k.lift*t-4.15*t*t
+      k.obj.position.x=k.x*(1.16-t*.21)
+      k.obj.rotation.z=.21*Math.sin(k.age*4)
       if(k.obj.position.y< -5){
         remove(k.obj);targets.splice(targets.indexOf(k),1)
         if(k.kind!=='crane')combo=0
@@ -291,8 +294,8 @@ export function mount(ctx:Context){
         c.arc(b.x+Math.sin(i*73)*b.t*360,b.y+Math.cos(i*73)*b.t*340,b.r*(1-b.t),0,7);c.fill()
       })
       for(const k of targets){
-        if(k.mark!==null)tag(k.mark?'←':'→',800+k.obj.position.x*100,450-k.obj.position.y*100,48,gold)
-        if(k.kind==='crane')tag('Spare',800+k.obj.position.x*100,545-k.obj.position.y*100,24)
+        if(k.mark!==null)tag(k.mark?'←':'→',800+k.obj.position.x*100,353-k.obj.position.y*100,30,gold)
+        if(k.kind==='crane')tag('Spare',800+k.obj.position.x*100,536-k.obj.position.y*100,24)
       }
       if(mode===rush){
         tag(mode+'    '+Math.max(0,Math.ceil(90-clock))+'s',240,61,36)
@@ -313,6 +316,6 @@ export function mount(ctx:Context){
         c.fillStyle=ink;c.fillRect(-14,-30,28,52);c.restore()
         tag(!players[0].seat?ctx.meta.keys:mode===duel?'Cut inward  ·  Cross blades to parry':'Hold upright  ·  Slice across',800,746,41,gold)
         tag(mode===rush?'Spare the cranes  ·  Follow the arrows':mode===duel?'First to three  ·  Break their guard':'Meet the blade at an angle',800,821,29)
-      }else if(ctx.now()<until)tag(message,800,771,42,gold)
+      }else if(ctx.now()<until)tag(message,800,829,36,gold)
     },pause(){},resume(){fighters.forEach(f=>f.init=false);ready=0},dispose(){}}
 }

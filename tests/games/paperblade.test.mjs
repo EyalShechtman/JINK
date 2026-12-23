@@ -34,7 +34,7 @@ test('guard timing, edge angle, direction marks and escalating tempo',()=>{
  assert.equal(exchange(a,b,2,1,.2),'perfect');assert.equal(exchange(a,b,2,1,.6),'block')
  assert.equal(exchange(a,a,2,1,.2),'strike');assert.equal(exchange(a,a,2,.1,.2),'miss')
  assert.ok(direction(.2,0));assert.ok(!direction(Math.PI,0))
- assert.ok(phrase(32).interval<phrase(0).interval);assert.ok(phrase(4).crane)
+ assert.ok(phrase(32).interval<phrase(0).interval);assert.ok(phrase(4).notes.some(n=>n.crane))
 })
 import {crossing} from '../../src/games/paperblade/physics.ts'
 test('crossing guards require an actual intersection on screen',()=>{
@@ -42,4 +42,14 @@ test('crossing guards require an actual intersection on screen',()=>{
  assert.equal(crossing(a,b,new V(-1,1,1),new V(1,1,1)),true)
  assert.equal(crossing(a,b,new V(2,1,1),new V(4,1,1)),false)
  assert.equal(crossing(a,b,a,b),false)
+})
+test('syncopated throws grow from three to seven across distinct lanes',()=>{
+ const counts=new Set()
+ for(let i=0;i<27;i++){
+   const {notes,interval}=phrase(i)
+   counts.add(notes.length)
+   assert.equal(new Set(notes.map(n=>n.x)).size,notes.length)
+   assert.ok(notes.every((n,j)=>n.delay<interval&&(!j||n.delay>notes[j-1].delay)))
+ }
+ assert.deepEqual([...counts],[3,4,5,6,7])
 })

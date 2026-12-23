@@ -65,9 +65,16 @@ export function exchange(attacker:V,guard:V,speed:number,edge:number,guardAge:nu
   return 'strike'
 }
 export function phrase(i:number){
-  const phase=Math.min(2,Math.floor(i/16))
-  return {interval:[1.5,1.2,.94][phase]*(i%4===3?1.5:i%4===2?.5:1),
-    crane:i>3&&i%7===4,mark:i>2&&i%3===0?(i%2?Math.PI:0):null}
+  const phase=Math.min(2,Math.floor(i/9)),count=3+phase+i%3
+  const beat=[.6,.5,.4][phase]
+  const notes=Array.from({length:count},(_,j)=>{
+    const slot=i%2?count-j-1:j
+    return {delay:[0,.5,1,1.25,2,2.5,3][j]*beat,
+      x:(slot-(count-1)/2)*Math.min(2.45,8.7/(count-1)),
+      lift:10.25+((j+i)%3)*.58,
+      crane:i>=2&&j===(i*3)%count,mark:i>1&&j===count-2?(i%2?Math.PI:0):null}
+  })
+  return {interval:beat*[5,5.5,6][phase],notes}
 }
 
 // Segment intersection in the view plane, with a little room at either tip.
