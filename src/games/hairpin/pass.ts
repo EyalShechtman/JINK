@@ -147,7 +147,7 @@ export function pass(scene:T.Scene,route:number,random:()=>number){
   scenery(()=>{
     box(night,0,1.8,0,1.45,1.55,.2)
     for(const d of sides)b.add(new T.BoxGeometry(),gold,0,1.8+d*.28,.13,.98,.27,.08,d*.66)
-  },8,(s,d)=>bend(s+7,route)*d<-.37?7.2:0)
+  },8,(s,d)=>bend(s+7,route)*d<-.37&&(s%900<488||s%900>596)?7.2:0)
   const train=new T.Group()
   for(let i=-2;i<=2;i++){
     box(cream,i*8,0,0,7.8,2.55,2.5,.21);box(red,i*8,-.64,0,7.85,.42,2.57)
@@ -159,7 +159,8 @@ export function pass(scene:T.Scene,route:number,random:()=>number){
     const bridge=new T.Group()
     bridge.position.copy(point(s));bridge.rotation.y=-heading(s,route)
     for(const side of sides)box(night,side*9,-3,0,1.6,22,2)
-    box(night,0,7.2,0,100,1.35,4);box(ice,0,7.55,2.01,100,.11,.1)
+    box(night,0,7.2,0,280,1.35,4);box(ice,0,7.55,2.01,280,.11,.1)
+    for(const d of sides)for(const x of [38,77,118])box(night,d*x,-17,0,2,48,2)
     b.build(bridge,false,false,basic);bridge.add(train.clone());group.add(bridge);crossings.push(bridge)
     const shrine=new T.Group()
     shrine.position.copy(point(s+230,12));shrine.rotation.y=-heading(s+230,route)

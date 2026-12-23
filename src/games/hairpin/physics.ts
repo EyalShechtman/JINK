@@ -74,11 +74,11 @@ export function race(cars:Car[],controls:Drive[],route:number,time:number,dt:num
     c.rank=1+cars.filter(o=>o.finish?(!c.finish||o.finish<c.finish):!c.finish&&o.s>c.s).length
     for(const o of cars.slice(i+1)){
       const dx=c.x-o.x,ds=c.s-o.s
-      if(c.finish||o.finish||Math.abs(ds)>3.25||Math.abs(dx)>3.15)continue
-      if(Math.abs(dx)<2.06){
+      if(c.finish||o.finish||Math.abs(ds)>3.89||Math.abs(dx)>3.57)continue
+      if(Math.abs(dx)<2.62){
         const dir=dx>0?1:-1
         for(const [a,d] of [[c,dir],[o,-dir]] as const){
-          a.lateral=d*4;a.x=clamp(a.x+d*(2.07-Math.abs(dx))*.5,6)
+          a.lateral=d*4;a.x=clamp(a.x+d*(2.64-Math.abs(dx))*.5,6)
           if(!a.impact){a.impact=.42;a.v*=.94}
         }
       }else if(Math.abs(ds)<.52){

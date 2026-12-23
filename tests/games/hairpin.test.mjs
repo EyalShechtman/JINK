@@ -21,7 +21,7 @@ test('reserve needs a recharge and walls cost speed',()=>{
 test('draft and close pass award',()=>{
   const a=car(),b=car();b.s=8
   race([a,b],[gas,gas],0,1,1/60);assert.ok(a.draft)
-  b.s=a.s;b.x=a.x+2.4
+  b.s=a.s;b.x=a.x+2.9
   race([a,b],[gas,gas],0,2,1/60);assert.equal(a.points,150)
 })
 test('each course has a reachable finish',()=>{
