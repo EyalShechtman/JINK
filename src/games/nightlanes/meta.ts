@@ -10,14 +10,14 @@ export default {
   "minutes": 3,
   "role": "bowling ball",
   "colors": [
-    "#ff5086",
-    "#394192"
+    "#58dfbf",
+    "#392341"
   ],
   "steps": [
-    "Swing forward",
-    "Twist for hook"
+    "Hold tight, swing back",
+    "Lift thumb on the way up"
   ],
-  "keys": "Drag and release",
+  "keys": "Arrows aim · A/D stance · Hold Space, release · Q/E hook · M mode · P players",
   "poster": "/media/nightlanes.jpg",
   "video": "/media/nightlanes.mp4"
 } satisfies Meta
