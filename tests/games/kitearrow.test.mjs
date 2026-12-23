@@ -19,3 +19,10 @@ test('frame, string, spent kites, boss and range rings',()=>{
  const r=kite('target',0,0,1);assert.equal(hit(r,r),100);assert.equal(hit(r,{x:r.x+72,y:r.y}),25)
  assert.equal(medal(1500),'Gold')
 })
+import {arc} from '../../src/games/kitearrow/physics.ts'
+test('each bow fires from its own lane and converges on the ballistic impact',()=>{
+ const a=t=>arc(240,900,330,20,40,t)
+ assert.deepEqual(a(0),{x:240,y:780})
+ assert.deepEqual(a(1),{x:920,y:370})
+ assert.ok(a(.5).y<(780+370)/2)
+})

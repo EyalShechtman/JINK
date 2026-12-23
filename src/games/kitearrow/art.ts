@@ -160,3 +160,30 @@ export function paintKite(c:C,k:Kite,t:number){
   }
   c.restore()
 }
+
+export function bow(c:C,x:number,color:string,power:number,aim:number){
+  const {path,dot}=brush(c)
+  c.save();c.translate(x,805);c.rotate(aim*.095)
+  c.lineJoin='round'
+  const y=29+51*power
+  for(const s of [-1,1]){
+    c.save();c.scale(s,1)
+    const end=152-power*14,h=8+power*23
+    const limb='M0 -12 Q66 -62 119 '+(h-17)+' Q140 '+(h+9)+' '+end+' '+h
+    path(ink,limb,25);path(color,limb,17);path('#fff4d780',limb,4)
+    path(ink,'M0 '+y+' L'+end+' '+h,6);path(cream,'M0 '+y+' L'+end+' '+h,3)
+    dot(ink,end,h,10);dot(gold,end,h,7);c.restore()
+  }
+  path(ink,'M-35 -13H35',33)
+  for(let i=-3;i<=3;i++)path(gold,'M'+(i*9-3)+' -2l7 -23',5)
+  path(ink,'M0 '+y+'V-83',10);path(cream,'M0 '+y+'V-83',5)
+  path(ink,'M0 -105L-15 -70L0 -75L15 -70Z');path(gold,'M0 -97L-10 -75L0 -79L10 -75Z')
+  c.restore()
+}
+
+export function tear(c:C,x:number,y:number,age:number){
+  const {path}=brush(c)
+  c.save();c.translate(x,y);c.scale(1+Math.min(age*2,1),1+Math.min(age*2,1))
+  const rip='M-3 5L-21 14L-11 2L-37 -17L-5 -6L-7 -26L4 -7L24 -20L11 0L34 13L8 7L15 24Z'
+  path(cream,rip,4);path(ink,rip);path(gold,'M-7 -26L4 -7L-4 -12Z');c.restore()
+}

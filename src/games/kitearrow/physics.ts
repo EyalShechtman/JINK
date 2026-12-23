@@ -57,3 +57,8 @@ export function hit(k:Kite,p:Point){
   return !round&&k.kind!=='dragon'&&snip(p,k.tail.nodes)?125:0
 }
 export function medal(score:number){return score>=1500?'Gold':score>=850?'Silver':score>=350?'Bronze':'Keep aiming'}
+
+// Rise and fall are visual foreshortening. Endpoints match the sight's prediction.
+export function arc(origin:number,x:number,y:number,dx:number,dy:number,t:number){
+  return {x:origin+(x-origin)*t+dx*t*t,y:780+(y-780)*t+dy*t*t-570*t*(1-t)}
+}

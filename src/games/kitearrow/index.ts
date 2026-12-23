@@ -1,6 +1,6 @@
 import type {Context} from '../../sdk'
-import {flight,kite,chain,move,hit,medal,type Kite,type Kind} from './physics'
-import {brush,hillside,paintKite,ink,cream,gold} from './art'
+import {flight,kite,arc,chain,move,hit,medal,type Kite,type Kind} from './physics'
+import {bow,tear,brush,hillside,paintKite,ink,cream,gold} from './art'
 
 export function mount(ctx:Context){
   const {keyboard,audio,players,random,reduced}=ctx,world=hillside(ctx)
@@ -13,7 +13,7 @@ export function mount(ctx:Context){
   const bows=players.map((p,i)=>{
     p.layout({slug:'kitearrow',bare:true,playerColor:p.color,modes:['pointer','tilt'],status:'Aim and pull down',
       controls:[{kind:'pull-string',id:'string',label:'Pull down'},...players.length===1?[{kind:'button' as const,id:'range',label:'Range'}]:[],{kind:'button',id:'pauseGame',label:'Pause'}]})
-    return {p,i,x:800,y:450,power:0,held:0,shots:0,score:0,streak:0,best:0,hits:0,hum:audio.loop()}
+    return {p,i,origin:800+(i-(players.length-1)/2)*345,x:800,y:450,power:0,held:0,shots:0,score:0,streak:0,best:0,hits:0,hum:audio.loop()}
   })
   type Bow=typeof bows[number]
   const arrows:{x:number,y:number,dx:number,dy:number,seconds:number,t:number,b:Bow}[]=[]
@@ -22,10 +22,12 @@ export function mount(ctx:Context){
   let kites:Kite[]=[]
   function spawn(i:number){
     const kind:Kind=range?'target':i===0&&round===2&&!dragon?'dragon':i===7?'paint':i===2?'whale':i%3===0?'box':'fish'
-    return kite(kind,i,round,bows.length)
+    const k=kite(kind,i,round,bows.length)
+    if(round===2&&!dragon&&i)k.homeX=i===1||i===5?195:1405
+    return k
   }
   function launch(){
-    kites=(range?[0,1,2]:round===0?[0,1,2,3,4,7]:[0,1,2,3,4,5,6,7]).map(spawn)
+    kites=(range?[0,1,2]:round===0?[0,1,2,3,4,7]:round===2&&!dragon?[1,2,5,6,0]:[0,1,2,3,4,5,6,7]).map(spawn)
     audio.tone(440,.5,.12,880)
   }
   launch()
@@ -42,7 +44,11 @@ export function mount(ctx:Context){
     b.score+=bonus
     k.flash=.13;k.cut=points===125
     if(!--k.hp)k.fall=.001
-    if(k.kind==='dragon'&&!k.hp)dragon=true
+    if(k.kind==='dragon'&&!k.hp){dragon=true;audio.sting()}
+    if(k.kind!=='target'&&!k.cut){
+      audio.tone(280,.19,.085,48,'sawtooth')
+      audio.tone(1250,.1,.032,250,'square')
+    }
     const angle=-.13*Math.sin(ctx.now()*2+k.i),cos=Math.cos(angle),sin=Math.sin(angle)
     if(!k.cut)k.pins.push({x:(x-k.x)*cos-(y-k.y)*sin,y:(x-k.x)*sin+(y-k.y)*cos,color:b.p.color})
     if(k.kind==='paint')for(let i=0;i<30;i++)clouds.push({x:x+random()*340-170,y:y+random()*120-60,r:15+random()*45,color:i%2?'#ff347886':'#ff9b5688'})
@@ -102,13 +108,16 @@ export function mount(ctx:Context){
       if(elapsed>=duration){
         const winner=[...bows].sort((a,b)=>b.score-a.score)[0],tie=bows.some(b=>b!==winner&&b.score===winner.score)
         ctx.finish({title:range?medal(winner.score):tie?'Tie game':bows.length>1?winner.p.name+' wins':dragon?'Dragon down!':'Festival over',
-          winnerSeat:tie?undefined:winner.p.seat,score:winner.score,stat:winner.score+' pts · '+winner.best+' in a row · '+winner.hits+'/'+winner.shots+' hits'})
+          scores:Object.fromEntries(bows.map(b=>[b.p.seat,b.score])),winnerSeat:tie?undefined:winner.p.seat,score:winner.score,stat:winner.score+' pts · '+winner.best+' in a row · '+winner.hits+'/'+winner.shots+' hits'})
         return
       }
-      if(elapsed>=(round+1)*60){round++;launch();ctx.ui.banner(round===1?'Evening gusts':'Break the dragon!')}
+      if(elapsed>=(round+1)*60){round++;launch()}
       for(const k of kites){
         move(k,t,dt,wind)
-        if(k.fall>1.25)Object.assign(k,spawn(k.i))
+        if(k.fall>1.25){
+          if(k.kind==='dragon'){launch();break}
+          Object.assign(k,spawn(k.i))
+        }
       }
       for(let i=arrows.length-1;i>=0;i--){
         const a=arrows[i];a.t+=dt/a.seconds
@@ -140,21 +149,33 @@ export function mount(ctx:Context){
         if(k.kind==='paint'&&k.fall)continue
         paintKite(c,k,t)
         c.save();c.translate(k.x,k.y);c.rotate((k.cut?-.25:k.fall*3)+.13*Math.sin(t*2+k.i))
-        for(const p of k.pins)shaft(p.x,p.y,p.color,1)
+        for(const p of k.pins){
+          if(k.kind!=='target')tear(c,p.x,p.y,k.fall)
+          shaft(p.x,p.y,p.color,k.kind==='dragon'?.7:1)
+        }
         c.restore()
-        if(k.kind==='dragon'&&k.hp)chip('Dragon   '+k.hp,k.x,k.y-139,162,gold)
+        if(k.kind==='dragon'&&k.hp)chip('Dragon   '+k.hp,800,129,174,gold)
       }
       for(const a of arrows){
         const {x,y,dx,dy,t}=a
-        shaft(800+(x-800)*t+dx*t*t,900+(y-900)*t+dy*t*t,a.b.p.color,3-2*t)
+        const at=(u:number)=>arc(a.b.origin,x,y,dx,dy,u),tip=at(t),prev=at(t-.02)
+        c.save()
+        for(let i=0;i<15;i++){
+          const u=t-i*.023
+          if(u<=0)break
+          const v=at(u),w=at(Math.max(0,u-.023))
+          c.globalAlpha=(1-i/15)*.9
+          const line='M'+v.x+' '+v.y+'L'+w.x+' '+w.y
+          path(a.b.p.color,line,18-i);path(cream,line,8-i*.45)
+        }
+        c.globalAlpha=1;c.translate(tip.x,tip.y);c.rotate(Math.atan2(tip.y-prev.y,tip.x-prev.x)+Math.PI/2-.37)
+        dot(gold,0,0,13);shaft(0,0,a.b.p.color,2.2-t);c.restore()
       }
       for(const b of bows){
         const {p,x,y,power}=b,r=42-power*21
         const d=flight(power,wind,p.input.roll)
+        bow(c,b.origin,p.color,power,(x-b.origin)/800)
         if(power){
-          const origin=800+(b.i-(bows.length-1)/2)*360
-          path(p.color,'M'+(origin-125)+' 900Q'+origin+' '+(805-power*90)+' '+(origin+125)+' 900',13)
-          path(cream,'M'+(origin-108)+' 890L'+origin+' '+(847+power*76)+'L'+(origin+108)+' 890',3)
           for(let i=1;i<=5;i++)dot(i===5?gold:cream,x+d.dx*i/5,y+d.dy*i/5,i===5?7:3)
         }
         for(const col of [ink,p.color]){
@@ -169,15 +190,18 @@ export function mount(ctx:Context){
       for(const v of bursts){
         c.globalAlpha=1-v.t
         if(!reduced)for(let j=0;j<24;j++)dot(j%2?gold:v.color,v.x+Math.cos(j*47)*v.t*170,v.y+Math.sin(j*47)*v.t*190+125*v.t*v.t,9*(1-v.t))
-        chip(v.msg,v.x,v.y-v.t*130,225,gold);c.globalAlpha=1
+        const labelX=Math.max(115,Math.min(1485,v.x)),labelY=Math.max(107,v.y-132-v.t*155)
+        c.font='39px "Lilita One",sans-serif';c.textAlign='center';c.textBaseline='middle';c.strokeStyle=ink;c.lineWidth=8
+        c.strokeText(v.msg,labelX,labelY);text(v.msg,labelX,labelY,39,gold);c.globalAlpha=1
       }
       if(!started&&!bows.some(b=>b.power)){
+        c.save();c.translate(0,-131)
         chip(players[0].seat?'Aim upright  ·  Pull down and release':ctx.meta.keys,800,787,640,gold)
         text(!range&&bows.length===1?(players[0].seat?'Or tap Range on your bow':'R for Range'):'Keep a firm grip and clear some space',800,850,28)
         const pull=(t%1.8)/1.8
         c.strokeStyle=cream;c.lineWidth=5;c.strokeRect(419,750,40,76)
-        dot(gold,439,763+46*pull,10)
-      }else if(started&&elapsed<6)chip(range?'Hit the gold for 100':'Cut a tail for 125   ·   Burst the pink paint',800,846,645,gold)
+        dot(gold,439,763+46*pull,10);c.restore()
+      }else if(started&&elapsed<6)chip(range?'Hit the gold for 100':'Cut a tail for 125   ·   Burst the pink paint',800,662,645,gold)
       c.restore()
     },pause(){bows.forEach(b=>{b.held=b.power=0;b.hum(80,0)})},resume(){next=0},dispose(){world.dispose()}}
 }
