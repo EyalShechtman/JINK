@@ -63,8 +63,9 @@ export default async function play({host,n,phones,wait,shot,tap,noSensors,pair,c
 }
 let measuring=false
 export async function busy(){measuring=true}
-export async function frame({host,phones,sample,tap,out},i){
+export async function frame({host,phones,sample,tap,touch,out},i){
   if(!i)await host.addStyleTag({content:'#pause{visibility:hidden}'})
+  if(i===12||i===85||i===183)await touch(0,'cross',.5,.5,'pointerup',7)
   if(i===129||i===155){
     await sample(0,{gamma:i===129?29:0})
     await host.waitForFunction(lean=>Math.abs(window.arcade.session.ctx.players[0].input.roll)>.2===lean,i===129)
@@ -74,6 +75,7 @@ export async function frame({host,phones,sample,tap,out},i){
     if(!i||state.phase==='fight'){
       const star=stats[0].stars===3
       if(i===24||i===122||i===367)await strike(phones[0],[8,0,1])
+      else if(i<192)await touch(0,'cross',.5,.5,'pointerdown',7)
       else await tap(0,star?'star':'cross')
       if(!await host.evaluate(()=>window.arcade.session.ctx.players[0].events.some(e=>e.down||e.type==='swing')))await tap(0,'cross')
       await host.waitForFunction(()=>window.arcade.session.ctx.players[0].events.length>0)
@@ -96,7 +98,7 @@ async function tour({host,tap,phones,out}){
     await host.evaluate(()=>window.arcade.session.advance(.72))
     if(k%5===0){
       console.log(k,s.level,s.phase)
-      await host.screenshot({path:out+'/tour'+frame+++'.jpg',quality:90})
+      await host.screenshot({path:out+'/tour'+(frame++)+'.jpg',quality:90})
     }
   }
   await host.waitForSelector('#overlay')

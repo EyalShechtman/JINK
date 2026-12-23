@@ -92,6 +92,7 @@ export function steer(t,j,i){
 }
 export async function frame({host,n,phones,out,touch},i){
   if(!i)await host.addStyleTag({content:'#pause{visibility:hidden}'})
+  if(i===18||i===178)await Promise.all(phones.map((_,j)=>touch(j,'dash',.5,.5,'pointerup',2)))
   if(i%12===0||[4,164,433,790,305,319,333,347].includes(i)){
     const {trucks,state}=await host.evaluate(()=>{const {trucks,state}=window.arcade.session.game;return {trucks,state}})
     await Promise.all(phones.map(async(_,j)=>{
@@ -100,7 +101,7 @@ export async function frame({host,n,phones,out,touch},i){
       if(c.dash||c.hop){
         const key=c.dash?'dash':'hop'
         await touch(j,key,.5,.5,'pointerdown',2)
-        await touch(j,key,.5,.5,'pointerup',2)
+        if(i>192)await touch(j,key,.5,.5,'pointerup',2)
       }
     }))
     if(i%60===0)console.log(i,state.phase,state.winner,trucks.map(c=>+c.bird))
