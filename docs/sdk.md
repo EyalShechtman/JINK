@@ -49,6 +49,7 @@ This sketch illustrates one player. Build a real practice moment and loop over a
 - `step(dt)` runs at 60 Hz, seconds throughout. `ctx.now()` starts at zero and freezes during pause. `ctx.random()` is seeded with 42 by default or the URL seed. Use it instead of Math.random. Keep state mutation in step. Render may run zero or several times per step. `render(alpha)` can interpolate previous and current state.
 - `ctx.keyboard.keys` holds KeyboardEvent.code strings. `axis(negative,positive)` returns −1, 0 or 1. Mouse x/y run from −1 top left to +1 bottom right, with `mouse.down`. Use `ctx.signal` on extra listeners. Prefer simulation time to timers.
 - The simulation stops on phone loss. A reconnect within 60 seconds restores the seat and last layout. Resume uses the host button or phone. Host reload restores the room and returns to the lobby. It does not restore a match. Court keeps the arcade room alive but uses a separate QR for the racket.
+- Game Night counts connected voters only. After the first vote, the host can wait up to 20 seconds or choose Next. The first tied option wins. Next with no votes selects the first option. If a player disconnects mid-game, Resume waits for them. Next reopens voting for the same round without changing wins. Seat expiry does this automatically. Rejoining during the reservation restores wins. A replacement starts with zero. A player returning to an already running round can join the next ballot.
 
 ## Phone contract
 

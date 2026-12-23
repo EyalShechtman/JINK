@@ -85,6 +85,15 @@ function control({id,label,kind,color,region,width,height,hidden}:Control){
   }
   if(hidden)b.classList.add('hit')
   b.textContent=label
+  if(id==='leaveNight'){
+    b.onclick=()=>{
+      link.stop();face.stop();layout=undefined
+      main.className=''
+      main.replaceChildren(form)
+      form.querySelector('small')!.textContent='Rejoin within a minute to keep your wins.'
+    }
+    return b
+  }
   if(color)b.style.background=color
   else if(id==='home')b.style.background='var(--cream)'
   const knob=document.createElement('i')

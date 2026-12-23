@@ -31,25 +31,83 @@ test('empty rounds never award a win or name a champion',()=>{
   assert.deepEqual(season.champions,[])
 })
 
-test('a held seat can resume voting, an expired seat cannot stall a season',()=>{
+function startNight(){
   const [a,b]=players.map(p=>({...p,connected:true}))
   const night=new Season(3,[a,b],games)
-  night.score([a.seat])
   const choices=night.deal()
+  return {night,a,b,choices}
+}
+
+test('a ballot closes immediately for the one remaining voter',()=>{
+  const {night,a,b,choices}=startNight()
+  assert.equal(night.vote(a,1),undefined)
   b.connected=false
-  assert.equal(night.vote(a,0),undefined)
-  assert.equal(night.resolve(),undefined)
-  b.connected=true
-  assert.equal(night.vote(b,0),choices[0])
+  assert.equal(night.resolve(),choices[1])
+  assert.deepEqual(night.present,[a])
+})
+
+test('a disconnected vote stops counting and the host can choose Next without any votes',()=>{
+  const {night,a,b,choices}=startNight()
+  night.vote(b,2)
+  b.connected=false
+  assert.equal(night.count(2),0)
+  assert.equal(night.vote(b,0),undefined)
+  assert.equal(night.resolve(true),choices[0])
   const next=night.deal()
+  assert.equal(night.resolve(true),next[0])
+  a.connected=false
+  night.deal()
+  assert.equal(night.resolve(true),undefined)
+})
+
+test('20 seconds from first vote, changes do not restart the clock',t=>{
+  let now=1000
+  t.mock.method(Date,'now',()=>now)
+  const {night,a,choices}=startNight()
+  assert.equal(night.deadline,0)
+  night.vote(a,1)
+  assert.equal(night.remaining,20)
+  now+=19000
+  night.vote(a,2)
+  assert.equal(night.remaining,1)
+  assert.equal(night.resolve(),undefined)
+  now+=1000
+  assert.equal(night.resolve(),choices[2])
+  night.deal()
+  assert.equal(night.deadline,0)
+})
+
+test('mid-game departure permits a fresh ballot without scoring the interrupted game',()=>{
+  const {night,a,b}=startNight()
+  night.score([a.seat])
+  night.resolve(true)
+  const playing=night.present
   b.connected=false
-  night.vote(a,0)
-  assert.equal(night.expire(9),false)
-  assert.ok(night.expire(b.seat))
-  assert.equal(night.resolve(),next[0])
-  assert.deepEqual(night.order(),[a])
-  assert.equal(night.wins.get(a.seat),1)
+  const next=night.deal()
+  assert.equal(night.vote(a,0),next[0])
+  assert.deepEqual(playing,[a,b])
+  assert.deepEqual(night.present,[a])
   assert.equal(night.played,1)
+  assert.equal(night.wins.get(a.seat),1)
+})
+
+test('a podium departure preserves wins on resume, but an expired seat starts over',()=>{
+  const {night,a,b}=startNight()
+  night.score([b.seat])
+  b.connected=false
+  assert.deepEqual(night.order(),[a])
+  night.deal()
+  b.connected=true
+  night.reconnect(b)
+  assert.equal(night.wins.get(b.seat),1)
+  night.vote(b,2)
+  assert.ok(night.expire(b.seat))
+  assert.equal(night.expire(b.seat),false)
+  b.name='New'
+  night.reconnect(b)
+  assert.equal(night.wins.get(b.seat),0)
+  assert.equal(night.count(2),0)
+  assert.deepEqual(night.present,[a,b])
 })
 
 test('only tied leaders score, even when another player is called Tie',()=>{

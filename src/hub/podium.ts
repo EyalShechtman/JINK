@@ -33,5 +33,28 @@ export function podium(root:HTMLElement,players:Player[],winners:number[]){
   }
   function tick(){screen.resize(1/60);draw();if(!still)raf=requestAnimationFrame(tick)}
   tick()
-  return {draw,stop(){cancelAnimationFrame(raf);screen.dispose()}}
+  return {draw,card,stop(){cancelAnimationFrame(raf);screen.dispose()}}
+}
+
+function card(names:string,count:number,rounds:number,el:HTMLElement){
+  const c=document.createElement('canvas')
+  c.width=1200;c.height=750
+  const g=c.getContext('2d')!
+  g.fillStyle='#211d43';g.fillRect(0,0,1200,750)
+  g.textAlign='center'
+  g.fillStyle='#ffcd46';g.font='54px "Lilita One"'
+  g.fillText('JINK   /   GAME NIGHT',600,94)
+  g.fillStyle='#fff3dc';g.font='92px "Lilita One"'
+  g.fillText(names,600,212,1100)
+  const rendered=el.querySelector<HTMLCanvasElement>('#podium canvas')
+  if(rendered){
+    const w=Math.min(1160,390*rendered.width/rendered.height),h=w*rendered.height/rendered.width
+    g.drawImage(rendered,600-w/2,425-h/2,w,h)
+  }
+  g.fillStyle='#ffcd46';g.font='56px "Lilita One"'
+  g.fillText('Champion'+(count>1?'s':'')+'   ·   '+rounds+' rounds',600,680)
+  const a=document.createElement('a')
+  a.href=c.toDataURL('image/png')
+  a.download='jink-game-night.png'
+  a.click()
 }
