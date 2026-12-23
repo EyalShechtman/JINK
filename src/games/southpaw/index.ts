@@ -7,7 +7,7 @@ export function mount(ctx:Context){
   const {players,ui,audio,keyboard:k}=ctx,vs=players.length===2,m=match(vs)
   audio.theme([43,50,55,58,53,50,48,46],105)
   const views=players.map((p,i)=>{
-    p.layout({slug:'southpaw',bare:true,modes:['swing','tilt','wheel'],status:'Short moves only',
+    p.layout({slug:'southpaw',bare:true,modes:['swing','tilt','wheel'],gesture:'Swipe to punch',
       controls:[{id:'cross',kind:'button',label:'Cross',region:'bottom-left',width:43,height:19},
         {id:'star',kind:'button',label:'Upper',color:'#ffcf52',region:'bottom-right',width:43,height:19},
         {id:'pauseGame',kind:'button',label:'Ⅱ',region:'top-right',width:18,height:12}]})
@@ -23,8 +23,10 @@ export function mount(ctx:Context){
     })
     const cue=document.createElement('div')
     cue.style.cssText='position:absolute;top:73%;left:50%;transform:translateX(-50%) rotate(-3deg);font-size:1.45em;color:#ffdc57;background:#102939;padding:.18em .45em'
-    hud.append(cue)
-    let last='',prev='',sent=0,hits=0,throws=0
+    const count=document.createElement('div')
+    count.style.cssText='position:absolute;top:26%;left:50%;transform:translate(-50%,-50%) rotate(-5deg);color:#ffdb58;font-size:2.8em;-webkit-text-stroke:.045em #102939;paint-order:stroke fill'
+    hud.append(cue,count)
+    let last='',prev='',sent=0,hits=0,throws=0,bell=0
     return {draw:ring(ctx,i),input(){
       const keys=['Space','KeyH','KeyU','KeyB','KeyS','KeyC','KeyW']
       const key=p.seat?'':keys.find(key=>k.keys.has(key))||''
@@ -45,7 +47,7 @@ export function mount(ctx:Context){
         duck:p.seat?pitch<-.27&&Math.max(Math.abs(roll),Math.abs(wheel))<.2:k.keys.has('ArrowDown')}
     },update(){
       const {level,phase,bag,beat,scored,target,down,rise}=m.state,a=m.f[i],o=m.f[1-i]
-      const msg=phase==='done'?'':phase==='down'?(down===i?a.downs>1?'KO':(p.seat?'Tap Cross  ':'Tap Space  ')+rise+'/4':'Down!'):
+      const msg=phase==='done'?'':phase==='break'?(m.state.winner===i?'Round won!':m.state.winner===-1?'Draw':'Round lost'):phase==='down'?(down===i?a.downs>1?'KO':(p.seat?'Tap Cross  ':'Tap Space  ')+rise+'/4':'Down!'):
         bag?scored?'Nice!':moves[target]+'  '+(Math.ceil(beat*10)/10):
         a.counter?'Counter!':o.wind>.04?(o.move===1?'Duck ↓':'Slip →'):a.show?a.notice:a.stars===3?'Star ready':''
       if(!delivered&&ctx.now()>sent&&p.seat){
@@ -56,7 +58,17 @@ export function mount(ctx:Context){
       if(o.damage>hits){audio.hit(.82);p.haptic([26,30,18]);p.sound(88)}
       if(!vs&&a.show&&a.notice!==last)audio.hit(.53)
       throws=a.throws;hits=o.damage;last=a.show?a.notice:''
-      cue.textContent=msg;cue.hidden=!msg
+      const falling=phase==='down'
+      const tick=Math.ceil(m.state.clock)
+      if(falling&&tick!==bell)audio.tone(240,.17,.16,84)
+      bell=falling?tick:0
+      count.hidden=!falling
+      if(falling){
+        count.textContent=m.f[down].downs>1?'K.O.!':'DOWN   '+tick
+        count.style.scale=ctx.reduced?'1':String(1+.16*(m.state.clock%1)**4)
+      }
+      cue.textContent=msg;cue.hidden=!msg||falling&&down!==i
+      cue.style.top=falling?'80%':'73%' 
       bars.forEach((el,j)=>{
         const f=j?o:a
         el.firstElementChild!.textContent=j?bag?'Bag · '+a.lands:vs?players[1-i].name:rivals[level]:p.name+'  '+'★'.repeat(f.stars)
@@ -91,17 +103,17 @@ export function mount(ctx:Context){
       guide.style.display=phase==='practice'?'flex':'none'
       if(vs)guide.lastChild!.textContent='Both jab to start'
       clock.textContent=(bag?'Bag':'R'+(level+1))+'   '+Math.ceil(left)
-      tip.textContent=phase==='break'?'Coach   /   '+coach:!players[0].seat?ctx.meta.keys:phase==='practice'?
+      tip.textContent=phase==='down'?(m.f[m.state.down].downs>1?'Out for the count':!vs&&m.state.down===1?'Back to your corner':'Four quick taps to stand'):phase==='break'?'Coach   /   '+coach:!players[0].seat?ctx.meta.keys:phase==='practice'?
         'Upright to guard   ·   Timing beats power'+(vs?'':'   ·   Tap Bag for rhythm'):bag?'Match the call before the next beat':vs?'Tilt to slip   ·   Dip to duck':hints[level]+'   /   Tilt to slip, dip to duck'
       if(phase==='done'){
         const a=m.f[0],b=m.f[1]
         const win=vs?Math.sign(a.damage-b.damage):winner===0?1:-1
-        ctx.finish({winnerSeat:bag?players[0].seat:vs?win===0?undefined:players[win>0?0:1].seat:wins===3?players[0].seat:-1,title:bag?'Bag complete':vs?win===0?'Draw':players[win>0?0:1].name+' wins':wins===3?'Barge champion':rivals[level]+' holds the ring',
+        ctx.finish({scores:Object.fromEntries(players.map((p,i)=>[p.seat,bag?m.f[i].lands:m.f[i].damage])),winnerSeat:bag?players[0].seat:vs?win===0?undefined:players[win>0?0:1].seat:wins===3?players[0].seat:-1,title:bag?'Bag complete':vs?win===0?'Draw':players[win>0?0:1].name+' wins':wins===3?'Barge champion':rivals[level]+' holds the ring',
           stat:bag?a.lands+' beats · '+a.best+' streak':(vs?a.damage+' : '+b.damage:wins+' wins · '+a.perfect+' perfect slips')+' · '+Math.max(a.best,vs?b.best:0)+' combo',
           score:bag?a.lands*8+a.best:Math.max(a.damage,vs?b.damage:0)+wins*50})
       }
     },
-    render(){delivered=false;const {level,phase,bag,down}=m.state;views.forEach((v,i)=>v.draw(m.f[i],m.f[1-i],level,bag,phase==='down'?down:-1,phase==='break'))},
+    render(){delivered=false;const {level,phase,bag,down}=m.state;views.forEach((v,i)=>v.draw(m.f[i],m.f[1-i],level,bag,phase==='down'?down:-1,phase==='break',m.state.freeze>0))},
     pause(){},resume(){},dispose(){}
   }
 }

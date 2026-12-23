@@ -1,3 +1,4 @@
+import "./fallback.css"
 import type {Face,FaceAPI} from '../../sdk/face'
 export function face(a:FaceAPI):Face{
   let msg='',stars=0,practice=true,vs=false,t=0,gas=100,press=false,high=false

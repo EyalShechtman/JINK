@@ -131,7 +131,7 @@ export function match(versus:boolean){
       }else{
         const hit=resolve(a,b,level,!versus&&i===0,versus)
         if(!hit&&b.counter)slow=.78
-        if(hit)freeze=.048
+        if(hit)freeze=b.hurt?.085:.045
         if(!active){b.hp=100;if(!versus)start(false);else if(f.every(x=>x.throws))start(false);return}
         if(!b.hp){
           down=1-i;rise=0;clock=++b.downs>1?1.5:5;phase='down'

@@ -5,7 +5,7 @@ export async function strike(phone,a){
  swing()
  }),a)
 }
-export default async function play({host,n,phones,wait,shot,tap,noSensors,pair,command}){
+export default async function play({host,n,phones,wait,shot,tap,noSensors,pair,command,measure,out}){
   const state=()=>host.evaluate(()=>window.arcade.session.game.state)
   await shot('tutorial')
   if(!n){await host.keyboard.down('Space');await wait(100);await host.keyboard.up('Space')}
@@ -22,6 +22,18 @@ export default async function play({host,n,phones,wait,shot,tap,noSensors,pair,c
     await wait(180)
     await shot('wide')
     await phones[0].setViewportSize({width:390,height:844})
+  }
+  if(measuring){
+    const timer=measure(10)
+    const start=Date.now()
+    for(let i=0;Date.now()-start<10000;i++){
+      await Promise.all(phones.map(async(_,j)=>{
+        if((i+j)%4===1)await strike(phones[j],[7,2,0])
+        else await tap(j,(i+j)%3?'cross':'star')
+      }))
+      await wait(335)
+    }
+    await timer
   }
   if(command!=='check')return
   if(!n){
@@ -48,9 +60,24 @@ export default async function play({host,n,phones,wait,shot,tap,noSensors,pair,c
     await shot('bag')
   }
 }
-export async function frame({phones,tap,sample},i){
-  if(i===0||i===58||i===216)await Promise.all(phones.map(p=>strike(p,i===0?[0,0,-9]:[9,0,0])))
-  if(i===116)await sample(0,{gamma:28})
-  if(i===142)await sample(0,{gamma:0})
-  if([149,252,292].includes(i))await tap(0,'star')
+let measuring=false
+export async function busy(){measuring=true}
+export async function frame({host,phones,sample,tap,out},i){
+  if(!i)await host.addStyleTag({content:'#pause{visibility:hidden}'})
+  if(i===129||i===155){
+    await sample(0,{gamma:i===129?29:0})
+    await host.waitForFunction(lean=>Math.abs(window.arcade.session.ctx.players[0].input.roll)>.2===lean,i===129)
+  }
+  if(!i||i%49===24){
+    const {state,stats}=await host.evaluate(()=>{const {state,stats}=window.arcade.session.game;return {state,stats}})
+    if(!i||state.phase==='fight'){
+      const star=stats[0].stars===3
+      if(i===24||i===122||i===367)await strike(phones[0],[8,0,1])
+      else await tap(0,star?'star':'cross')
+      if(!await host.evaluate(()=>window.arcade.session.ctx.players[0].events.some(e=>e.down||e.type==='swing')))await tap(0,'cross')
+      await host.waitForFunction(()=>window.arcade.session.ctx.players[0].events.length>0)
+    }
+    console.log(i,state.phase,stats[1].hp)
+  }
+  if(i<192&&i%4===0)await phones[0].screenshot({path:out+'/hand'+i/4+'.png'})
 }
