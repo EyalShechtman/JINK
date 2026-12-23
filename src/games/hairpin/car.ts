@@ -2,6 +2,25 @@ import * as T from 'three'
 import {art,type Animal} from '../../sdk'
 import type {Car} from './physics'
 const {sides,cream,gold}=art,ink=0x12142a
+// Beyond a few car lengths in split view the driver and tyres occupy only
+// a handful of pixels. Bake their silhouette into one draw per opponent.
+export function distant(scene:T.Scene,color:number,animal:Animal){
+  const b=new art.Batch(),box=b.box.bind(b)
+  box(ink,0,.44,0,2.4,.66,3.65)
+  box(color,0,.92,0,2.38,.74,3.79,.17)
+  box(ink,0,1.44,1.63,2.44,.12,.4)
+  box(ink,0,.95,1.88,2.23,.56,.22)
+  box(cream,0,.84,2.01,.54,.26,.05)
+  const fur={Fox:0xff6424,Rabbit:cream,Cat:0xe09952,Bear:0xa75132,Panda:cream,Mouse:0x918da7}[animal]
+  b.dot(fur,0,1.91,0,.53,.48,.46)
+  b.dot(color,0,2.12,0,.5,.09,.44)
+  for(const d of sides){
+    b.dot(animal==='Panda'?ink:fur,d*.29,2.33,0,.18,animal==='Rabbit'?.48:.21,.13)
+    box(ink,d*.7,1.31,1.6,.1,.24,.15)
+    for(const x of [.61,.94])b.dot(0xff3055,x*d,.98,2,.17,.16,.07)
+  }
+  return b.build(scene,false,false,new T.MeshBasicMaterial({vertexColors:true}))
+}
 export function coupe(scene:T.Scene,color:number,animal:Animal,ghost=false){
   const root=new T.Group(),shell=new T.Group(),b=new art.Batch(),box=b.box.bind(b)
   root.add(shell);scene.add(root)

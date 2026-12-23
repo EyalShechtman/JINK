@@ -2,7 +2,7 @@ import * as T from 'three'
 import {art,disposeTree,type Context,type Player} from '../../sdk'
 import {car,bend,heading,lengths,race,routes} from './physics'
 import {pass} from './pass'
-import {coupe} from './car'
+import {coupe,distant} from './car'
 
 const km=(v:number)=>Math.round(v*3.6)
 const clock=(t:number)=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0')
@@ -18,8 +18,12 @@ export function mount(ctx:Context){
   let course=pass(scene,route,ctx.random)
   const cars=Array.from({length:6},(_,i)=>car(i))
   cars.forEach((c,i)=>{if(i<n)c.x=(i-(n-1)/2)*3.25;else c.s=14+(i-n)*10})
-  const models=cars.map((_,i)=>coupe(scene,players[i]?new T.Color(players[i].color).getHex():
-    [0xff572c,0x4ed8ff,0xffcf37,0x58df9c,0xff74a1,0x9972ff][i],players[i]?.animal??(['Fox','Rabbit','Bear','Mouse','Cat','Panda'] as const)[i]))
+  const models=cars.map((_,i)=>{
+    const color=players[i]?new T.Color(players[i].color).getHex():
+    [0xff572c,0x4ed8ff,0xffcf37,0x58df9c,0xff74a1,0x9972ff][i]
+    const animal=players[i]?.animal??(['Fox','Rabbit','Bear','Mouse','Cat','Panda'] as const)[i]
+    return {...coupe(scene,color,animal),far:n>2?distant(scene,color,animal):null}
+  })
   const ghost=coupe(scene,0x74ffee,'Cat',true)
   ghost.root.visible=false
   const trace:Trace=[]
@@ -150,6 +154,7 @@ export function mount(ctx:Context){
       const slope=course.point(c.s+1).y-course.point(c.s).y
       m.root.rotation.set(slope,-heading(c.s,route)-c.slip,-bend(c.s,route)*.1,'YXZ')
       m.animate(c,t+i,!running)
+      if(m.far){m.far.position.copy(m.root.position);m.far.quaternion.copy(m.root.quaternion)}
     }
     if(trial&&running&&record.length){
       const k=Math.floor(time*10),f=time*10-k,a=record[k],b=record[k+1]||a
@@ -180,7 +185,10 @@ export function mount(ctx:Context){
       const intro=running||ctx.reduced?0:1
       models.forEach((model,j)=>{
         const other=cars[j]
-        model.root.visible=(!trial||!j)&&!!other&&(i===j||other.s>=c.s+(n>2?1.6:-1.45)||Math.abs(other.x-c.x)>3.2)
+        const visible=(!trial||!j)&&!!other&&(i===j||other.s>=c.s+(n>2?1.6:-1.45)||Math.abs(other.x-c.x)>3.2)
+        const far=visible&&!!model.far&&other.s>c.s+11
+        if(model.far)model.far.visible=far
+        model.root.visible=visible&&!far
       })
       camera.position.copy(course.point(c.s-7.25,c.x*.94+intro*(n>1?.45:1.45),(n>2?4.14:3.02)+Math.min(.8,c.v*.018)))
       camera.lookAt(course.point(c.s+6,c.x*.88,n>2?1.2:1.35))
