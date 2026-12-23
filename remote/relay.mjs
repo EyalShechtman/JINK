@@ -1,3 +1,4 @@
+import { Room, newCode } from './party.mjs'
 import { randomBytes } from 'node:crypto'
 import { constants, openSync, closeSync, realpathSync, fstatSync, fchmodSync, createWriteStream } from 'node:fs'
 import { basename, dirname, isAbsolute, join, sep } from 'node:path'
@@ -132,6 +133,11 @@ export function attachRelay(server, { pairingMs = 120_000, host, externalOrigin,
   const pending = new Map()
   const relay = new WebSocketServer({ noServer: true, maxPayload: 512 })
   const matches = new WebSocketServer({ noServer: true, maxPayload: 5120 })
+  const parties = new WebSocketServer({ noServer:true, maxPayload:4096 })
+  const rooms = new Map(), attempts = new Map()
+  const cleanup = setInterval(()=>attempts.clear(),60000)
+  cleanup.unref()
+  server.once('close',()=>clearInterval(cleanup))
   const invites = new Map()
   server.on('upgrade', (req, socket, head) => {
     // Pin both values in proxy mode. Forwarding headers never select the origin.
@@ -139,6 +145,23 @@ export function attachRelay(server, { pairingMs = 120_000, host, externalOrigin,
     const allowed = externalOrigin
       ? origin === externalOrigin && requestHost === externalHost && req.socket.localAddress === host
       : requestHost && origin === (req.socket.encrypted ? 'https://' : 'http://') + requestHost
+    if (allowed && /^\/party(?:\?code=[A-Z]{4})?$/.test(req.url) && parties.clients.size<128) {
+      const ip=req.socket.remoteAddress
+      const count=(attempts.get(ip)??0)+1
+      if(count>40) return socket.destroy()
+      attempts.set(ip,count)
+      const create=req.url==='/party'
+      let code=create?newCode():req.url.slice(-4)
+      while(create && rooms.has(code)) code=newCode()
+      return parties.handleUpgrade(req,socket,head,ws=>{
+        ws.on('error',()=>ws.terminate())
+        if(create) rooms.set(code,new Room(code,()=>rooms.delete(code)))
+        if(!rooms.has(code)) return ws.close(4004)
+        const connection=rooms.get(code).attach(ws,create)
+        ws.on('message',(data,binary)=>connection.receive(binary?null:data.toString()))
+        ws.on('close',connection.close)
+      })
+    }
     if (allowed && /^\/match(?:\?room=[a-f0-9]{32})?$/.test(req.url) && matches.clients.size < 64) {
       const room = new URL(req.url, 'http://localhost').searchParams.get('room')
       return matches.handleUpgrade(req, socket, head, ws => connectMatch(ws, room, invites, pairingMs))

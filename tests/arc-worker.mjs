@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { workerSource } from './fixtures/worker.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { gunzipSync } from 'node:zlib'
 
-const source = readFileSync(new URL('../cloudflare/worker.mjs', import.meta.url), 'utf8')
+const source = workerSource()
   .replace("import { DurableObject } from 'cloudflare:workers'", 'class DurableObject {}')
   .replace('function relay(', 'export function relay(')
 const { Court, default: worker, relay } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))

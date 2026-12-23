@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { workerSource } from './fixtures/worker.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -18,7 +18,7 @@ async function local(t, pairingMs) {
 }
 
 async function cloud(t) {
-  const contents = readFileSync(new URL('../cloudflare/worker.mjs', import.meta.url), 'utf8')
+  const contents = workerSource()
   const mf = new Miniflare({ workers: [{ config: {
     name: 'match', compatibilityDate: '2026-04-01',
     manifest: { mainModule: 'worker.mjs', modules: { 'worker.mjs': { type: 'esm', contents } } },

@@ -9,7 +9,8 @@
     "run_worker_first": [
       "/racket",
       "/match",
-      "/replay"
+      "/replay",
+      "/party"
     ]
   },
   "durable_objects": {
@@ -17,6 +18,10 @@
       {
         "name": "COURTS",
         "class_name": "Court"
+      },
+      {
+        "name": "PARTIES",
+        "class_name": "Party"
       }
     ]
   },
@@ -25,6 +30,12 @@
       "tag": "v1",
       "new_sqlite_classes": [
         "Court"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "Party"
       ]
     }
   ],
@@ -49,6 +60,14 @@
       "namespace_id": "73102",
       "simple": {
         "limit": 20,
+        "period": 60
+      }
+    },
+    {
+      "name": "JOINS",
+      "namespace_id": "73103",
+      "simple": {
+        "limit": 40,
         "period": 60
       }
     }
