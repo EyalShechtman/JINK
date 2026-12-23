@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch,cream,ink,gold,texture,sides} from '../../art/shapes'
-import {goal,rooms} from './physics'
+import {goal,rooms,moving} from './physics'
 const red=0xf44131,blue=0x2961b6,mint=0x1aa993,oak=0x863d37,pink=0xff8e88
 export function house(level:number){
   const {wood,tile,wall,rails}=rooms[level]
@@ -57,6 +57,21 @@ export function house(level:number){
   box(cream,-4.21,1.53,-2.91,1.16,1.48,.13,.05)
   box(blue,-4.21,1.53,-2.83,.98,1.26,.05)
   oval(gold,-4.21,1.66,-2.78,.33,.33,.05)
+  // Open facade beneath the current storey, with lamps in the windows.
+  for(let j=0;j<3;j++){
+    const y=-1.96-j*2.24
+    box(j%2?0x852f46:0xad4650,0,y,0,10.23,2.23,6.2)
+    box(oak,0,y-1.02,0,10.44,.17,6.42)
+    box(0xe38b54,0,y-1.13,0,10.5,.13,6.49)
+    for(let i=-2;i<=2;i++){
+      const x=i*1.93
+      box(ink,x,y,3.13,1.42,1.57,.12,.04)
+      for(const s of sides)for(const q of sides)
+        box((i+j+7)%3?0xffc056:0x634967,x+s*.3,y+q*.34,3.205,.53,.59,.06)
+      box(cream,x,y-.81,3.22,1.61,.1,.32,.02)
+      box(0xe6754e,x,y+.78,3.19,1.56,.17,.24,.03)
+    }
+  }
   // Furniture lives just outside the playable floor, on the left landing.
   box(oak,-6.15,-.24,-.72,2.2,.48,4.96,.09)
   box(wood,-6.15,0,-.72,2.14,.08,4.88)
@@ -97,11 +112,83 @@ export function house(level:number){
   for(const [i,[x,z,w,d]] of rails.entries()){
     const color=[blue,red,mint,0x854597,gold][i%5]
     box(oak,x,.08,z,w,.16,d,.055)
-    box(color,x,.32,z,w,.51,d,.085)
     const n=Math.round(Math.max(w,d)/.52)
-    for(let j=0;j<n;j++){
-      const t=(j+.5)/n-.5
-      b.add(new T.CylinderGeometry(.152,.16,.1,14),color,x+(w>d?w*t:0),.61,z+(w>d?0:d*t))
+    if(level===0){
+      box(color,x,.32,z,w,.51,d,.085)
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n-.5
+        b.add(new T.CylinderGeometry(.152,.16,.1,14),color,x+(w>d?w*t:0),.61,z+(w>d?0:d*t))
+      }
+    }else if(level===1){
+      box(i===3?cream:mint,x,.39,z,w,.76,d,.08)
+      box(cream,x,.82,z,w+.04,.13,d+.04,.05)
+      if(i===0){
+        box(0x524863,x-.77,.91,z,1.07,.08,.81,.04)
+        for(const s of sides)oval(ink,x-.77+s*.26,.96,z,.215,.045,.26)
+        box(wood,x+.68,.92,z,.88,.08,.68,.03)
+        for(let k=0;k<3;k++)oval(red,x+.44+k*.22,1.045,z,.128,.124,.13)
+      }else if(i===1){
+        box(0x7396b2,x,.91,z,.74,.05,1.15,.02)
+        box(0x5cdae4,x,.95,z,.58,.04,.96,.02)
+        b.rod(ink,.046,[x,.94,z-.65],[x,1.36,z-.63],[x,1.36,z-.32])
+        pot(x,.9,z+1.27)
+      }else if(i===2){
+        box(red,x,1.1,z,.98,.46,.61,.11)
+        for(const s of sides)box(wood,x+s*.19,1.34,z,.2,.28,.4,.03)
+      }else{
+        box(cream,x,1,z,1.22,1.88,.88,.09)
+        box(0x8fe1f6,x,1.37,z+.46,1.03,.87,.07)
+        box(cream,x-.53,1.37,z+.82,.13,.95,.77,.05)
+      }
+    }else if(level===2){
+      box(oak,x,.37,z,w,.54,d,.045)
+      for(let j=0;j<n*2;j++){
+        const t=(j+.5)/(n*2)-.5
+        book(x+(w>d?w*t:0),.63,z+(w>d?0:d*t),j)
+      }
+    }else if(level===3){
+      box(cream,x,.35,z,w,.56,d,.14)
+      box(0x30c2da,x,.64,z,w*.71,.07,d*.82,.03)
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n-.5
+        oval(0xe2fcff,x+(w>d?w*t:0),.68,z+(w>d?0:d*t),.15,.13+j%2*.1,.15)
+      }
+    }else if(level===4){
+      for(let j=0;j<Math.ceil(n/2);j++){
+        const t=(j+.5)/Math.ceil(n/2)-.5
+        box([pink,cream,blue,gold][(i+j)%4],x+(w>d?w*t:0),.32,z+(w>d?0:d*t),w>d?w/Math.ceil(n/2):w,.53,w>d?d:d/Math.ceil(n/2),.19)
+      }
+    }else{
+      box(oak,x,.33,z,w,.49,d,.055)
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n-.5
+        box(wood,x+(w>d?w*t:0),.59,z+(w>d?0:d*t),w>d?.4:w,.12,w>d?d:.4,.02)
+      }
+    }
+  }
+  if(level===0){
+    for(const s of sides)box(oak,2.94,.018,.28+s*.22,3.34,.035,.052)
+    for(let i=0;i<11;i++)box(ink,1.4+i*.31,.014,.28,.09,.025,.62)
+  }
+  if(level===1){
+    oval(0xa6faff,-2.52,.01,-1.73,1.36,.018,1.32)
+    for(let i=0;i<4;i++)box(0xe6fffe,-2.86+.4*i,.04,-1.42+i%2*.44,.24,.07,.24,.03)
+  }
+  if(level===2){
+    b.add(new T.CylinderGeometry(1.18,1.18,.056,42),ink,-2.24,.016,1.47)
+    for(const r of [.54,.76,.98])b.add(new T.TorusGeometry(r,.016,4,40),0x6b5978,-2.24,.055,1.47,1,1,1,0,0,Math.PI/2)
+    oval(red,-2.24,.058,1.47,.37,.018,.37)
+  }
+  if(level===3)for(let i=0;i<13;i++)oval(0x51c7f2,Math.sin(i*317)*4,.008,Math.cos(13*i),.72,.02,.53)
+  if(level===4){
+    box(0xffdfbb,-3.61,.01,1.32,2.48,.028,2.94)
+    for(let i=0;i<7;i++)box(0xe5677a,-3.61,.03,.12+i*.4,2.38,.01,.14)
+  }
+  if(level===5){
+    oval(0x626076,.4,.62,-2.83,.66,.55,.52)
+    for(const s of sides){
+      b.add(new T.ConeGeometry(.24,.54,6),ink,.4+s*.45,1.11,-2.83)
+      oval(gold,.4+s*.26,.68,-2.33,.095,.095,.06)
     }
   }
   b.build(root)
@@ -142,4 +229,31 @@ export function house(level:number){
   const sign=new T.Mesh(new T.PlaneGeometry(1.42,.71),new T.MeshBasicMaterial({map:badge}))
   sign.position.set(0,-.53,3.44);root.add(sign)
   return root
+}
+
+export function toy(parent:T.Group,level:number){
+  const b=new Batch()
+  if(level===0){
+    b.box(red,0,.35,0,1,.45,.54,.08)
+    b.box(blue,-.26,.68,0,.42,.43,.49,.04)
+    b.box(gold,-.26,.94,0,.55,.12,.65,.04)
+    b.box(ink,.29,.69,0,.18,.31,.19,.03)
+    for(const s of sides)for(const j of sides)b.oval(ink,.31*s,.22,.27*j,.19,.19,.07)
+  }else if(level===2){
+    b.box(cream,.22,.094,0,.18,.04,.083)
+  }else if(level===3){
+    b.oval(gold,0,.28,0,.36,.29,.42)
+    b.oval(gold,0,.59,.19,.25,.24,.24)
+    b.oval(red,0,.57,.44,.16,.06,.12)
+    for(const s of sides)b.dot(ink,s*.12,.66,.39,.037)
+  }else if(level===5){
+    b.oval(cream,0,.31,0,.45,.35,.45)
+    for(const s of [-1,0,1])b.oval(0x96889c,s*.22,.29,.29,.14,.2,.18)
+  }else return ()=>{}
+  const mesh=b.build(parent)
+  return (t:number)=>{
+    const pos=moving(level,t)
+    if(pos)mesh.position.set(pos.x,0,pos.z)
+    else{mesh.position.set(-2.24,0,1.47);mesh.rotation.y=-t*5}
+  }
 }

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {art,disposeTree,type Context,type Player} from '../../sdk'
-import {board,goal,radius,rooms} from './physics'
-import {house} from './house'
+import {board,goal,radius,rooms,features} from './physics'
+import {house,toy} from './house'
 
 function lane(ctx:Context,p:Player,index:number){
   const {players,screen,audio,keyboard,ui}=ctx
@@ -36,9 +36,10 @@ function lane(ctx:Context,p:Player,index:number){
   label.style.cssText+=';transform:none;padding:.28em .65em;border-radius:.52em;background:#201d43;color:#fff2c7'
   let level=0,physics=board(0),floor=house(0),roll=0,pitch=0,fall=0,hits=0,quiet=0,kick=0,entry=0
   pivot.add(floor)
+  let moveToy=toy(floor,0)
   function announce(){
     label.textContent=(players.length>1?p.name+' · ':'')+(6-level)+'F  '+rooms[level].name
-    p.layout({slug:'tilthouse',modes:['tilt'],status:(6-level)+'F · '+rooms[level].name,
+    p.layout({slug:'tilthouse',modes:['tilt'],private:features[level],status:(6-level)+'F · '+rooms[level].name,
       controls:[{kind:'button',id:'brake',label:'Brake'},{kind:'button',id:'pauseGame',label:'Pause',color:'#ffcf56'}]})
   }
   announce()
@@ -60,7 +61,7 @@ function lane(ctx:Context,p:Player,index:number){
       if(fall>.82){
         if(++level===rooms.length)return true
         pivot.remove(floor);disposeTree(floor)
-        floor=house(level);pivot.add(floor)
+        floor=house(level);pivot.add(floor);moveToy=toy(floor,level)
         physics=board(level);fall=0;entry=.4
         pivot.position.y=ctx.reduced?0:-entry*entry*18
         marble.position.set(physics.position.x,radius+.8,physics.position.z)
@@ -71,6 +72,7 @@ function lane(ctx:Context,p:Player,index:number){
     }
     const {impact,clear}=physics.step(dt,roll,pitch,!!p.buttons.brake?.down||keyboard.keys.has('Space'))
     const {x,z,vx,vz}=physics.position
+    moveToy(physics.position.time)
     const speed=Math.hypot(vx,vz),tile=level===1||level===3
     marble.position.set(x,radius+entry*entry*5,z)
     if(speed>.0001)marble.rotateOnWorldAxis(new T.Vector3(vz,0,-vx).normalize(),speed*dt/radius)
@@ -111,6 +113,8 @@ export function mount(ctx:Context){
   const lanes=ctx.players.map((p,i)=>lane(ctx,p,i))
   const timer=ctx.ui.label('3:00',50,6,ctx.players.length>2?4:5)
   timer.style.cssText+=';padding:.15em .5em;background:#201d43;border-radius:.4em;color:#ffd344'
+  const target=ctx.ui.label('Gold · 0:55',50,12,2.8)
+  target.style.cssText+=';padding:.2em .5em;background:#201d43;border-radius:.42em'
   const tip=ctx.ui.label(ctx.players[0].seat?'Tilt to roll   ·   Hold Brake to slow down':ctx.meta.keys,50,93,3.7)
   tip.style.cssText+=';background:#201d43;padding:.4em .8em;border-radius:.5em'
   ctx.audio.theme([57,64,69,72,76,74,64,60],114)
@@ -121,6 +125,7 @@ export function mount(ctx:Context){
       if(started)elapsed+=dt
       tip.hidden=elapsed>3||lanes.length>2
       const left=Math.max(0,Math.ceil(180-elapsed))
+      target.textContent=elapsed<55?'Gold · 0:55':elapsed<95?'Silver · 1:35':'Bronze · 3:00'
       timer.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
       ctx.audio.intensity(.36+.1*Math.max(...lanes.map(l=>l.level)))
       for(const l of lanes)if(l.step(dt)||!left){
@@ -133,6 +138,6 @@ export function mount(ctx:Context){
       }
     },
     render(){lanes.forEach(l=>l.render())},
-    pause(){},resume(){},dispose(){timer.remove();tip.remove()}
+    pause(){},resume(){},dispose(){timer.remove();tip.remove();target.remove()}
   }
 }
