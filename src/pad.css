@@ -21,3 +21,10 @@ main.flash{box-shadow:inset 0 0 0 3vmin #ffe97e}
 @media(orientation:landscape),(max-height:630px){.gesture svg{width:12vmin}main{font-size:4vmin}}
 .wide .gesture svg{width:13vmin}
 .wide{font-size:4vmin}
+.house{background:repeating-linear-gradient(-45deg,#ffffff04 0 3vmin,transparent 3vmin 6vmin),var(--base)}
+.house #status{font-size:9vmin;color:#ffd35a}
+.house section{max-height:34vmin;width:100%;margin:auto 0 4vmin}
+.house section button{border-radius:20vmin;font-size:11vmin;box-shadow:0 2vmin #9d3334,inset 0 1vmin #ff9779;color:var(--cream);text-shadow:0 1vmin #a12f37}
+.level{margin:auto;display:grid;place-items:center;width:min(62vmin,32dvh);aspect-ratio:1;border-radius:50%;border:1.4vmin solid #ffe6a8;box-shadow:0 2vmin #132644,inset 0 2vmin #0f464a;background:linear-gradient(transparent 49.5%,#fff4da77 49.5% 50.5%,transparent 50.5%),linear-gradient(90deg,transparent 49.5%,#fff4da77 49.5% 50.5%,transparent 50.5%),repeating-radial-gradient(circle,#0c5858 0 7vmin,#5e9890 7vmin 7.6vmin)}
+.level b{width:14vmin;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 22%,white 2%,transparent 13%),linear-gradient(35deg,#ae0f35,#ff3644 45%,white 46% 53%,#ff563a 54%);box-shadow:0 2vmin 2vmin #112e44aa}
+@media(orientation:landscape){.house .level{position:absolute;right:12vmin;top:20vmin;width:54vmin}.house section{width:50%}}

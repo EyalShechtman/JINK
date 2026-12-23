@@ -79,7 +79,7 @@ function route(){
   session?.dispose();session=undefined
   playing=[];paused=ended=false;target=null
   game=meta(slug())
-  main.style.setProperty('--base',game?.colors[1]||'#263365')
+  document.body.style.setProperty('--base',game?.colors[1]||'#263365')
   main.style.setProperty('--accent',game?.colors[0]||'#ff5637')
   document.title=(game?.name||'Motion Arcade')+' · Jink'
   main.innerHTML='<nav><a href="/">'+logo+' JINK</a></nav><div id="lobby"><article></article><aside>Scan with your phone<img alt="Pair phone">Or enter this at /pad/<strong></strong><div id="chips"></div></aside></div><i id="cursor" hidden></i>'

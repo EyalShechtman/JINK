@@ -1,0 +1,151 @@
+// node tools/play.mjs shot tilthouse --phones 2 --port 4300
+import {createServer} from 'node:http'
+import {once} from 'node:events'
+import {spawn} from 'node:child_process'
+import {existsSync,mkdirSync,readdirSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {homedir} from 'node:os'
+import {chromium} from 'playwright-core'
+import sirv from 'sirv'
+import assert from 'node:assert/strict'
+import {attachRelay} from '../remote/relay.mjs'
+const [command='shot',slug='tilthouse',...args]=process.argv.slice(2)
+const opt=(key,fallback)=>args.includes('--'+key)?args[args.indexOf('--'+key)+1]:fallback
+const port=+opt('port',4300),n=+opt('phones',1),video=command==='video'
+const out=resolve(opt('out',process.env.PANE_SCRATCH_DIR||'.pane/scratch'),slug)
+mkdirSync(out,{recursive:true})
+const cache=homedir()+'/Library/Caches/ms-playwright/'
+const installed=readdirSync(cache).filter(s=>/^chromium-\d+$/.test(s)).sort().reverse()
+  .map(s=>cache+s+'/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing').find(p=>existsSync(p))
+const dev=args.includes('--dev')?await (await import('vite')).createServer({server:{middlewareMode:true,hmr:false}}):null
+const server=createServer(dev?.middlewares||sirv('dist'))
+attachRelay(server)
+server.listen(port,'127.0.0.1')
+await once(server,'listening')
+const origin='http://127.0.0.1:'+port
+let browser,ff
+const errors=[]
+try{
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM||installed,headless:true,
+    args:['--use-angle=metal','--enable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--autoplay-policy=no-user-gesture-required']})
+  async function page(width,height,phone=false){
+    const p=await browser.newPage({viewport:{width,height},hasTouch:phone,isMobile:phone})
+    p.setDefaultTimeout(10000)
+    p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+    p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon')){errors.push(m.text());console.error(m.location().url.split('#')[0],m.text().slice(0,200))}})
+    if(phone)await p.addInitScript(()=>{
+      let current={alpha:0,beta:0,gamma:0}
+      window.sample=(data={})=>{
+        const {a=[0,0,0],g=[0,0,0],...pose}=data
+        Object.assign(current,pose)
+        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',current))
+        window.dispatchEvent(new DeviceMotionEvent('devicemotion',{acceleration:{x:a[0],y:a[1],z:a[2]},rotationRate:{alpha:g[0],beta:g[1],gamma:g[2]},interval:16}))
+      }
+      setInterval(()=>window.sample(),16)
+    })
+    return p
+  }
+  const host=await page(+opt('width',1440),+opt('height',900)),phones=[]
+  const suffix='?harness'+(video||args.includes('--capture')?'&capture':'')
+  await host.goto(origin+'/'+(args.includes('--hub')?'':slug+'/')+suffix)
+  await host.waitForFunction(()=>window.arcade?.url)
+  async function pair(i,reload=false){
+    const p=phones[i]??=await page(390,844,true)
+    if(reload)await p.reload()
+    else await p.goto(i===1?origin+'/pad/':await host.evaluate(()=>window.arcade.url))
+    if(i===1)await p.fill('#code',await host.evaluate(()=>window.arcade.url.split('#')[1].slice(0,4)))
+    await p.fill('#name',['Pip','Bun','Kai','Jo','Alex','Max','Uma','Kit'][i])
+    await p.selectOption('select',{index:i%6})
+    await p.tap('form button')
+    await p.waitForSelector('section')
+  }
+  for(let i=0;i<n;i++)await pair(i)
+  const wait=ms=>host.waitForTimeout(ms)
+  const sample=(i,data)=>phones[i].evaluate(d=>window.sample(d),data)
+  const tap=(i,id)=>phones[i].tap('[data-id="'+id+'"]')
+  async function shot(name){
+    if(video)return
+    await host.screenshot({path:out+'/'+name+'-'+n+'.jpg',quality:93})
+    for(const [i,p] of phones.entries())await p.screenshot({path:out+'/'+name+'-'+n+'-pad'+i+'.png'})
+  }
+  async function start(){
+    if(n)await tap(0,'start');else await host.click('#try')
+    await host.waitForFunction(()=>window.arcade.session)
+    await wait(250)
+  }
+  async function advance(frames=1){
+    await host.evaluate(count=>{for(let i=0;i<count;i++)window.arcade.session.advance(1/60)},frames)
+  }
+  const api={host,phones,shot,start,sample,tap,wait,pair,advance,command,slug,n,origin,suffix,out,
+    touch:async(i,id,x,y,phase='pointerdown',pointerId=1)=>phones[i].locator('[data-id="'+id+'"]').evaluate((b,{x,y,phase,pointerId})=>{
+      const r=b.getBoundingClientRect()
+      b.dispatchEvent(new PointerEvent(phase,{bubbles:true,pointerId,pointerType:'touch',clientX:r.x+x*r.width,clientY:r.y+y*r.height}))
+    },{x,y,phase,pointerId})}
+  const script=await import('../src/games/'+slug+'/play.script.mjs')
+  if(video){
+    ff=spawn('ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','60','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','fast','-movflags','+faststart',out+'/play.mp4'],{stdio:['pipe','inherit','inherit']})
+    await start()
+    for(let frame=0;frame<+opt('frames',480);frame++){
+      await script.frame?.(api,frame)
+      await advance()
+      const buf=await host.screenshot({type:'jpeg',quality:94})
+      if(!ff.stdin.write(buf))await once(ff.stdin,'drain')
+    }
+    ff.stdin.end()
+    assert.equal((await once(ff,'exit'))[0],0)
+    const loop=spawn('ffmpeg',['-loglevel','error','-y','-i',out+'/play.mp4','-t','4','-an','-vf','scale=720:-2','-movflags','+faststart',out+'/loop.mp4'])
+    assert.equal((await once(loop,'exit'))[0],0)
+  }else{
+    if(args.includes('--hub')){
+      await host.locator('a[href="/'+slug+'/"]').click()
+      if(n)await phones[0].waitForSelector('[data-id=start]')
+    }
+    await shot('lobby')
+    await start()
+    if(command==='check'){
+      const stats=await host.evaluate(async()=>{
+        const gl=window.arcade.session.ctx.screen.gl.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
+        const t=performance.now()
+        for(let i=0;i<120;i++)await new Promise(requestAnimationFrame)
+        return {fps:120000/(performance.now()-t),gpu:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)}
+      })
+      console.log(stats)
+    }
+    await script.default(api)
+    if(command==='check'){
+      const memory=[]
+      for(let i=0;i<3;i++){
+        await host.evaluate(()=>window.arcade.go('/'))
+        assert.equal(await host.locator('canvas').count(),0)
+        await host.locator('a[href="/'+slug+'/"]').click()
+        if(n)await phones[0].waitForSelector('[data-id=start]')
+        await start()
+        memory.push(await host.evaluate(()=>({...window.arcade.session.ctx.screen.gl.info.memory})))
+      }
+      console.log('GL after remounts',memory)
+      for(const k of ['textures','geometries'])assert.ok(memory[2][k]<=memory[0][k]+1,'Leaked '+k)
+      if(slug==='tilthouse'&&n>=2){
+        const url=await host.evaluate(()=>window.arcade.url)
+        await host.reload()
+        await host.waitForFunction(n=>window.arcade?.seats.size===n,n)
+        assert.ok(await host.evaluate(u=>window.arcade.url===u,url))
+        await host.evaluate(()=>window.arcade.go('/court/'))
+        await host.waitForURL('**/court/')
+        await phones[0].getByText(/Scan the Court/).waitFor()
+        await host.getByText('‹ Arcade').click()
+        await host.waitForFunction(n=>document.querySelectorAll('#chips span').length===n,n)
+        assert.equal(await host.locator('aside strong').innerText(),url.split('#')[1].slice(0,4))
+        await Promise.all(phones.map(p=>p.waitForSelector('[data-id=select]')))
+      }
+    }
+  }
+  assert.deepEqual(errors,[])
+  console.log('Passed',command,slug,n,out)
+}finally{
+  if(ff&&ff.exitCode===null)ff.kill()
+  await browser?.close()
+  await dev?.close()
+  server.close()
+  server.closeAllConnections()
+  process.exitCode??=0
+}

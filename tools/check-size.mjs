@@ -6,7 +6,7 @@ function size(path){
   return /\.(js|css|html|svg)$/.test(path)?gzipSync(data).length:data.length
 }
 function visit(path){
-  if(loaded.has(path)) return
+  if(!path||loaded.has(path)) return
   loaded.add(path)
   if(!/\.(js|css|html)$/.test(path)) return
   const text=readFileSync('dist/'+path,'utf8')

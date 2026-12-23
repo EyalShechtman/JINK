@@ -19,6 +19,7 @@ export class Room {
     this.empty=empty
     this.expires=Date.now()+7000
     this.timer=setInterval(()=>this.sweep(),2000)
+    this.timer.unref?.()
   }
   sweep(){
     const now=Date.now()

@@ -49,6 +49,8 @@ addEventListener('devicemotion',e=>{
   }
   if(now-last<14) return
   last=now
+  const ball=main.querySelector<HTMLElement>('.level b')
+  if(ball)ball.style.transform='translate('+Math.max(-15,Math.min(15,s.roll*40))+'vmin,'+Math.max(-15,Math.min(15,s.pitch*40))+'vmin)'
   const fields:Partial<Motion>={}
   if(has('tilt')) Object.assign(fields,{roll:s.roll,pitch:s.pitch})
   if(has('wheel')) fields.wheel=s.wheel
@@ -117,7 +119,7 @@ function control({id,label,kind,color}:Control){
     pointer=e.pointerId
     origin=performance.now()
     stamp=0
-    b.setPointerCapture(pointer)
+    if(e.isTrusted)b.setPointerCapture(pointer)
     b.classList.add('pressed')
     releases.add(release)
     move(e)
@@ -142,8 +144,11 @@ function draw(){
     zone.before('No motion. Allow sensors in site settings and reload, or drag below.')
     zone.append(control({kind:'stick',label:'Drag',id:'substitute'}))
   }
-  layout.controls.forEach(c=>zone.append(control(c)))
-  main.querySelector('footer button')!.addEventListener('click',()=>{center();tone(500,.1)})
+  const playing=layout.slug==='tilthouse'&&has('tilt')&&!missing
+  main.classList.toggle('house',playing)
+  if(playing)zone.insertAdjacentHTML('beforebegin','<div class="level"><b></b></div>')
+  for(const c of layout.controls)(c.id==='pauseGame'&&layout.controls.length>1?main.querySelector('footer')!:zone).append(control(c))
+  main.querySelector('footer button:first-child')!.addEventListener('click',()=>{center();tone(500,.1)})
   if(!lock) main.querySelector('footer')!.append('Tap to stay awake')
   statusText()
 }

@@ -7,7 +7,7 @@
     "build": "tsc && vite build",
     "postbuild": "node tools/check-size.mjs",
     "preview": "vite preview",
-    "test": "node --test tests/*.mjs",
+    "test": "node --test tests/*.mjs tests/games/*.test.mjs",
     "remote": "node remote/server.mjs",
     "cf:dev": "npm run build && wrangler dev",
     "cf:deploy": "npm run build && wrangler deploy"
