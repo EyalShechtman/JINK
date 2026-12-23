@@ -88,7 +88,7 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
 
 let winding=0,hooked=false,done=false,opened=0
 export const cuts=[[0,1020]]
-export async function frame({host,sample,touch,wait},i){
+export async function frame({host,phones,sample,touch,wait},i){
  if(i===0){
   await host.addStyleTag({content:`
    #pause{display:none!important}
@@ -104,7 +104,14 @@ export async function frame({host,sample,touch,wait},i){
  }
  if(i===3||i===12)await tap('change')
  if(i===30){
-  for(let k=0;k<6;k++){await sample(0,{a:[16,12,0],gamma:36,beta:0});await wait(14)}
+  // Sustain a flick through the simulated phone's regular 16 ms samples.
+  await phones[0].evaluate(async()=>{
+   const sample=window.sample
+   window.sample=()=>sample({a:[16,12,0],gamma:36,beta:0})
+   try{await new Promise(resolve=>setTimeout(resolve,95))}
+   finally{window.sample=sample}
+  })
+  await wait(37)
   await touch(0,'spool',.83,.5,'pointerup')
  }
  if(i===69)await sample(0,{gamma:4,beta:0})
@@ -113,7 +120,7 @@ export async function frame({host,sample,touch,wait},i){
   await touch(0,'spool',.84,.5,'pointerdown')
  }
  if(f.state==='fight'){
-  if(!hooked)console.log('Strike',i,f.id,f.size)
+  if(!hooked)console.log('Strike',i,f.id,f.size,f.power,f.x)
   hooked=true
   await sample(0,{gamma:-f.run*29,beta:8+4*Math.sin(f.age*4)})
   winding+=f.stress>.66?.08:.322

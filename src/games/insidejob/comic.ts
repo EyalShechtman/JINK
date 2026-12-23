@@ -253,7 +253,7 @@ export function comic(ctx:Context){
     c.restore()
     text('THE CREW',444,-29,43,ink,330,true)
     players.forEach((p,i)=>text(p.seat?p.name:p.animal,439,31+i*47,36,ink,328))
-    line(ink,4,286,227,602,227);text(s.mistakes+' alarms',444,267,37,ink)
+    line(ink,4,286,227,602,227);text(s.mistakes===1?'1 alarm':s.mistakes+' alarms',444,267,37,ink)
     text(s.failed?'Sir Hamish Hock keeps the loot.':job.loot+' returned to '+job.place+' after midnight.',0,356,41,ink,1222,true)
    })
    return
