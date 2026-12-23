@@ -43,7 +43,7 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
   await hand('pointerup')
  }else {await skip(1.6);await until('landed');await host.keyboard.up('Space')}
  assert.ok((await read())[0].count)
- await shot('peak')
+ await wait(760);await shot('peak')
  await skip(3.2)
  if(n===1){
   await phones[0].tap('[data-id=journal]');await wait(215);await shot('logbook')

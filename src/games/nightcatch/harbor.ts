@@ -100,7 +100,11 @@ export function pier(c:CanvasRenderingContext2D,t:number,eat:boolean){
  dot(0,0,106,'#24193699',21)
  c.strokeStyle='#f58a42';c.lineWidth=24;c.beginPath();c.moveTo(-27,-16);c.quadraticCurveTo(-116,-10,-96,-79+Math.sin(t*3)*13);c.stroke()
  dot(0,-55,55,'#d86a39',64);dot(7,-47,39,ivory,47);box(-50,-99,106,19,mint,10);dot(0,-81,10,gold)
+ if(eat)for(const s of [-1,1]){
+  c.save();c.rotate(.47*s);dot(20*s,-105,16,ivory,48);dot(20*s,-149,19,ivory);dot(20*s,-149,10,red);c.restore()
+ }
  c.translate(0,Math.sin(t*2)*4)
+ if(eat)c.rotate(.16*Math.sin(t*9))
  for(const s of [-1,1]){
   dot(s*29,-7,24,ivory,15)
   poly('#ff9945',s*64,-116,s*57,-201,s*10,-166)
@@ -114,6 +118,6 @@ export function pier(c:CanvasRenderingContext2D,t:number,eat:boolean){
   for(let i=0;i<2;i++)box(s*61-22,-119+i*9,44,3,ivory,1)
  }
  for(let i=-1;i<=1;i++)dot(i*16,-172,5,'#cf5945',i?8:12)
- dot(0,-118,8,ink,5);if(eat)dot(0,-100,9,red)
+ dot(0,-118,8,ink,5);if(eat){dot(0,-100,13,ink,11);dot(0,-94,8,red,6)}
  c.restore()
 }

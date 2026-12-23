@@ -55,8 +55,8 @@ export function step(f:Fisher,u:Input,dt:number,r:()=>number,phase:number,rain:b
   change('ready');f.note='';f.run=f.stress=f.left=f.snag=0
  }
  const bend=f.state==='fight'?1+f.stress:0
- f.tipX=f.home-96+f.roll*335+f.run*bend*62
- f.tipY=502-f.pitch*185-85*(f.state==='ready'?f.wind:0)+bend*52-420*f.hit
+ f.tipX=f.home-96+f.roll*335+f.run*bend*86
+ f.tipY=502-f.pitch*185-85*(f.state==='ready'?f.wind:0)+bend*67-420*f.hit
 }
 export function cross(a:Fisher,b:Fisher){
  if(a.snag||b.snag||!a.left||!b.left||Math.abs(a.x-b.x)>90&&(a.home-b.home)*(a.x-b.x)>0)return
@@ -87,7 +87,7 @@ export function line(x:number){
    p.px=x;p.py=y
   }
   b.x+=(tx-b.x)*.33;b.y+=(ty-b.y)*.33
-  const length=(Math.hypot(a.x-b.x,a.y-b.y)+12)/18
+  const length=(Math.hypot(a.x-b.x,a.y-b.y)+12*(1-f.stress))/18
   for(let j=0;j<9;j++)for(let i=1;i<=18;i++){
    const l=nodes[i-1],r=nodes[i],dx=r.x-l.x,dy=r.y-l.y
    const d=(1-length/(Math.hypot(dx,dy)||1))*.5

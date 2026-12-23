@@ -41,7 +41,7 @@ export function face(a:FaceAPI):Face{
    const cy=wide?h*.49:h*.2
    box(cx-width*.49,cy-46,width*.98,92,ink,22)
    text(msg,cx,cy-13,30,state==='bite'?gold:ivory,width*.94)
-   text(state==='ready'?touch?'Drag out for power':'Short flick · Hold tight':state==='fight'?Math.ceil(left*100)+'% out':'NIGHT CATCH',cx,cy+21,18,mint)
+   text(state==='ready'?touch?'Drag out for power':'Short flick · Hold tight':state==='fight'?left<.23?'Almost there!':left<.6?'Keep reeling':'Reel it in!':'NIGHT CATCH',cx,cy+21,18,mint)
    if(state==='ready')phone(wide?cx+width*.4:cx,wide?cy-76:cy+79,a.reduced?0:t,wide?.5:.72)
    a.zone('spool',x-r,y-r,2*r,2*r)
    c.save();c.translate(x,y)
