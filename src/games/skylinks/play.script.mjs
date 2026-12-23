@@ -81,4 +81,21 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
   if(n){await tap(0,'again');await phones[0].waitForSelector('[data-id=hold]')}
   else await host.getByText('Rematch').click()
 }
-export {film as frame} from '../nightlanes/film.mjs'
+import {film} from '../nightlanes/film.mjs'
+// Play the first four holes in order. Time the last drive to catch the moving car.
+const shots=[
+  {frame:100,aim:.4842,arc:60},
+  {frame:427,aim:.49,arc:45.5},
+  {frame:806,aim:.728,arc:43.5},
+  {frame:1288,aim:.516,arc:54.5},
+]
+export const cuts=[[30,392],[810,1140],[1165,1560]]
+export async function frame(api,i){
+  if(!i){
+    await api.tap(0,'mode')
+    await api.host.waitForFunction(()=>window.arcade.session.ctx.players[0].buttons.mode?.down===false)
+  }
+  const hole=shots.findIndex(s=>s.frame===i)
+  if(hole>=0)assert.equal(await api.host.evaluate(()=>window.arcade.session.game.hole),hole)
+  await film(api,i,shots)
+}
