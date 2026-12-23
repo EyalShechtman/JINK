@@ -7,6 +7,10 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
     await ready(0);await shot('fallback');return
   }
   const step=dt=>host.evaluate(t=>window.arcade.session.advance(t),dt)
+  if(n===1&&command==='check'){
+    await tap(0,'mode')
+    await host.waitForFunction(()=>window.arcade.session.game.mode===1)
+  }
   await step(2)
   await shot('tutorial')
   const grip=async i=>{
@@ -49,13 +53,19 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
   for(let j=0;j<85;j++){
     const [seat,hole]=await host.evaluate(()=>{
       const s=window.arcade.session
-      if(s.game.status.some(a=>a.flying))s.advance(10,false)
-      return [document.querySelector('#overlay')?-1:s.game.turn,s.game.hole]
+      if(s.game.status.some(a=>a.flying))s.advance(9,false)
+      return [document.querySelector('#overlay')?-1:s.game.mode===2?s.game.status.findIndex(a=>!a.done):s.game.turn,s.game.hole]
     })
     if(seat<0)break
+    await wait(180) // Keep accelerated haptic acknowledgements below the relay budget.
     if(!seen.has(hole)){seen.add(hole);await shot('hole'+(hole+1))}
     if(n){
-      await grip(seat);await step(.67);await lift(seat)
+      const a=await host.evaluate(i=>window.arcade.session.game.status[i],seat)
+      if(hole===2&&!a.shots){
+        await touch(seat,'aim',.71,.5);await touch(seat,'aim',.71,.5,'pointerup')
+      }
+      const strength=a.club===0?a.distance/11:[.76,.64,.59,.8,.59,.71,.8,.71,.58][hole]
+      await grip(seat);await step(Math.max(.016,(strength-.12)/.78-.035));await lift(seat)
     }else await host.keyboard.press('Space',{delay:80})
     await ready(seat)
   }

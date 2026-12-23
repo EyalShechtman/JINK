@@ -9,7 +9,7 @@ export function mount(ctx:Context){
   const {players,keyboard:k,ui,audio,reduced}=ctx
   const day=daily(new Date().toISOString().slice(0,10))
   const modes=players.length===1?['3 holes','9 holes','Daily pin']:['3 holes','9 holes','Scramble Rush']
-  let mode=0,index=0,hole=0,wind=.43,turn=0,locked=false,fly=1.8,done=false,mKey=false,cKey=false
+  let mode=0,index=0,hole=0,wind=.43,turn=0,locked=false,fly=reduced?0:1.8,done=false,mKey=false,cKey=false
   let world=course(ctx,0)
   const scene=new T.Scene(),props=new T.Group()
   scene.add(props,world.scene);scene.background=world.scene.background;scene.fog=world.scene.fog
@@ -43,13 +43,13 @@ export function mount(ctx:Context){
     const badge=label(2,3+i*5.8,2.8);badge.style.transform='none'
     const card=label(50,83,2.65)
     return {p,i,camera,pet,shaft,ball,shadow,guide,badge,card,b:start(),origin:start(),club:2,
-      aim:0,line:0,offset:0,held:false,swing:address(p.input),age:0,clock:0,shots:0,total:0,birdies:0,
+      aim:0,line:0,offset:0,held:false,swing:address(p.input),age:0,clock:0,shots:0,total:0,released:true,
       flying:false,done:false,landed:false,wait:0,best:Infinity,report:'',practice:0}
   })
   type Lane=typeof lanes[number]
   const active=(a:Lane)=>!a.done&&(rush()||turn===a.i)
   function setup(a:Lane){
-    a.origin={...a.b};a.club=choose(distance(a.b,hole));a.offset=a.p.input.x;a.aim=0
+    a.origin={...a.b};a.club=choose(distance(a.b,hole));a.line=Math.atan2(holes[hole].x-a.b.x,holes[hole].length-a.b.z);a.offset=a.p.input.x;a.aim=0
     a.held=false;a.clock=0;a.age=0;a.flying=a.landed=false;a.wait=0
     a.p.face({reset:true})
   }
@@ -61,6 +61,7 @@ export function mount(ctx:Context){
         status:a.done?'In the clubhouse':!active(a)?players[turn].name+' is up':a.flying?'In flight':a.p.name+'  ·  '+d.toFixed(1)+' m'})
     }
   }
+  layouts()
   function holeStart(){
     hole=dailyPin()?day.hole:mode===1?index:[0,3,8][index]
     wind=dailyPin()?day.wind:Math.cos(hole*7.3)*.66
@@ -76,7 +77,7 @@ export function mount(ctx:Context){
     const closest=Math.min(...lanes.map(a=>a.best))
     ctx.finish(dailyPin()?{title:closest.toFixed(2)+' m',stat:'Daily pin · '+holes[hole].name,score:Math.max(0,5000-Math.round(closest*100))}:
       {title:(lanes.length===1?'Round':lanes.filter(a=>a.total===best).length>1?'Tie':winner.p.name)+' · '+best+' shots',
-        stat:'Closest approach '+closest.toFixed(1)+' m  ·  '+lanes.map(a=>a.p.name+' '+a.total).join('  '),score:100*index-best})
+        stat:'Closest approach '+closest.toFixed(1)+' m  ·  '+lanes.map(a=>a.p.name+' '+a.total).join('  '),winnerSeat:lanes.filter(a=>a.total===best).length===1?winner.p.seat:undefined,score:100*index-best})
   }
   function next(a:Lane){
     a.done=a.b.sunk||a.shots>=6||dailyPin()
@@ -94,8 +95,8 @@ export function mount(ctx:Context){
     layouts()
   }
   function launch(a:Lane,power:number,face:number,tempo:number){
-    a.report=(tempo?tempo.toFixed(1)+' : 1':'Smooth')+'   ·   '+(Math.abs(face)<.065?'Square':face<0?'Draw':'Fade')+'   ·   '+Math.round(power*100)+'%'
-    a.flying=true;a.age=0;a.held=false;a.shots++;a.total++;locked=true;fly=0
+    a.report=(tempo?'Tempo '+tempo.toFixed(1)+'∶1':'Smooth')+'   ·   '+(Math.abs(face)<.065?'Square':face<0?'Draw':'Fade')+'   ·   '+Math.round(power*100)+'%'
+    a.released=!a.p.buttons.hold?.down;a.flying=true;a.age=0;a.held=false;a.shots++;a.total++;locked=true;fly=0
     strike(a.b,a.club,a.line,power,face)
     a.p.haptic([18,28,8]);a.p.face({hit:true})
     audio.hit(.42+power*.5);audio.tone(a.club?680:930,.14,.09,325,'triangle')
@@ -108,12 +109,14 @@ export function mount(ctx:Context){
     const drag=stroke&&m.q[2]===0&&Math.abs(m.q[0]-m.y*.5)<.0001&&Math.abs(m.q[1]-m.x*.5)<.0001&&Math.hypot(m.x,m.y)>.01
     const up=(id:string)=>p.events.some(e=>e.type==='control'&&e.id===id&&!e.down)
     const down=p.seat?p.buttons.hold?.down:k.keys.has('Space')||k.mouse.down
+    if(!a.released){if(!down)a.released=true;return}
     if(!a.held){
       for(const e of p.events)if(e.type==='control'){
         if(e.id==='aim')a.aim=e.x
         if(e.id==='center'){a.offset=0;a.aim=0}
       }
       if(change||up('club')){a.club=(a.club+1)%4;layouts()}
+      if(!p.seat&&k.mouse.down)a.aim=k.mouse.x
       if(!p.seat)a.aim=clamp(a.aim+k.axis('ArrowLeft','ArrowRight')*dt*.68)
       if(m.wind<.16)a.line=Math.atan2(h.x-b.x,h.length-b.z)+a.aim*.85+clamp(m.x-a.offset)*.22
       if(down||up('hold')||drag){
@@ -123,6 +126,7 @@ export function mount(ctx:Context){
       }
     }
     if(!a.held)return
+    if(!p.seat&&k.mouse.down)a.line=Math.atan2(h.x-b.x,h.length-b.z)+k.mouse.x*.85
     a.clock+=dt
     a.swing.sample(dt,m,stroke)
     const fallback=clamp(.12+a.clock*.78,.12,1)
@@ -135,6 +139,7 @@ export function mount(ctx:Context){
   }
   function flight(a:Lane,dt:number,t:number){
     if(a.wait>0){if((a.wait-=dt)<=0)next(a);return}
+    if(!a.p.buttons.hold?.down)a.released=true
     a.age+=dt
     const r=move(a.b,hole,t,dt,wind)
     if(r.bounce>1.2){
@@ -163,9 +168,9 @@ export function mount(ctx:Context){
     const theta=a.flying?-1.21:p.seat?angle(p.input.q):a.held?a.clock*1.4:.03
     pet.root.position.set(o.x-1.36,o.y,-o.z);pet.root.rotation.y=Math.PI/2
     pet.pose(t,b.sunk?'cheer':'idle',.35,.36)
-    pet.grips.forEach((grip,j)=>grip.parent!.rotation.set(-1.15,0,(j?-.7:.7)))
-    shaft.position.set(o.x-.48,o.y+1.19,-o.z)
-    shaft.rotation.set(theta,p.input.roll,-.36,'YXZ')
+    pet.grips.forEach((grip,j)=>grip.parent!.rotation.set(-1.22,0,(j?-.7:.7)+theta*.6))
+    shaft.position.set(o.x-.68,o.y+1.12,-o.z-.24*Math.sin(theta))
+    shaft.rotation.set(theta,p.input.roll,.52,'YXZ')
     ball.position.set(b.x,b.y+.18,-b.z);ball.rotation.x=-b.z/.18
     shadow.position.set(b.x,floor(hole,b.x,b.z,t)+.022,-b.z)
     guide.position.set(b.x,b.y,-b.z);guide.rotation.y=-a.line
@@ -180,7 +185,7 @@ export function mount(ctx:Context){
     if(!locked&&(mk&&!mKey||players[0].events.some(e=>e.type==='control'&&e.id==='mode'&&!e.down))){
       mode=(mode+1)%3;holeStart()
     }
-    const current=turn
+    const current=turn,prior=index
     mKey=mk
     for(const a of lanes){
       a.practice-=dt
@@ -188,7 +193,7 @@ export function mount(ctx:Context){
         if(a.flying)flight(a,dt,t)
         else input(a,dt,ck&&!cKey)
       }
-      if(done)return
+      if(done||prior!==index)return
       if(hole===3&&!a.flying&&Math.abs(a.b.z-19)<6){
         const dx=6.75*Math.cos(t*1.35)*dt;a.b.x+=dx;a.origin.x+=dx
       }
@@ -223,12 +228,16 @@ export function mount(ctx:Context){
         const f=fly/1.9
         c.position.set(6*f,3.26+f*9,5.6-f*h.length);c.lookAt(0,1,-8-f*(h.length-8))
       }else if(a.flying&&!reduced){
-        if(a.landed||a.wait){c.position.set(b.x+4,b.y+2.15,-b.z+3.7);c.lookAt(b.x,b.y+.18,-b.z)}
-        else{c.position.set(b.x-1,b.y+2.45,5.3-b.z);c.lookAt(b.x,b.y-.46,-b.z-2)}
+        if(a.landed||a.wait){
+          const high=distance(b,hole)>7
+          c.position.set(b.x+(high?1.85:3.1),b.y+(high?6.8:3.18),-b.z+4.5)
+          c.lookAt(b.x,b.y+.12,-b.z-.88)
+        }
+        else{c.position.set(b.x-1,Math.max(b.y+2.75,hole===8?b.y+3.5:4.3),5.3-b.z);c.lookAt(b.x,b.y-.46,-b.z-2)}
       }else{
-        const putt=a.club===0
-        c.position.set(b.x-5.6*Math.sin(line),b.y+(putt?1.42:3.27),-b.z+5.6*Math.cos(line))
-        c.lookAt(b.x+5*Math.sin(line),b.y+(putt?.4:1),-b.z-5*Math.cos(line))
+        const putt=a.club===0,high=b.z>7&&distance(b,hole)>7
+        c.position.set(b.x-5.6*Math.sin(line),b.y+(high?5:putt?1.42:3.27),-b.z+5.6*Math.cos(line))
+        c.lookAt(b.x+5*Math.sin(line),b.y+(high?-.5:putt?.4:1),-b.z-5*Math.cos(line))
       }
       ctx.screen.draw(scene,c,j,count)
     }

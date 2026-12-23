@@ -44,6 +44,7 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
       return document.querySelector('#overlay')?-1:s.game.turn
     })
     if(seat<0)break
+    await wait(180) // Keep accelerated haptic acknowledgements below the relay budget.
     if(n){
       await touch(seat,'grip',.5,.5)
       await host.waitForFunction(i=>window.arcade.session.ctx.players[i].buttons.grip?.down,seat)

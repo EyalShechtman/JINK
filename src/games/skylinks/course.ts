@@ -14,7 +14,7 @@ export function course(ctx:Context,i:number){
   scene.background=art.sky('#ef735e','#ffdc78')
   scene.fog=new T.FogExp2(0xffb377,.018)
   const basic=()=>new T.MeshBasicMaterial({vertexColors:true})
-  dot(0xfff6b0,11,11,-55,5)
+  b.oval(0xfff6b0,12,10,-55,5,5,5)
   for(let k=0;k<22;k++){
     const x=39*Math.sin(k*2.43),y=7+k%7,z=-46+k%4*6
     for(let j=-1;j<=1;j++)b.oval(0xffd797,x+2*j,y,z,2.8,j?.56:1.4,1.4)
@@ -85,7 +85,7 @@ export function course(ctx:Context,i:number){
       for(let j=0;j<5;j++){
         const z=-mid-4+j*2
         rod(cream,.095,[5*s,-3,z],[5*s,0,z],[3*s,2,z],[0,2.3,z])
-        pot(s*4,0,z)
+        pot(s*4.66,0,z)
       }
       box(0x69d5bb,4.95*s,-1.5,-mid,.16,3,8)
       rod(cream,.085,[5*s,0,-mid+4],[5*s,0,-mid-4])
