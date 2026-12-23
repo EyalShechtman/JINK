@@ -46,9 +46,12 @@ export function mount(ctx:Context){
     p.layout({slug:'hairpin',playerColor:p.color,bare:true,landscape:true,modes:['wheel','jolt','flick'],
       controls:[{id:'stop',kind:'button',label:'Brake'},{id:'throttle',kind:'button',label:'Go'},
         {id:'boost',kind:'button',label:'Boost'},{id:'pauseGame',kind:'button',label:'Pause'}]})
+    const divider=document.createElement('div')
+    divider.style.cssText='position:absolute;box-sizing:border-box;border:2px solid #10213b;pointer-events:none'
+    if(n>1)ui.root.append(divider)
     const tag=ui.label('',0,0,n>2?2.65:3.4),bar=ui.label('',0,0,n>2?2.45:3.2)
     for(const el of [tag,bar])el.style.cssText+=';transform:none;background:#101936ed;padding:.22em .51em;border-left:.24em solid '+p.color+';border-radius:.22em'
-    return {tag,bar,rumble:0,stage:0,boost:false,impact:false}
+    return {divider,tag,bar,rumble:0,stage:0,boost:false,impact:false}
   })
   const held=new Set<string>()
   function edge(id:string){
@@ -86,7 +89,7 @@ export function mount(ctx:Context){
     }
     sparks.step(dt,3)
     for(let i=0;i<n;i++){
-      const c=cars[i],p=players[i],h=hud[i],model=models[i].root
+      const c=cars[i],p=players[i],h=hud[i]
       const stage=Math.floor(c.charge)
       h.rumble-=dt
       if(c.impact&&!h.impact){p.haptic([24,32,38]);audio.hit(.86)}
@@ -100,12 +103,12 @@ export function mount(ctx:Context){
           sparks.burst(pt,c.impact?3:1,c.impact?art.gold:c.boost?0x5bfff8:art.cream,c.impact?6:2)
         }
         if(c.slide)for(const d of art.sides){
-          stamp.position.copy(course.point(c.s-1,c.x+d,.054));stamp.rotation.copy(model.rotation)
+          stamp.position.copy(course.point(c.s-1,c.x+d,.054));stamp.rotation.set(course.point(c.s).y-course.point(c.s-1).y,-heading(c.s,route)-Math.atan2(c.lateral,c.v),-bend(c.s,route)*.1,'YXZ')
           stamp.updateMatrix();tracks.setMatrixAt(mark++%2400,stamp.matrix);tracks.count=Math.min(2400,mark)
           tracks.instanceMatrix.needsUpdate=true
         }
       }
-      if(t-lastSend>=.11)p.face({speed:km(c.v),rank:running?c.rank:0,ready:c.reserve>=1,setup:!running,course:routes[route],trial})
+      if(t-lastSend>=.11)p.face({leader:i===0,solo:n===1,speed:km(c.v),rank:running?c.rank:0,ready:c.reserve>=1,setup:!running,course:routes[route],trial})
     }
     if(t-lastSend>=.11)lastSend=t
     const top=Math.max(...cars.slice(0,n).map(c=>c.v))
@@ -158,14 +161,16 @@ export function mount(ctx:Context){
       stamp.updateMatrix();moths.setMatrixAt(i*16+j,stamp.matrix)
     }
     moths.instanceMatrix.needsUpdate=true
-    hud.forEach(({tag,bar},i)=>{
+    hud.forEach(({divider,tag,bar},i)=>{
       const c=cars[i],aspect=screen.view(i,n),cols=n===1||n===2&&innerHeight>innerWidth?1:2
       const left=i%cols*50+1.5,top=Math.floor(i/cols)*50,split=n>cols
+      Object.assign(divider.style,{left:i%cols*50+'%',top:top+'%',width:(cols===1||n===3&&i===2?100:50)+'%',height:(split?50:100)+'%'})
       tag.style.left=bar.style.left=left+'%';tag.style.top=top+2+'%';bar.style.top=top+(split?42:88)+'%'
       tag.textContent=(n>1?players[i].name+'   ':'')+(trial?clock(time):'P'+c.rank+' / 6')+'   ·   '+Math.max(0,Math.round(lengths[route]-c.s))+' m'
       bar.textContent=c.finish?clock(c.finish):km(c.v)+' km/h   '+(c.slide?'◆'.repeat(Math.floor(c.charge))+'◇'.repeat(3-Math.floor(c.charge))+'  '+Math.round(c.drift)+' m':c.boost?'BOOST':c.near?'Close +150':c.draft?'Draft':Math.round(c.points)+' pts')
       bar.style.color=c.slide?'#ffda45':c.boost?'#87ffe5':'#fff3cc'
-      bar.hidden=tag.hidden=!running
+      bar.hidden=!running;tag.hidden=!running&&n===1
+      if(!running)tag.textContent=players[i].name
       course.show(c.s,t,aspect)
       const intro=running||ctx.reduced?0:1
       models.forEach((model,j)=>{

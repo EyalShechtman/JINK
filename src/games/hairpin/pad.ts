@@ -3,10 +3,10 @@ export function face(a:FaceAPI):Face{
   const motor=a.loop('triangle'),style=document.createElement('style')
   style.textContent='main.bare section{display:none}'
   document.head.append(style)
-  let t=0,speed=0,rank=0,ready=true,course='',trial=false,setup=true,center=false
+  let solo=true,leader=true,t=0,speed=0,rank=0,ready=true,course='',trial=false,setup=true,center=false
   return {
     event(s){
-      speed=Number(s.speed);rank=Number(s.rank);ready=!!s.ready
+      solo=!!s.solo;leader=!!s.leader;speed=Number(s.speed);rank=Number(s.rank);ready=!!s.ready
       course=String(s.course);trial=!!s.trial;setup=!!s.setup
     },
     frame(dt){
@@ -57,8 +57,8 @@ export function face(a:FaceAPI):Face{
       }
       key('center','RECENTRE',.025,.035,.205,.15,'#80a8b8')
       key('pauseGame','PAUSE',.775,.035,.2,.15,'#80a8b8')
-      key('course',setup?course||'Course':'BRAKE',.025,.22,.205,.22,setup?mint:'#fe9361')
-      key('mode',setup?(trial?'Time trial':'Race'):'DRIFT',.025,.45,.205,.51,a.color)
+      key('course',setup?leader?course||'Course':'Course 1P':'BRAKE',.025,.22,.205,.22,setup?mint:'#fe9361')
+      key('mode',setup?(trial?'Time trial':solo?'Race':'Grid'):'DRIFT',.025,.45,.205,.51,a.color)
       key('push',ready?'BOOST':'Charging',.775,.22,.2,.22,ready?'#ffcd43':'#577590')
       key('gas','GO',.775,.45,.2,.51,mint)
       const throttle=b.gas?.down?1-Math.max(0,b.gas.y)*.67:0

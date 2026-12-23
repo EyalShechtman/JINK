@@ -178,6 +178,7 @@ export function pass(scene:T.Scene,route:number,random:()=>number){
     sections.forEach((p,i)=>p.visible=i*80>s-84&&i*80<s+275)
     crossings.forEach((p,i)=>p.children[1].position.set(31*Math.sin(t*.63+i),9.23,0))
     sky.repeat.x=Math.min(1,aspect*.49)
+    sky.repeat.y=Math.min(1,2/aspect);sky.offset.y=(1-sky.repeat.y)*.64
     sky.offset.x=(1-sky.repeat.x)*(.5+.23*Math.sin(heading(s,route)))
   }}
 }
