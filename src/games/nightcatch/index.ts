@@ -13,6 +13,7 @@ const quirks=[
  'Wants its boot back','Makes a wish on you','Meter still running','Declares tomorrow a holiday'
 ]
 export function mount(ctx:Context){
+ let sensorDeadline=2.3
  const {players,audio,keyboard}=ctx,n=players.length,world=harbor(ctx),c=world.c
  const day=Math.floor(Date.now()/86400000),key='nightcatch-stickers'
  const log:number[]=JSON.parse(localStorage.getItem(key)||'[]')
@@ -32,6 +33,9 @@ export function mount(ctx:Context){
   phase=mode===2?day%3:Math.floor(elapsed/42)%3;rain=mode===2?!!(day%2):elapsed%47>31
   for(const [i,l] of lanes.entries()){
    const {p,f,rope,read,sing}=l,u=read(),before=f.state
+   if(t>sensorDeadline&&p.seat&&!p.seq&&p.last?.modes.length){
+    p.layout({...p.last,modes:[]});l.sent=''
+   }
    function press(id:string,key:string){
     const down=keyboard.keys.has(key),edge=down&&!l.keys.has(key)
     if(down)l.keys.add(key);else l.keys.delete(key)
@@ -77,7 +81,7 @@ export function mount(ctx:Context){
    if(tag!==l.sent||t>=l.send&&f.state==="fight"){
     l.sent=tag
     l.send=t+.13
-    p.face({state:f.state,id:f.id,bite:f.state==='bite'&&before!=='bite',stress:f.stress,left:f.left,run:f.run,lure:f.lure,mode,book,started,solo:n===1,finish:!!f.count&&mode===0})
+    p.face({touch:!p.last?.modes.length,state:f.state,id:f.id,bite:f.state==='bite'&&before!=='bite',stress:f.stress,left:f.left,run:f.run,lure:f.lure,mode,book,started,solo:n===1,finish:!!f.count&&mode===0})
    }
   }
   audio.intensity(lanes.some(l=>l.f.state==='fight')?.92:lanes.some(l=>l.f.state==='wait')?.01:.32)
@@ -155,5 +159,5 @@ export function mount(ctx:Context){
     sticker(c,i,x,y,.51,!log[i]);text(name,x,y+42,23,ink);text(i===23?'Squid near the beacon':bait[i%3]+' / '+(i%2?'Rain':'Clear'),x,y+66,19,'#75434c');if(log[i])text(log[i]+' cm',x+74,y-29,20,red)
    })
   }
- },pause(){},resume(){for(const l of lanes)l.sent=""},dispose(){world.dispose()}}
+ },pause(){},resume(){sensorDeadline=ctx.now()+2.3;for(const l of lanes)l.sent=""},dispose(){world.dispose()}}
 }

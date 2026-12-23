@@ -75,6 +75,7 @@ export function hint(s:Safe,n:number,keys:boolean){
  if(!s.active)return keys?'Arrows turn · Space sets · J changes job':'Grip tight · Clear space · Turn right'
  if(!s.lamp)return 'Light · Tilt into the green'
  if(!s.pump)return 'Pump · Keep pressure in the green'
+ if(n>1&&(v===2||v===4)&&s.signal)return 'Spotter calls the gap. Hands tilts.'
  if(n>1&&v===0)return 'Hands calls the click. Spotter sets.'
  if(!s.signal&&n>1&&v<6)return 'Spotter · Hold cover'
  if(keys)return ['Left / right · Space to set','Arrow keys · Keep level','Left / right · Space sets','Drag from 1 to 6','Arrows · Move slowly','Hands off the keys'][v]||brief[v]
@@ -144,7 +145,7 @@ export function comic(ctx:Context){
   }else if(v===2||v===4){
    if(v===2){
     for(let j=0;j<marks(s);j++){
-     const x=790+(j-(marks(s)-1)/2)*72
+     const x=790+(j-(marks(s)-1)/2)*64
      box(x-25,168,50,196,ink,12,6);box(x-22,j<s.count?159:219,44,153,j<s.count?mint:gold,15,5)
      box(x-20,j<s.count?273:332,40,13,brass,5)
     }
@@ -158,14 +159,14 @@ export function comic(ctx:Context){
     face(c,790+s.x*310,479,.51,leader.animal,t)
     for(const sign of [-1,1]){
      const x=790+s.tx*310+sign*62
-     line(red,21,790+sign*402,417,x,417);line(paper,5,790+sign*402,417,x,417)
+     line(red,21,790+sign*402,514,x,514);line(paper,5,790+sign*402,514,x,514)
     }
    }
    box(451,383,677,49,ink,16)
-   box(790+s.tx*310-48,383,96,49,mint,9)
+   if(n===1)box(790+s.tx*310-48,383,96,49,mint,9)
    box(778+s.x*310,368,24,79,gold,6,5)
    box(666,642,249,54,ink,14)
-   text(v===2?s.hold>.26?'Set pin!':'Find the slot':Math.ceil(Math.max(0,2.6-s.hold))+' s',790,670,35,s.ready?mint:paper)
+   text(v===2?s.hold>.44?'Set pin!':'Find the slot':Math.ceil(Math.max(0,3.25-s.hold))+' s',790,670,35,s.ready?mint:paper)
   }else if(v===3){
    wires(c,795,431,284,path(s.job,s.count),s.hold)
    eye(795+s.x*284,431+s.y*284,13,red)
@@ -183,6 +184,12 @@ export function comic(ctx:Context){
    face(c,669,432,1,leader.animal,t);prize(c,s.job,932,355,1.32,Math.sin(t*4)*.21)
    box(502,504,598,119,red,58,8);box(539,535,521,22,gold,11);eye(1041,557,30,paper)
   }
+  if(s.pop>0&&!ctx.reduced){
+   for(let j=0;j<24;j++){
+    const a=j*2.4,r=240+(1-s.pop/.58)*140
+    at(790+Math.cos(a)*r,430+Math.sin(a)*r,1,a,()=>box(0,0,8+s.pop*47,7,j%2?paper:gold,4))
+   }
+  }
   c.restore()
   for(let i=0;i<2;i++){
    const x=i?1234:14
@@ -198,7 +205,7 @@ export function comic(ctx:Context){
     text(job.loot,x+176,704,36,paper,315)
    }else if(n===1){
     text(v===0?s.dir>0?'Turn right':'Turn left':names[v],x+176,563,38,paper,309)
-    text(v===0?String(wrap(s.detent)).padStart(2,'0'):Math.floor(s.progress*100)+'%',x+176,658,97,gold)
+    text(v===6?'GO!':v===0?String(wrap(s.detent)).padStart(2,'0'):Math.floor(s.progress*100)+'%',x+176,658,97,gold)
    }else{
     for(let j=0;j<n;j++){
      const p=players[(s.stage+j)%n]
@@ -208,9 +215,9 @@ export function comic(ctx:Context){
    c.restore()
   }
   box(18,14,480,78,gold,10);text('JOB 0'+(s.job+1)+'   /   '+job.place,257,55,36,ink,441)
-  text(('0'+Math.min(6,s.stage+1))+'   '+names[v],793,55,48,paper,523)
+  text((v===6?'':('0'+(s.stage+1))+'   ')+names[v],793,55,48,paper,523)
   box(1080,32,331,43,shade,14);box(1080,32,331*clamp(s.alarm/100,0,1),43,red,14);text('ALARM   '+Math.floor(s.alarm)+'%',1245,55,30)
-  box(376,731,842*clamp((s.progress+(v===1?0:v===5?s.hold/5.55/4:v===4?s.hold/2.6/marks(s):0)),0,1),16,mint,5)
+  box(376,731,842*clamp((s.progress+(v===1?0:v===5?s.hold/5.55/marks(s):v===4?s.hold/3.25/marks(s):0)),0,1),16,mint,5)
   box(16,762,1568,124,s.warning?red:paper,11)
   text(s.warning?'Careful!':wait||hint(s,n,keys),800,811,48,ink,1520)
   text(v===6?'Next stop, '+job.place:!s.active?'Take it back from Sir Hamish Hock':v===0?'Listen for the higher double tick':names[v]+'   /   '+Math.floor(s.progress*100)+'% complete',800,859,28,ink)

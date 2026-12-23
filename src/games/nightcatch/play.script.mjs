@@ -9,8 +9,9 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
   }
   throw Error(state+' missed, now '+(await read())[0].state)
  }
+ if(noSensors){await skip(2.5);await wait(260)}
  await shot('tutorial')
- const id=noSensors?'substitute':'spool'
+ const id='spool'
  const hand=async(phase,x=.84,y=.5)=>Promise.all(phones.map((_,i)=>touch(i,id,x,y,phase)))
  if(n){
   await hand('pointerdown')
@@ -44,7 +45,7 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
  assert.ok((await read())[0].count)
  await shot('peak')
  await skip(3.2)
- if(n===1&&!noSensors){
+ if(n===1){
   await phones[0].setViewportSize({width:844,height:390});await wait(220);await shot('wide')
   await phones[0].tap('[data-id=contest]')
  }else if(n>1)await skip(181)

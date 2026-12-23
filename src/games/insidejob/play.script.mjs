@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict'
 import {path,jobs} from './rules.ts'
 const probe=host=>host.evaluate(()=>window.arcade.session.game.probe())
-export default async function play({host,phones,n,shot,touch,wait,pair,sample,command}){
+export default async function play({host,phones,n,shot,touch,wait,pair,sample,command,noSensors}){
  const skip=dt=>host.evaluate(dt=>window.arcade.session.advance(dt),dt)
  const press=async(i,id='action')=>{
   await touch(i,id,.5,.5,'pointerdown');await wait(42);await touch(i,id,.5,.5,'pointerup');await wait(68)
  }
- const pose=(i,x,y=0)=>sample(i,{gamma:Math.round(30*x),beta:Math.round(30*y)})
+ const drag=async(i,x,y=0)=>{
+  await touch(i,'trace',.5+x/2,.5+y/2,'pointerdown')
+  await touch(i,'trace',.5+x/2,.5+y/2,'pointerup')
+ }
+ const pose=(i,x,y=0)=>noSensors?drag(i,x,y):sample(i,{gamma:Math.round(30*x),beta:Math.round(30*y)})
+ if(noSensors){await skip(2.5);await wait(250)}
  await shot('tutorial')
  if(!n){
   await host.keyboard.down('ArrowRight');await skip(.65);await host.keyboard.up('ArrowRight');await shot('dial')
@@ -14,7 +19,7 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
  }
  let prev=-1,cover=-1,pump=-1,pumping=false
  const taken=new Set()
- for(let iter=0;iter<490;iter++){
+ for(let iter=0;iter<660;iter++){
   const s=await probe(host),i=s.stage%n,j=(i+1)%n
   if(s.failed)throw Error('Alarm '+JSON.stringify(s))
   if(prev!==s.stage){
@@ -39,7 +44,9 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
   if(s.v===0){
    const target=jobs[s.job].gates[s.count]
    const angle=s.angle+Math.max(-3,Math.min(3,target-s.angle))
-   await sample(i,{alpha:-Math.round(15*angle)});await wait(102)
+   if(noSensors)await drag(i,angle/7)
+   else await sample(i,{alpha:-Math.round(15*angle)})
+   await wait(102)
    await skip(.18)
    const now=await probe(host)
    if(now.near&&now.lamp&&now.pump){
@@ -53,7 +60,7 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
   }
   if(s.v===2||s.v===4){
    await pose(i,s.tx);await wait(82);await skip(.46)
-   if(s.v===2&&(await probe(host)).hold>.27)await press(i)
+   if(s.v===2&&(await probe(host)).hold>.45)await press(i)
   }
   if(s.v===3){
    const pts=path(s.job,s.count),[x,y]=pts[s.hold]
@@ -77,4 +84,21 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
  await host.waitForSelector('#overlay')
  await Promise.all(phones.map(p=>p.waitForSelector('[data-id=again]')))
  await shot('results')
+}
+
+export async function frame({host,n,sample,touch,wait},i){
+ if(!n||i%3)return
+ const s=await probe(host)
+ if(n>2)await sample((s.stage+2)%n,{gamma:13*Math.sin(s.age*.56)})
+ if(n>3&&i%120===0)await touch((s.stage+3)%n,'action',.5,.5,i%480?'pointerup':'pointerdown')
+ if(s.v===0){
+  const target=jobs[s.job].gates[s.count],lead=n>1?1:0
+  if(s.near&&s.ready&&s.pop===0&&i%60===0){
+   await touch(lead,'action',.5,.5,'pointerdown')
+   await wait(40);await touch(lead,'action',.5,.5,'pointerup')
+  }else if(!s.near)await sample(0,{alpha:-15*(s.angle+Math.sign(target-s.angle)*Math.min(.18,Math.abs(target-s.angle)))})
+ }else if(s.v===1){
+  if(n>1)await touch(2%n,'action',.5,.5,'pointerdown')
+  await sample(1%n,{gamma:30*(s.tx-s.x),beta:30*(s.ty-s.y)})
+ }
 }

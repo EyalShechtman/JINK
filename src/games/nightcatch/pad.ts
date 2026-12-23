@@ -3,11 +3,11 @@ import {painter,ink,gold,ivory,mint,red} from './paint'
 import {signature,bait,modes} from './rules'
 export function face(a:FaceAPI):Face{
  let state='ready',lure=0,mode=0,t=0,flash=0,angle=0,last=-1,held=false,centre=false,stress=0,left=0,run=0,book=false,id=0
- let solo=true,started=false,finish=false
+ let touch=false,solo=true,started=false,finish=false
  let pulses:number[]=[],timer=0
  return {
   event(e){
-   solo=!!e.solo;started=!!e.started;finish=!!e.finish;state=String(e.state);mode=+e.mode;lure=+e.lure;stress=+e.stress;left=+e.left;run=+e.run;book=!!e.book
+   touch=!!e.touch;solo=!!e.solo;started=!!e.started;finish=!!e.finish;state=String(e.state);mode=+e.mode;lure=+e.lure;stress=+e.stress;left=+e.left;run=+e.run;book=!!e.book
    if(e.bite){id=+e.id;pulses=signature(id);timer=0}
   },
   frame(dt){
@@ -37,11 +37,11 @@ export function face(a:FaceAPI):Face{
    const width=wide?w*.44:w*.93
    button('centre','Recentre',cx-width*.27,36,width*.44)
    button('pauseGame','Pause',cx+width*.27,36,width*.44)
-   const msg=book?'Sticker book':({ready:active?'Flick and release':'Hold the reel',flight:'Casting',wait:'Feel for a bite',bite:'Lift now!',fight:stress>.72?'Ease off!':'Circle + lean '+(run>0?'left':'right'),lost:'Got away',landed:'On deck!'})[state]||''
+   const msg=book?'Sticker book':({ready:active?touch?'Drag and release':'Flick and release':'Hold the reel',flight:'Casting',wait:'Feel for a bite',bite:touch?'Tap now!':'Lift now!',fight:stress>.72?'Ease off!':'Circle + lean '+(run>0?'left':'right'),lost:'Got away',landed:'On deck!'})[state]||''
    const cy=wide?h*.49:h*.2
    box(cx-width*.49,cy-46,width*.98,92,ink,22)
    text(msg,cx,cy-13,30,state==='bite'?gold:ivory,width*.94)
-   text(state==='ready'?'Short flick · Hold tight':state==='fight'?Math.ceil(left*100)+'% out':'NIGHT CATCH',cx,cy+21,18,mint)
+   text(state==='ready'?touch?'Drag out for power':'Short flick · Hold tight':state==='fight'?Math.ceil(left*100)+'% out':'NIGHT CATCH',cx,cy+21,18,mint)
    if(state==='ready')phone(wide?cx+width*.4:cx,wide?cy-76:cy+79,a.reduced?0:t,wide?.5:.72)
    a.zone('spool',x-r,y-r,2*r,2*r)
    c.save();c.translate(x,y)

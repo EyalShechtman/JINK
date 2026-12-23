@@ -18,12 +18,12 @@ export type Safe=ReturnType<typeof create>
 export type Hand={angle:number,detent:number,x:number,y:number,shake:number,steady:number,down:boolean,tap:boolean,u:number,v:number}
 export const verb=(s:Safe)=>jobs[s.job].route[s.stage]??s.stage
 export function path(job:number,round:number){
- const pts=[[-.72,-.65],[-.12,-.62],[-.12,.14],[.62,.14],[.63,.72],[-.6,.72]]
+ const pts=round%2?[[.71,-.69],[.69,.02],[-.7,.04],[-.69,.72],[.1,.7],[.1,.35]]:[[-.72,-.65],[-.12,-.62],[-.12,.14],[.62,.14],[.63,.72],[-.6,.72]]
  return pts.map(([x,y])=>[x*((job+round)%2?-1:1),y*(round%3===2?-1:1)])
 }
 export function marks(s:Safe){
  const v=verb(s)
- return v===0?jobs[s.job].gates.length:v===2?5+s.job:v===3?3+s.job%3:v===4?7+s.job:v===5?4:1
+ return v===0?jobs[s.job].gates.length:v===2?7+s.job:v===3?5+s.job%3:v===4?9+s.job:v===5?5:1
 }
 export function advance(s:Safe,hands:Hand[],dt:number){
  const [a,b,light,pump]=hands,n=hands.length,v=verb(s),j=s.job
@@ -31,7 +31,7 @@ export function advance(s:Safe,hands:Hand[],dt:number){
  if(v===7)return
  s.warning=Math.max(0,s.warning-dt);s.pop=Math.max(0,s.pop-dt)
  const next=()=>{
-  Object.assign(s,{stage:s.stage+1,age:0,progress:0,count:0,hold:0,pop:.58,warning:0,near:false,x:0,y:0,vx:0,vy:0,pressure:.5,ready:false})
+  Object.assign(s,{stage:s.stage+1,age:0,signal:true,lamp:true,pump:true,progress:0,count:0,hold:0,pop:.58,warning:0,near:false,x:0,y:0,vx:0,vy:0,pressure:.5,ready:false})
  }
  if(v===6){if(s.age>6)next();return}
  s.detent=a.detent;s.angle=a.angle
@@ -50,7 +50,7 @@ export function advance(s:Safe,hands:Hand[],dt:number){
  function win(){
   s.clean=Math.max(s.clean,++s.streak)
   s.count++;s.hold=0;s.pop=.34
-  s.alarm=Math.max(0,s.alarm-1.5)
+  s.alarm=Math.max(0,s.alarm-.42)
   s.progress=s.count/marks(s)
   if(s.count>=marks(s))next()
  }
@@ -61,7 +61,7 @@ export function advance(s:Safe,hands:Hand[],dt:number){
  s.signal=!b||b.down
  const supported=s.lamp&&s.pump
  if(!supported&&t>4)s.alarm+=dt*.92
- s.alarm+=dt*(.125+.026*j)
+ s.alarm+=dt*(.18+.018*j)
  if(s.alarm>=100){s.failed=true;s.stage=7;s.age=0;return}
  if(v===0){
   s.near=distance(a.detent,s.gate)<1
@@ -79,7 +79,7 @@ export function advance(s:Safe,hands:Hand[],dt:number){
   const drift=Math.hypot(s.x,s.y)
   if(drift>.92){fault(4);s.vx=s.vy=s.x=s.y=0}
   s.ready=drift<.54&&s.signal&&supported
-  if(s.ready)s.progress+=dt/(25+j*2)
+  if(s.ready)s.progress+=dt/(33+j)
   if(s.progress>=1)win()
  }else if(v===2){
   s.tx=(s.count%2?-1:1)*(.22+((s.count*3+j)%5)*.098)
@@ -87,7 +87,7 @@ export function advance(s:Safe,hands:Hand[],dt:number){
   s.ready=s.near&&supported&&s.signal
   s.hold=s.ready?s.hold+dt:0
   if(a.tap&&s.pop<=0){
-   if(s.ready&&s.hold>=.26)win()
+   if(s.ready&&s.hold>=.44)win()
    else if(!s.near)fault(4)
   }
  }else if(v===3){
@@ -112,10 +112,10 @@ export function advance(s:Safe,hands:Hand[],dt:number){
   s.near=Math.abs(s.x-s.tx)<.165
   s.ready=s.near&&s.signal&&supported&&velocity<1.1
   s.hold=clamp(s.hold+(s.ready?dt:-dt*1.5),0,4)
-  if(s.hold>2.6)win()
+  if(s.hold>3.25)win()
  }else{
   const seen=t%8>2
-  s.ready=!seen||hands.every(h=>h.steady>.38&&h.shake<.35)
+  s.ready=!seen||a.steady>.38&&a.shake<.35
   if(seen&&!s.ready)fault(4)
   if(seen&&s.ready&&supported&&s.signal)s.hold+=dt
   if(s.hold>=5.55)win()

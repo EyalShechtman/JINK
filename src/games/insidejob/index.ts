@@ -10,8 +10,8 @@ function control(p:Player,ctx:Context){
   sync(){d.centre(0);held=false;reset=true},
   read(dt:number,v:number){
    const m=p.input,drag=p.buttons.trace,key=!p.seat
-   const fallback=m.jolt===1&&m.shake===1
-   const down=key?keys.has('Space')||mouse.down:!!(p.buttons.action?.down||drag?.down||fallback)
+   const fallback=p.last?.modes.length===0
+   const down=key?keys.has('Space')||mouse.down:!!(p.buttons.action?.down||v===3&&drag?.down)
    const job=key?keys.has('KeyJ'):!!p.buttons.job?.down
    const tap=!held&&down||p.events.some(e=>!held&&e.type==='control'&&e.id==='action'&&e.down)
    const choose=job&&!jobHeld||p.events.some(e=>!jobHeld&&e.type==='control'&&e.id==='job'&&e.down)
@@ -21,8 +21,11 @@ function control(p:Player,ctx:Context){
    if(key){
     x=clamp(x+dt*hor*.96);y=clamp(y+dt*ver*.96)
     if(v===0)x=y=0
+   }else if(fallback){
+    if(drag?.down){x=drag.x;y=drag.y}
+    for(const e of p.events)if(e.type==='control'&&e.id==='trace'){x=e.x;y=e.y}
    }else{x=clamp(m.roll*1.9);y=clamp(m.pitch*1.9)}
-   const rot=d.advance(m.dial,key?dt*hor*5:0)
+   const rot=fallback?{value:x*7,detent:Math.round(x*7)}:d.advance(m.dial,key?dt*hor*5:0)
    const hand:Hand={angle:rot.value,detent:rot.detent,x,y,down,tap,
     steady:key?Number(!hor&&!ver&&!down):m.steady,shake:key?0:m.shake,
     u:key?(mouse.x*800+5)/284:drag?.down?drag.x:m.x,
@@ -34,6 +37,7 @@ function control(p:Player,ctx:Context){
 }
 
 export function mount(ctx:Context){
+ let sensorDeadline=2.3
  const {players,audio}=ctx,n=players.length,view=comic(ctx),saved='insidejob-cases'
  const cleared:number[]=JSON.parse(localStorage.getItem(saved)||'[]')
  let s=create(),sent=0,prev='',lastClick=0,wait='',sync=true
@@ -47,6 +51,9 @@ export function mount(ctx:Context){
  return {probe:()=>({...s,v:verb(s)}),
   step(dt:number){
    const t=ctx.now(),v=verb(s),stage=s.stage,k=stage%n
+   for(const p of players)if(t>sensorDeadline&&p.seat&&!p.seq&&p.last?.modes.length){
+    p.layout({...p.last,modes:[]});sync=true
+   }
    const readings=controls.map(c=>c.read(dt,v))
    if(!s.active&&readings[0].choose){s=create((s.job+1)%jobs.length);audio.hit(.5);sync=true}
    const hands=readings.map((_,i)=>readings[(i+k)%n].hand)
@@ -67,14 +74,14 @@ export function mount(ctx:Context){
    hum(86+2*s.alarm,v===4?.035:s.alarm*.0002)
    audio.intensity(v===6?.92:v===0||v===5?.06:.31+s.alarm*.005)
    wait=!s.lamp?'Light · Tilt into the green':!s.pump?'Pump · Keep it green':v!==0&&!s.signal&&n>1?'Spotter · Hold cover':''
-   const tag=[s.active,s.job,s.stage,s.count,s.ready,s.signal,wait].join()
+   const tag=[s.active,s.job,s.stage,s.count,s.detent,s.ready,s.signal,wait].join()
    sync ||= readings.some(r=>r.reset)
-   if(sync||prev!==tag||success||t>=sent&&(n>1||v===1||v===3||v===4)){
+   if(sync||prev!==tag||success||t>=sent&&(players[0].last?.modes.length===0||n>1||v===1||v===3||v===4)){
     prev=tag;sent=t+.148
     const reset=sync
     flush=()=>players.forEach((p,i)=>{
      const role=(i+n-s.stage%n)%n
-     p.face({role,n,v:verb(s),leader:i===0,active:s.active,job:s.job,gate:jobs[s.job].gates[s.count]??0,
+     p.face({role,n,failed:s.failed,touch:!p.last?.modes.length,v:verb(s),leader:i===0,active:s.active,job:s.job,gate:jobs[s.job].gates[s.count]??0,
       dir:s.count%2?-1:1,angle:s.angle,ready:s.ready,x:s.x,y:s.y,tx:s.tx,count:s.count,hold:s.hold,
       signal:s.signal,pressure:s.pressure,goal:.42*Math.sin(s.age*.56+s.job),pop:success,sync:reset,wait})
     })
@@ -88,5 +95,5 @@ export function mount(ctx:Context){
      stat:s.clean+' clean moves in a row · '+cleared.length+' / 5 returned'})
    }
   },
-  render(){flush?.();flush=undefined;view.draw(s,wait)},pause(){},resume(){sync=true;controls.forEach(c=>c.sync())},dispose(){view.dispose()}}
+  render(){flush?.();flush=undefined;view.draw(s,wait)},pause(){},resume(){sensorDeadline=ctx.now()+2.3;sync=true;controls.forEach(c=>c.sync())},dispose(){view.dispose()}}
 }

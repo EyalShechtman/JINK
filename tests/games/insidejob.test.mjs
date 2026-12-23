@@ -26,7 +26,7 @@ test('all five routes playable, including tray dynamics and wire path',()=>{
    if(v===1){a.x=s.tx-s.x;a.y=s.ty-s.y}
    if(v===2||v===4)a.x=s.tx
    if(v===3)[a.u,a.v]=path(job,s.count)[s.hold]
-   a.tap=v===0||v===2&&s.hold>.3
+   a.tap=v===0||v===2&&s.hold>.47
    advance(s,[a],1/60)
   }
   assert.equal(s.stage,7);assert.equal(s.failed,false)
