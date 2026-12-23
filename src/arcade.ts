@@ -222,8 +222,9 @@ function finish(result:Result,best:number){
     row.firstElementChild!.textContent=p.name
     row.firstElementChild!.setAttribute('style','color:'+p.color)
     const wins=night?.wins.get(p.seat)
+    const score=result.scores?.[p.seat]
     row.lastElementChild!.textContent=wins!==undefined?wins+(wins===1?' win':' wins'):
-      String(result.scores?.[p.seat]??(winners.includes(p)||order.length===1?result.score+' '+(result.unit||'points'):'Played'))
+      typeof score==='number'?score+' '+(result.unit||'pts'):score??(order.length===1?result.score+' '+(result.unit||'points'):'—')
     overlay.querySelector('#standings')!.append(row)
   }
   if(!night&&best>0)overlay.querySelector('small')!.textContent='Best · '+best+' '+(result.unit||'points')
