@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {path,jobs} from './rules.ts'
 const probe=host=>host.evaluate(()=>window.arcade.session.game.probe())
-export default async function play({host,phones,n,shot,touch,wait,pair,sample,command,noSensors}){
+let benchmark=false
+export async function busy(){benchmark=true}
+export default async function play({host,phones,n,shot,touch,wait,pair,sample,command,noSensors,measure}){
  const skip=dt=>host.evaluate(dt=>window.arcade.session.advance(dt),dt)
  const press=async(i,id='action')=>{
   await touch(i,id,.5,.5,'pointerdown');await wait(42);await touch(i,id,.5,.5,'pointerup');await wait(68)
@@ -92,6 +94,20 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
    await pose(i,.26*Math.sin((s.age+.22)*.91)-s.x-.21*s.vx,.23*Math.cos((s.age+.22)*.75)-s.y-.21*s.vy)
    await wait(66);await skip(.39)
   }
+  if(s.v===4&&benchmark&&s.age>2){
+   benchmark=false
+   const run=measure(10),start=Date.now()
+   while(Date.now()-start<10050){
+    const state=await probe(host)
+    await Promise.all([pose(i,state.tx+.038*Math.sin(state.age*3)),pose((i+2)%n,.42*Math.sin(state.age*.56))])
+    if(pumping?state.pressure>.62:state.pressure<.35){
+     pumping=!pumping;await touch(pump,'action',.5,.5,pumping?'pointerdown':'pointerup')
+    }
+    await wait(69)
+   }
+   await run
+   continue
+  }
   if(s.v===2||s.v===4){
    await pose(i,s.tx);await wait(82);await skip(.46)
    if(s.v===2&&(await probe(host)).hold>.45)await press(i)
@@ -118,21 +134,61 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
  await host.waitForSelector('#overlay')
  await Promise.all(phones.map(p=>p.waitForSelector('[data-id=again]')))
  await shot('results')
+ if(command==='check'){
+  await phones[0].tap('[data-id=again]')
+  await host.waitForFunction(()=>!document.querySelector('#overlay')&&window.arcade.session?.game.probe().stage===0)
+ }
 }
 
-export async function frame({host,n,sample,touch,wait},i){
- if(!n||i%3)return
+// Capture a real run. Cuts follow the moments we reach each room, not a
+// prerecorded timeline, so waiting on a motion packet cannot shift the edit.
+export const cuts=[[0,222]]
+let room=0,entered=0,trace=false
+export async function frame({host,sample,touch,wait},i){
+ if(i===0)await host.addStyleTag({content:`
+  #pause{display:none!important}
+  body{background:#211d39!important}
+  body:has(#filmPad):not(.cinema) #stage{transform:translateX(-10vw) scale(.79);transform-origin:center}
+  #filmPad{width:18.5vw!important;right:1vw!important;bottom:12vh!important;border-color:#ffe6a1!important}
+  .cinema #filmPad{display:none!important}`})
+ if(i%6)return
  const s=await probe(host)
- if(n>2)await sample((s.stage+2)%n,{gamma:13*Math.sin(s.age*.56)})
- if(n>3&&i%120===0)await touch((s.stage+3)%n,'action',.5,.5,i%480?'pointerup':'pointerdown')
- if(s.v===0){
-  const target=jobs[s.job].gates[s.count],lead=n>1?1:0
-  if(s.near&&s.ready&&s.pop===0&&i%60===0){
-   await touch(lead,'action',.5,.5,'pointerdown')
-   await wait(40);await touch(lead,'action',.5,.5,'pointerup')
-  }else if(!s.near)await sample(0,{alpha:-15*(s.angle+Math.sign(target-s.angle)*Math.min(.18,Math.abs(target-s.angle)))})
- }else if(s.v===1){
-  if(n>1)await touch(2%n,'action',.5,.5,'pointerdown')
-  await sample(1%n,{gamma:30*(s.tx-s.x),beta:30*(s.ty-s.y)})
+ if(s.failed)throw Error('Capture failed at '+i)
+ if(s.v!==room){
+  entered=i;room=s.v
+  console.log('Cut',room,entered)
+  const offset=[0,14,21,26,170,108,0,4][room]
+  cuts.push([i+offset,i+offset+[0,78,84,126,174,111,113,161][room]])
+  await host.evaluate(full=>document.body.classList.toggle('cinema',full),![0,3].includes(room))
  }
+ const age=i-entered
+ const set=async()=>{
+  await touch(0,'action',.5,.5,'pointerdown');await wait(40)
+  await touch(0,'action',.5,.5,'pointerup');await wait(18)
+ }
+ if(room===0){
+  const target=jobs[0].gates[s.count],angle=s.angle+Math.max(-.77,Math.min(.77,target-s.angle))
+  await sample(0,{alpha:-15*angle});await wait(41)
+  if(s.near&&age>=66+s.count*78&&s.pop===0)await set()
+ }else if(room===1&&age%18===0){
+  await sample(0,{gamma:30*(.26*Math.sin((s.age+.14)*.91)-s.x-.21*s.vx),beta:30*(.23*Math.cos((s.age+.14)*.75)-s.y-.21*s.vy)})
+  await wait(47)
+ }else if(room===2){
+  if(!s.near){await sample(0,{gamma:30*s.tx,beta:0});await wait(50)}
+  if(s.hold>.55&&!s.pop)await set()
+ }else if(room===3){
+  if(s.pop&&trace){await touch(0,'trace',.5,.5,'pointerup');trace=false}
+  if(!s.pop&&age%18===0){
+   const [x,y]=path(0,s.count)[s.hold]
+   await touch(0,'trace',.5+x/2,.5+y/2,trace?'pointermove':'pointerdown')
+   trace=true;await wait(43)
+  }
+ }else if(room===4){
+  if(trace){await touch(0,'trace',.5,.5,'pointerup');trace=false}
+  if(!s.near||age<360){
+   const desired=s.x+Math.max(-.13,Math.min(.13,s.tx-s.x))
+   await sample(0,{gamma:30*desired});await wait(40)
+  }
+ }
+ if(i===9594&&room!==7)throw Error('Short capture, reached room '+room)
 }

@@ -47,6 +47,8 @@ export function mount(ctx:Context){
   return control(p,ctx)
  })
  audio.theme([43,50,55,58,62,65,62,53],104)
+ // Offline highlights have no access to the private pad speaker.
+ const record=audio.context instanceof OfflineAudioContext
  const hum=audio.loop()
  return {probe:()=>({...s,v:verb(s)}),
   step(dt:number){
@@ -65,7 +67,7 @@ export function mount(ctx:Context){
     if(stage!==s.stage)controls.forEach(c=>c.clear())
    }
    if(s.warning>warning){audio.tone(277,.47,.17,110,'triangle');players[k].haptic(90)}
-   if(v===0&&!players[0].seat&&lastClick!==s.detent){
+   if(v===0&&(record||!players[0].seat)&&lastClick!==s.detent){
     lastClick=s.detent;audio.tone(s.near?1240:distance(s.gate,s.detent)<2?830:660,.105,.19,420)
    }
    if(v===3&&hands[0].down&&s.hold>0&&s.hold!==lastClick){

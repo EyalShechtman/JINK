@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-export default async function play({host,phones,n,shot,touch,wait,pair,sample,command,noSensors}){
+let benchmark=false
+export async function busy(){benchmark=true}
+export default async function play({host,phones,n,shot,touch,wait,pair,sample,command,noSensors,measure}){
  const read=()=>host.evaluate(()=>window.arcade.session.game.probe())
  const skip=dt=>host.evaluate(dt=>window.arcade.session.advance(dt),dt)
  const until=async state=>{
@@ -23,16 +25,40 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
  if(command==='check'&&n){
   await pair(0,true);await host.click('#overlay button:enabled');await wait(360)
  }
- await until('bite')
  if(n){
-  if(!noSensors)for(let j=0;j<4;j++){await Promise.all(phones.map((_,i)=>sample(i,{a:[0,11,4]})));await wait(15)}
-  await hand('pointerdown')
- }else await host.keyboard.down('Space')
+  // Let each person strike on their own nibble. Skipping to the first bite
+  // can otherwise leave the slower fish behind.
+  const hooked=new Set()
+  for(let k=0;k<65&&hooked.size<n;k++){
+   const list=await read()
+   await Promise.all(list.map(async(f,i)=>{
+    if(f.state==='fight')hooked.add(i)
+    if(f.state==='bite'){
+     if(!noSensors)for(let j=0;j<4;j++){await sample(i,{a:[0,11,4]});await wait(15)}
+     await touch(i,id,.84,.5,'pointerdown')
+    }
+   }))
+   await wait(70)
+  }
+  assert.equal(hooked.size,n)
+ }else{await until('bite');await host.keyboard.down('Space')}
  await until('fight');await wait(170);await shot('fight')
  if(n){
-  await hand('pointerdown')
+  let angle=0
+  if(benchmark){
+   const run=measure(10),start=Date.now()
+   while(Date.now()-start<10050){
+    const t=(Date.now()-start)/1000
+    angle=t*1.28+Math.max(0,t-8)*3.2
+    await Promise.all([hand('pointermove',.5+.37*Math.cos(angle),.5+.37*Math.sin(angle)),
+      ...phones.map((_,i)=>sample(i,{gamma:11*Math.cos(t*2+i),beta:7*Math.sin(t*3)}))])
+    await wait(53)
+   }
+   await run
+  }
   for(let j=1;j<=175;j++){
-   await hand('pointermove',.5+.37*Math.cos(j*.39),.5+.37*Math.sin(j*.39))
+   angle+=.39
+   await hand('pointermove',.5+.37*Math.cos(angle),.5+.37*Math.sin(angle))
    await wait(39)
    if(j%4===0){
     const list=await read()
@@ -53,22 +79,57 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
  }else if(n>1)await skip(181)
  else {await host.keyboard.down('KeyF');await skip(.04);await host.keyboard.up('KeyF')}
  await host.waitForSelector('#overlay');await Promise.all(phones.map(p=>p.waitForSelector('[data-id=again]')));await shot('results')
+ if(command==='check'&&n){
+  await phones[0].tap('[data-id=again]')
+  await host.waitForFunction(()=>!document.querySelector('#overlay')&&window.arcade.session?.game.probe()[0].casts===0)
+ }
 }
 
-export async function frame({host,sample,touch,n,wait},i){
- const fish=await host.evaluate(()=>window.arcade.session.game.probe())
- for(let j=0;j<n;j++){
-  const f=fish[j]
-  if(i===2)await touch(j,'spool',.8,.5)
-  if(i===16||f.state==='bite'){
-   for(let k=0;k<5;k++){await sample(j,{a:[1,10,4]});await wait(15)}
-   if(i===16)await touch(j,'spool',.8,.5,'pointerup')
-  }
-  if(f.state==='fight'&&i%3===0){
-   await sample(j,{gamma:-f.run*27})
-   const a=f.age*8
-   await touch(j,'spool',.5+.36*Math.cos(a),.5+.36*Math.sin(a),f.age<.08?'pointerdown':'pointermove')
-  }
-  if(f.state==='landed'&&f.age<.03)await touch(j,'spool',.8,.5,'pointerup')
+
+let winding=0,hooked=false,done=false,opened=0
+export const cuts=[[0,1020]]
+export async function frame({host,sample,touch,wait},i){
+ if(i===0){
+  await host.addStyleTag({content:`
+   #pause{display:none!important}
+   #filmPad{width:14vw!important;right:1.7vw!important;bottom:6vh!important;border-color:#fff1c1!important}
+   .cinema #filmPad{display:none!important}`})
+  await sample(0,{gamma:35,beta:10});await wait(110)
+  await touch(0,'spool',.83,.5,'pointerdown')
  }
+ if(i%3||done)return
+ const [f]=await host.evaluate(()=>window.arcade.session.game.probe())
+ const tap=async id=>{
+  await touch(0,id,.5,.5,'pointerdown');await wait(44);await touch(0,id,.5,.5,'pointerup');await wait(20)
+ }
+ if(i===3||i===12)await tap('change')
+ if(i===30){
+  for(let k=0;k<6;k++){await sample(0,{a:[16,12,0],gamma:36,beta:0});await wait(14)}
+  await touch(0,'spool',.83,.5,'pointerup')
+ }
+ if(i===69)await sample(0,{gamma:4,beta:0})
+ if(f.state==='bite'&&f.age>.36){
+  for(let k=0;k<4;k++){await sample(0,{a:[0,12,5],beta:24});await wait(16)}
+  await touch(0,'spool',.84,.5,'pointerdown')
+ }
+ if(f.state==='fight'){
+  if(!hooked)console.log('Strike',i,f.id,f.size)
+  hooked=true
+  await sample(0,{gamma:-f.run*29,beta:8+4*Math.sin(f.age*4)})
+  winding+=f.stress>.66?.08:.322
+  await touch(0,'spool',.5+.36*Math.cos(winding),.5+.36*Math.sin(winding),'pointermove')
+ }
+ if(f.state==='lost')throw Error('Fish lost')
+ if(f.state==='landed'&&hooked){
+  console.log('Landing',i)
+  hooked=false
+  await touch(0,'spool',.84,.5,'pointerup')
+  await host.evaluate(()=>document.body.classList.add('cinema'))
+ }
+ if(f.state==='ready'&&f.count){
+  if(!opened&&i<836){await tap('journal');opened=i}
+  if(i>=894||!opened){await tap('contest');done=true}
+ }
+ if(i===1017&&!done)throw Error('No finish on film')
+
 }
