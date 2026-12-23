@@ -64,7 +64,10 @@ export function coupe(scene:T.Scene,color:number,animal:Animal,ghost=false){
   })
   if(ghost){
     const transparent=new T.MeshBasicMaterial({color:0x76ffee,transparent:true,opacity:.22,depthWrite:false})
-    root.traverse(o=>{if(o instanceof T.Mesh)o.material=transparent})
+    root.traverse(o=>{
+      if(o instanceof T.Sprite||o instanceof T.Mesh&&o.geometry instanceof T.PlaneGeometry)o.visible=false
+      else if(o instanceof T.Mesh)o.material=transparent
+    })
   }
   return {root,animate(c:Car,t:number,preview:boolean){
     shell.rotation.z=c.load*.105

@@ -48,9 +48,10 @@ export function pass(scene:T.Scene,route:number,random:()=>number){
     const a=heading(s+1,route)
     nodes.push(nodes.at(-1)!.clone().add(new T.Vector3(2*Math.sin(a),-.15/(route+1)+.11*Math.cos(s/62),-2*Math.cos(a))))
   }
+  const centre=new T.CatmullRomCurve3(nodes,false,'catmullrom')
   function point(s:number,x=0,y=0){
-    const f=(s+30)/2,i=Math.floor(f),a=heading(s,route)
-    return nodes[i].clone().lerp(nodes[i+1],f-i).add(new T.Vector3(Math.cos(a)*x,y-x*bend(s,route)*.1,Math.sin(a)*x))
+    const f=(s+30)/2,a=heading(s,route)
+    return centre.getPoint(f/(nodes.length-1)).add(new T.Vector3(Math.cos(a)*x,y-x*bend(s,route)*.1,Math.sin(a)*x))
   }
   const basic=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   const sections:T.Group[]=[]

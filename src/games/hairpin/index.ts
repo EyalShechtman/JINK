@@ -76,7 +76,7 @@ export function mount(ctx:Context){
       return {wheel:p.seat?p.input.wheel:kb.axis('ArrowLeft','ArrowRight')*.78,
         gas:p.seat?b.gas?.down?1-.67*Math.max(0,b.gas.y):Number(!!b.throttle?.down):Number(kb.keys.has('ArrowUp')||kb.mouse.down),
         brake:!!(b.stop?.down||running&&(b.mode?.down||b.course?.down)||kb.keys.has('Space')||kb.keys.has('ArrowDown')),
-        push:pressed(p,'push')||pressed(p,'boost')||p.events.some(e=>e.type==='flick'&&e.direction[2]<-.35)||p.input.jolt>.63||kb.keys.has('KeyB')}
+        push:pressed(p,'push')||pressed(p,'boost')||p.events.some(e=>e.type==='flick'&&e.direction[2]<-.35)||p.input.jolt>.63&&p.input.jolt<1||kb.keys.has('KeyB')}
     })
     if(!running&&inputs.some(u=>u.gas)){
       running=true;audio.tone(392,.38,.09,784)
@@ -178,7 +178,7 @@ export function mount(ctx:Context){
       const intro=running||ctx.reduced?0:1
       models.forEach((model,j)=>{
         const other=cars[j]
-        model.root.visible=!!other&&(i===j||other.s>=c.s-2.1||Math.abs(other.x-c.x)>3.2)
+        model.root.visible=(!trial||!j)&&!!other&&(i===j||other.s>=c.s-2.1||Math.abs(other.x-c.x)>3.2)
       })
       camera.position.copy(course.point(c.s-7.25,c.x*.94+intro*(n>1?.45:1.45),3.02+Math.min(.8,c.v*.018)))
       camera.lookAt(course.point(c.s+6,c.x*.88,1.35))
