@@ -53,7 +53,7 @@
 .sign:nth-child(6n+2){grid-column:span 3}
 .sign:nth-child(6n+3){transform:rotate(.8deg)}
 .sign img,.sign video,.scene img,.scene video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.sign div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:start;justify-content:end;color:var(--paper);padding:1em;background:linear-gradient(transparent 35%,#191533ef);text-shadow:0 .12em .07em #1b1438}
+.sign div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:start;justify-content:end;color:var(--paper);padding:1em;background:linear-gradient(transparent 26%,#19153380 58%,#14102ef5 94%);text-shadow:0 .12em .07em #1b1438}
 .sign span{margin-bottom:auto;border-radius:5em;padding:.25em .6em;background:var(--ink);font-size:.85em}
 .sign h3{font-size:2.15em}
 .sign small{font-size:.91em;color:#ffdf7e}

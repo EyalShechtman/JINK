@@ -5,7 +5,7 @@ import './site.css'
 declare const __MEDIA__:string[]
 export const list=listings(games)
 const poster=(g:Listing)=>__MEDIA__.includes(g.poster)?g.poster:'/art/'+g.slug+'.webp'
-const clip=(g:Listing)=>[g.video.replace('.mp4','-loop.mp4'),g.video].find(v=>__MEDIA__.includes(v))||(g.slug==='court'?'/art/court.mp4':'')
+const clip=(g:Listing)=>[g.video.replace('.mp4','-loop.mp4'),g.video].find(v=>__MEDIA__.includes(v))||(g.slug==='court'||g.slug==='table'?'/art/court.mp4':'')
 const brand='<a href="/" class="brand" aria-label="Jink home">'+logo+'JINK</a>'
 const qr='<aside id="ticket"><img alt="Scan to pair"><div><h2>Scan to play</h2><span>Or enter at <a href="/pad/">/pad/</a></span><strong>····</strong></div></aside><div id="chips"></div>'
 const nav='<nav class="top">'+brand+'<a href="/#games">Games</a><a href="/#how">How to play</a><a class="night" href="/#night">Game Night</a></nav>'
@@ -99,6 +99,7 @@ export function site(root:HTMLElement,g:Listing|undefined,available:boolean,lead
   const visible=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries)if(isIntersecting){
       const img=target as HTMLImageElement
+      img.onerror=()=>{img.onerror=null;img.src='/art/'+img.closest<HTMLElement>('.sign')!.dataset.slug+'.webp'}
       img.src=img.dataset.src!
       visible.unobserve(img)
     }
@@ -110,6 +111,7 @@ export function site(root:HTMLElement,g:Listing|undefined,available:boolean,lead
     if(!src||matchMedia('(prefers-reduced-motion: reduce)').matches)continue
     const video=document.createElement('video')
     video.loop=video.muted=video.playsInline=true
+    video.onerror=()=>{video.hidden=true}
     function play(){if(!video.src){video.src=src!;el.append(video)}video.hidden=false;void video.play().catch(()=>{})}
     function pause(){video.pause();video.hidden=true}
     for(const e of ['mouseenter','focus','aim'])el.addEventListener(e,play)

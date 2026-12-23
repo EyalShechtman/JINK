@@ -59,3 +59,9 @@ form button{font-size:1.22em;padding:.85em .4em;background:#ffce46}
 @media(max-height:700px){.welcome{display:none}.menu .padArt{max-height:20%}}
 @media(orientation:landscape){.welcome,.menu .padArt{display:none}.menu section{flex-direction:row}.menu section button{font-size:5vmin;flex:1}.menu .gesture{display:none}}
 main.menu section [data-id=substitute]{min-height:20svh}
+.menu header span{max-width:47%;line-height:1}
+@media(orientation:landscape){
+ .menu:has([data-id=select]){padding-left:45vw}
+ .menu:has([data-id=select]) .padArt{display:block;position:absolute;left:3vw;width:39vw;max-height:78vh;top:50%;transform:translateY(-50%)}
+ .menu:has([data-id=select]) header svg{display:none}
+}

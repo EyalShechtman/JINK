@@ -19,7 +19,7 @@ const info:Record<string,[string,string,string,string]>={
 }
 export function listings(games:Meta[]):Listing[]{
   const court=games.find(g=>g.slug==='court')!
-  const table:Meta={...court,slug:'table',name:'Table Tennis',role:'paddle',pitch:'Short, quick rallies on a rooftop table.',colors:['#11bab0','#124e70'],steps:['Hold the phone upright','Make a short stroke']}
+  const table:Meta={...court,slug:'table',poster:'/media/table.jpg',name:'Table Tennis',role:'paddle',pitch:'Short, quick rallies on a rooftop table.',colors:['#11bab0','#124e70'],steps:['Hold the phone upright','Make a short stroke']}
   const all=[...games,table]
   return ['tilthouse','hairpin','court','lasttrain','updraft','nightlanes','paperblade','dustup','insidejob','kitearrow','southpaw','nightcatch','table','standoff','skylinks',...all.map(g=>g.slug).filter(k=>!info[k])].flatMap(slug=>{
     const game=all.find(g=>g.slug===slug)

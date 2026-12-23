@@ -8,19 +8,16 @@ a{color:inherit;text-decoration:none}
 #overlay{background:#191536c9;display:grid;place-content:center;text-align:center;gap:1em;z-index:5}
 #overlay h1{font-size:9vmin;color:#ffcd45}
 #overlay p{font-size:4vmin}
-#pause{position:fixed;right:2vmin;top:2vmin;font-size:2.7vmin;z-index:3}
-#overlay.results,#ballot{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:1.55vmin;background:radial-gradient(ellipse at 50% 30%,#534274,#211d43 72%);min-height:100dvh;padding:2vmin}
+#pause{position:fixed;right:2vmin;top:2vmin;z-index:3}
+#ballot{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:1.55vmin;background:radial-gradient(ellipse at 50% 30%,#534274,#211d43 72%);min-height:100dvh;padding:2vmin}
 #overlay.results h1,#ballot h1{font-size:clamp(32px,7vmin,150px);color:#ffce45;max-width:94vw}
-#overlay.results p{font-size:3.2vmin}
-#podium{width:min(95vw,120vmin);height:36vmin}
 #podium canvas{position:static;width:100%;height:100%}
 #options{display:flex;gap:1em;flex-wrap:wrap;justify-content:center;margin:5vmin}
 #options h2{background:var(--cream);color:var(--ink);padding:1em;border-radius:1em}
 #ballot a,#overlay a{padding:.5em;text-decoration:underline}
 #overlay.results{overflow:auto;justify-content:safe center;overflow-wrap:anywhere}
-#standings{max-width:90vw}
 #pause{font:800 1.95vmin 'Nunito Variable';background:#191636b8;color:var(--cream);border-radius:2em;box-shadow:none;padding:.32em .8em}
-#overlay.results{display:grid;grid-template-columns:48% 48%;align-content:center;gap:2%;background:linear-gradient(100deg,#14133459,color-mix(in srgb,var(--base) 80%,#191432aa) 64%,#16132cee);padding:4vmin;text-align:left}
+#overlay.results{display:grid;align-items:center;grid-template-columns:48% 48%;align-content:safe center;gap:2%;background:#171537a8;background:linear-gradient(100deg,#14133459,color-mix(in srgb,var(--base) 80%,#191432aa) 64%,#16132cee);padding:4vmin;text-align:left}
 #overlay.results section{position:relative;z-index:1;display:grid;gap:1.7vmin;justify-items:start;text-shadow:0 .13em .3em #100d30}
 #overlay.results h2{font-size:3vmin}
 #overlay.results h1{font-size:clamp(32px,7.4vmin,144px);line-height:1}

@@ -24,6 +24,7 @@ export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finis
   const screen=display(root),audio=mixer(),ui=hud(root)
   const key='jink-best-'+meta.slug
   let elapsed=0,previous=clock(),acc=0,paused=false,done=false,frame=0
+  let stepping=false
   const best=()=>Number(localStorage.getItem(key))||0
   const ctx:Context={meta,players,screen,audio,ui,art,math,cameraRig,signal,best,
     now:()=>elapsed,random:randomSource(seed),keyboard:keyboard(signal),
@@ -33,9 +34,11 @@ export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finis
       done=true
       localStorage.setItem(key,String(Math.max(result.score,best())))
       audio.dispose()
+      if(!stepping)game?.render(0)
       finish(result,best())
     }}
-  const game=mod.mount(ctx)
+  let game:Game
+  game=mod.mount(ctx)
   const step=1/60
   function advance(dt:number,render=true){
     if(paused||done)return
@@ -43,7 +46,7 @@ export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finis
     acc+=dt
     while(acc>=step&&!done){
       elapsed+=step
-      audio.step(step);game.step(step)
+      stepping=true;audio.step(step);game.step(step);stepping=false
       players.forEach(p=>{p.events.length=p.custom.length=0})
       acc-=step
     }

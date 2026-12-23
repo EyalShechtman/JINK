@@ -147,6 +147,21 @@ function control({id,label,kind,color,region,width,height,hidden}:Control){
   b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{if(pointer===e.pointerId)release()}
   return b
 }
+declare const __MEDIA__:string[]
+let preview=''
+function showPoster(slug:string){
+  const art=main.querySelector<HTMLImageElement>('.padArt')
+  if(!art)return
+  const g=meta(slug)
+  const fallback='/art/'+(g?.slug||(slug==='table'?'table':'jink'))+'.webp'
+  art.onerror=()=>{art.onerror=null;art.src=fallback}
+  const poster=g?.poster||(slug==='table'?'/media/table.jpg':'')
+  art.src=__MEDIA__.includes(poster)?poster:fallback
+  if(layout?.slug==='arcade'&&has('pointer')){
+    main.querySelector('header span')!.textContent=g?.name||(slug==='table'?'Table Tennis':'Jink City')
+    main.querySelector('[data-id=select]')!.textContent=g?'Choose '+g.name:'Choose'
+  }
+}
 function draw(){
   if(!layout)return
   releases.forEach(f=>f())
@@ -165,7 +180,7 @@ function draw(){
     main.querySelector('header b')!.textContent=name.value&&name.value!==pet.value?name.value+' · '+pet.value:pet.value
     const art=document.createElement('img')
     art.className='padArt';art.alt=''
-    art.src='/art/'+(game?.slug||'jink')+'.webp'
+
     zone.before(art)
     if(standby)zone.textContent='Keep this tab open.'
   }
@@ -184,6 +199,7 @@ function draw(){
   if((menu||standby)&&!layout.modes.length)main.querySelector('footer button')!.setAttribute('hidden','')
   if(!lock) main.querySelector('footer')!.append('Tap to stay awake')
   statusText()
+  showPoster(layout.slug==='arcade'&&has('pointer')?preview:layout.slug)
   void face.show(layout,missing)
 }
 function statusText(){
@@ -196,10 +212,13 @@ function receive(_:number,e:EventFrame){
     const changed=layout?.slug!==e.slug||layout.landscape!==e.landscape
     const same=layout&&JSON.stringify({...layout,status:undefined,private:undefined})===JSON.stringify(next)
     layout=e
-    if(changed)center()
+    if(changed){preview='';center()}
     if(same){statusText();void face.show(e,missing)}else draw()
   }
-  if(e.type==='face')face.event(e.state)
+  if(e.type==='face'){
+    if(layout?.slug==='arcade'&&typeof e.state.preview==='string')showPoster(preview=e.state.preview)
+    else face.event(e.state)
+  }
   if(e.type==='sound')tone(e.hz,e.duration)
   if(e.type==='haptic'){
     if(!navigator.vibrate?.(e.pattern))tone(115,.1)

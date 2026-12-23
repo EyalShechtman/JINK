@@ -49,7 +49,7 @@ export function display(container:HTMLElement){
     gl.setScissorTest(true);gl.setViewport(x,y,width,h);gl.setScissor(x,y,width,h)
     return width/h
   }
-  return {gl,view,resize,
+  return {gl,view,resize,get hasScene(){return scenes.size>0},
     draw(scene:T.Scene,camera:T.Camera,index=0,count=1){
       scenes.add(scene)
       const aspect=view(index,count)

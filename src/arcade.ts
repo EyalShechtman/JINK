@@ -55,6 +55,8 @@ const link=connect({role:'host'},(roster,t)=>{
     const next=document.elementFromPoint(x,y)?.closest<HTMLElement>('a,button,summary')??null
     if(target!==next){
       target?.classList.remove('aim');target?.dispatchEvent(new Event('unaction'))
+      const focus=next?.dataset.slug
+      if(focus!==target?.dataset.slug)p.face({preview:focus||''})
       target=next
       target?.classList.add('aim');target?.dispatchEvent(new Event('aim'))
       if(target&&performance.now()-focusTime>100){p.haptic(9);p.sound(650,.055);focusTime=performance.now()}
@@ -244,7 +246,10 @@ function finish(result:Result,best:number){
   // The SDK renders the final step before yielding. Copy it before WebGL clears its buffer.
   queueMicrotask(()=>{
     if(!overlay.isConnected||!session)return
-    const canvas=session.ctx.screen.gl.domElement
+    const screen=session.ctx.screen
+    // A canvas-only game paints on the stage instead of using the shared renderer.
+    const canvas=screen.hasScene?screen.gl.domElement:document.querySelector<HTMLCanvasElement>('#stage canvas:last-of-type')!
+    if(!canvas)return
     const still=document.createElement('canvas')
     still.width=canvas.width;still.height=canvas.height
     still.getContext('2d')!.drawImage(canvas,0,0)
