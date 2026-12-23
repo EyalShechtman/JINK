@@ -1,6 +1,8 @@
 import './arcade.css'
 import QRCode from 'qrcode'
-import {meta,games,gesture,logo} from './sdk/catalog'
+import {site,list} from './hub/site'
+import {Season,card,winner} from './hub/night'
+import {meta} from './sdk/catalog'
 import {connect} from './sdk/link'
 import {Player} from './sdk/player'
 import {unlock} from './sdk/audio'
@@ -10,6 +12,9 @@ const main=document.querySelector('main')!
 const seats=new Map<number,Player>()
 let game:Meta|undefined,session:ReturnType<typeof run>|undefined,paused=false,ended=false,loading=0
 let url='',code='',qr='',playing:Player[]=[],target:HTMLElement|null=null
+let teardown=()=>{},night:Season|undefined,voting=false,focusTime=0
+let podium:ReturnType<typeof import('./hub/podium').podium>|undefined
+const available=(slug:string)=>!!modules['./games/'+slug+'/index.ts']
 const online=()=>[...seats.values()].filter(p=>p.connected)
 const slug=()=>location.pathname.split('/')[1]
 const link=connect({role:'host'},(roster,t)=>{
@@ -32,19 +37,35 @@ const link=connect({role:'host'},(roster,t)=>{
   const p=seats.get(from)
   if(!p)return
   p.accept(e)
-  if(!session&&!game&&e.type==='motion'&&p===online()[0]){
+  if(voting&&night&&e.type==='control'&&e.down&&e.id.startsWith('vote')){
+    const pick=night.vote(p,Number(e.id.slice(4)))
+    if(pick){
+      voting=false
+      game=pick
+      main.querySelector('h1')!.textContent=pick.name
+      void start(false)
+    }else showVotes()
+    return
+  }
+  if(!session&&!game&&!voting&&e.type==='motion'&&p===online()[0]){
     const el=document.getElementById('cursor')
     if(!el)return
     const x=(p.input.x+1)*innerWidth/2,y=(p.input.y+1)*innerHeight/2
     el.hidden=false;el.style.left=x+'px';el.style.top=y+'px'
-    target?.classList.remove('aim')
-    target=document.elementFromPoint(x,y)?.closest('a')??null
-    target?.classList.add('aim')
+    const next=document.elementFromPoint(x,y)?.closest<HTMLElement>('a,button,summary')??null
+    if(target!==next){
+      target?.classList.remove('aim');target?.dispatchEvent(new Event('unaction'))
+      target=next
+      target?.classList.add('aim');target?.dispatchEvent(new Event('aim'))
+      if(target&&performance.now()-focusTime>100){p.haptic(9);p.sound(650,.055);focusTime=performance.now()}
+    }
+    if(y<24||y>innerHeight-24)scrollBy(0,y<24?-13:13)
   }
   if(e.type==='control'&&e.down){
     if(e.id==='select'&&!session&&!game)target?.click()
     if(e.id==='start'&&game&&!session)void start(false)
-    if(e.id==='again'&&ended)void start(!playing[0]?.seat)
+    if(e.id==='saveCard'&&ended&&night?.over)document.querySelector<HTMLButtonElement>('#overlay button')?.click()
+    if(e.id==='again'&&ended){if(night)nextRound();else void start(!playing[0]?.seat)}
     if(e.id==='pauseGame'&&session&&!ended)pause(!paused)
     if(e.id==='home'&&(paused||ended||!session))go('/')
   }
@@ -52,12 +73,14 @@ const link=connect({role:'host'},(roster,t)=>{
 function layout(p:Player){
   if(!p.connected&&!playing.includes(p))return
   if(session&&!ended&&playing.includes(p)&&!paused)return
+  if(voting)return
   const hub=!game
   const controls=[{kind:'button' as const,id:hub?'select':ended?'again':paused?'pauseGame':'start',
-    label:hub?'Choose':ended?'Rematch':paused?'Resume':'Play'}]
+    label:hub?'Choose':ended?(night?night.over?'Finish':'Next round':'Rematch'):paused?'Resume':'Play'}]
+  if(ended&&night?.over)controls.unshift({kind:'button',id:'saveCard',label:'Save card on TV'})
   if(!hub)controls.push({kind:'button',id:'home',label:'Arcade'})
-  p.layout({slug:game?.slug||'arcade',modes:hub?['pointer']:[],controls:session&&!ended&&!playing.includes(p)?[]:controls,
-    status:hub?'Point at the TV':ended?'Round over':paused?'Paused':session?'Watching this round':game?.name})
+  p.layout({slug:game?.slug||'arcade',modes:hub?['pointer','tilt']:[],controls:session&&!ended&&!playing.includes(p)?[]:controls,
+    status:hub?'Aim at the edges to scroll':ended?'Round over':paused?'Paused':session?'Watching this round':game?.name})
 }
 function update(){
   const chips=document.querySelector('#chips')
@@ -65,61 +88,60 @@ function update(){
     chips.replaceChildren()
     for(const p of online()){
       const el=document.createElement('span')
-      el.style.background=p.color;el.textContent=p.name+' · '+p.animal;chips.append(el)
+      el.style.background=p.color;el.textContent=p.name===p.animal?p.name:p.name+' · '+p.animal;chips.append(el)
     }
     document.querySelector('aside strong')!.textContent=code
     if(qr)document.querySelector<HTMLImageElement>('aside img')!.src=qr
     const play=document.querySelector<HTMLButtonElement>('#start')
     if(play)play.disabled=!online().length
   }
+  if(voting)showVotes()
   if(session&&!ended&&playing.some(p=>!p.connected))pause(true)
   else if(paused)pause(true)
 }
+function clear(){
+  teardown();teardown=()=>{}
+  podium?.stop();podium=undefined
+  session?.dispose();session=undefined
+  main.className=''
+}
 function route(){
   loading++
-  session?.dispose();session=undefined
+  clear()
+  voting=false;night=undefined
   playing=[];paused=ended=false;target=null
-  game=meta(slug())
+  const entry=list.find(g=>g.slug===slug())
+  game=entry
   document.body.style.setProperty('--base',game?.colors[1]||'#263365')
   main.style.setProperty('--accent',game?.colors[0]||'#ff5637')
   document.title=(game?.name||'Motion Arcade')+' · Jink'
-  main.innerHTML='<nav><a href="/">'+logo+' JINK</a></nav><div id="lobby"><article></article><aside>Scan with your phone<img alt="Pair phone">Or enter this at /pad/<strong></strong><div id="chips"></div></aside></div><i id="cursor" hidden></i>'
-  const article=document.querySelector('article')!
-  if(game){
-    article.innerHTML='<h1>'+game.name+'</h1><p>'+game.pitch+'</p><p>'+game.players.join('–')+' players · '+game.minutes+' min</p>'
-    article.append(gesture(game.slug))
-    if(game.slug==='tilthouse'){
-      const hero=document.createElement('img')
-      hero.className='poster'
-      hero.src=game.poster
-      hero.alt=''
-      hero.onerror=()=>hero.remove()
-      article.prepend(hero)
-    }
-    if(modules['./games/'+game.slug+'/index.ts']){
-      article.insertAdjacentHTML('beforeend','<button class="primary" id="start">Play with phones</button><button id="try">Try with keyboard</button><p>'+game.keys+'</p>')
-      document.querySelector<HTMLButtonElement>('#start')!.onclick=()=>start(false)
-      document.querySelector<HTMLButtonElement>('#try')!.onclick=()=>start(true)
-    }
-  }else{
-    article.innerHTML='<h1>Motion Arcade</h1><div id="list"></div>'
-    const list=article.lastElementChild!
-    for(const g of games.filter(g=>g.slug==='court'||modules['./games/'+g.slug+'/index.ts'])){
-      const a=document.createElement('a')
-      a.href='/'+g.slug+'/';a.textContent=g.name;a.style.setProperty('--stripe',g.colors[0]);list.append(a)
-    }
+  teardown=site(main,entry,!!game&&available(game.slug),()=>online()[0],beginNight)
+  const play=document.querySelector<HTMLButtonElement>('#start')
+  if(play){
+    play.onclick=()=>start(false)
+    document.querySelector<HTMLButtonElement>('#try')!.onclick=()=>start(true)
   }
+  const anchor=document.getElementById(location.hash.slice(1))
+  if(anchor)anchor.scrollIntoView();else scrollTo(0,0)
   for(const p of seats.values()){p.reset();if(p.connected)layout(p);else p.last=undefined}
   update()
 }
 function go(path:string){
-  if(path==='/court/'){location.assign(path);return}
-  history.pushState(null,'',path+location.search)
+  if(path.startsWith('/court/')||path.startsWith('/pad/')){location.assign(path);return}
+  const [base,hash]=path.split('#')
+  history.pushState(null,'',base+location.search+(hash?'#'+hash:''))
   route()
 }
 main.onclick=e=>{
   const a=(e.target as HTMLElement).closest('a')
-  if(a&&!e.ctrlKey&&!e.metaKey){e.preventDefault();go(a.pathname)}
+  if(a&&!e.ctrlKey&&!e.metaKey&&a.origin===location.origin&&!a.download){
+    if(a.pathname==='/court/'||a.pathname==='/pad/')return
+    e.preventDefault()
+    if(a.hash&&a.pathname===location.pathname&&!session&&!voting){
+      history.replaceState(null,'',location.pathname+location.search+a.hash)
+      document.getElementById(a.hash.slice(1))?.scrollIntoView()
+    }else go(a.pathname+a.hash)
+  }
 }
 addEventListener('popstate',route)
 addEventListener('keydown',e=>{if(e.code==='Escape'&&session&&!ended)pause(!paused)})
@@ -143,16 +165,59 @@ function pause(value:boolean){
     main.append(overlay)
   }else playing.forEach((p,i)=>{p.reset();if(saved[i])p.layout(saved[i]!)})
 }
+function beginNight(rounds:number){
+  const help=document.querySelector<HTMLElement>('#nightHelp')!
+  if(!online().length){help.textContent='Scan the code at the top to join first.';return}
+  const season=new Season(rounds,online(),list.filter(g=>available(g.slug)))
+  if(!season.games.length){help.textContent='No games fit this group yet.';return}
+  night=season
+  nextRound()
+}
+function nextRound(){
+  if(!night||night.over){go('/');return}
+  loading++;clear();scrollTo(0,0)
+  game=undefined;voting=true;ended=paused=false
+  const choices=night.deal()
+  main.innerHTML='<div id="ballot"><h2>Game Night · Round '+(night.played+1)+' of '+night.rounds+'</h2><h1>Vote on your phones</h1><div id="options"></div><p></p><a href="/">Leave Game Night</a></div>'
+  for(const g of choices){
+    const o=document.createElement('h2');o.textContent=g.name
+    document.querySelector('#options')!.append(o)
+  }
+  for(const p of night.roster)p.layout({slug:'arcade',status:'Vote for round '+(night.played+1),
+    modes:[],controls:[...choices.map((g,i)=>({id:'vote'+i,label:g.name,kind:'button' as const})),{id:'home',kind:'button',label:'Leave'}]})
+  showVotes()
+}
+function showVotes(){
+  if(!night||!voting)return
+  const waiting=night.roster.filter(p=>!p.connected||!night!.votes.has(p.seat))
+  main.querySelector('p')!.textContent='Waiting for '+waiting.map(p=>p.name).join(', ')
+  main.querySelectorAll('#options h2').forEach((o,i)=>{
+    o.textContent=night!.choices[i].name+' · '+[...night!.votes.values()].filter(v=>v===i).length
+  })
+}
 function finish(result:Result,best:number){
   ended=true
+  const seat=winner(playing,result)
+  night?.score(seat)
   seats.forEach(layout)
   const overlay=document.createElement('div')
-  overlay.id='overlay'
-  overlay.innerHTML='<h2>'+game!.name+'</h2><h1></h1><p></p><h2>Best · '+best+'</h2><button>Rematch</button><a href="/">Back to arcade</a>'
-  overlay.querySelector('h1')!.textContent=result.title
+  overlay.id='overlay';overlay.className='results'
+  overlay.innerHTML='<h2></h2><h1></h1><div id="podium"></div><p></p><div id="standings"></div><button></button><a href="/">Back to arcade</a>'
+  overlay.querySelector('h2')!.textContent=night?'Game Night · '+night.played+' / '+night.rounds:game!.name
+  overlay.querySelector('h1')!.textContent=night?.over?night.champions.map(p=>p.name).join(' + ')+(night.champions.length>1?' win':' wins')+' Game Night':result.title
   overlay.querySelector('p')!.textContent=result.stat
-  overlay.querySelector('button')!.onclick=()=>start(!playing[0].seat)
+  const order=night?.order()??playing
+  overlay.querySelector('#standings')!.textContent=night?order.map(p=>p.name+' '+night!.wins.get(p.seat)).join('   ·   '):'Best · '+best+' '+(result.unit||'points')
+  const button=overlay.querySelector('button')!
+  button.textContent=night?night.over?'Save champion card':'Next round':'Rematch'
+  button.disabled=!!night?.over
+  button.onclick=()=>{if(night?.over){podium?.draw();card(night,overlay)}else if(night)nextRound();else void start(!playing[0].seat)}
   main.append(overlay)
+  void import('./hub/podium').then(mod=>{
+    if(!overlay.isConnected)return
+    button.disabled=false
+    podium=mod.podium(overlay.querySelector('#podium')!,order,night?.over?night.champions.map(p=>p.seat):seat===undefined?order.map(p=>p.seat):[seat])
+  })
 }
 async function start(keys:boolean){
   if(!game)return
@@ -161,14 +226,15 @@ async function start(keys:boolean){
   const id=++loading
   const [mod,sdk]=await Promise.all([load(),import('./sdk')])
   if(id!==loading||(!keys&&!online().length))return
-  session?.dispose()
+  clear();scrollTo(0,0)
   ended=paused=false
-  playing=keys?[new Player({seat:0,animal:'Fox',name:'Player',connected:true},()=>{})]:online().slice(0,game.players[1])
+  playing=keys?[new Player({seat:0,animal:'Fox',name:'Player',connected:true},()=>{})]:night?.roster??online().slice(0,game.players[1])
   main.innerHTML='<div id="stage"></div><button id="pause">Pause</button>'
   document.querySelector<HTMLButtonElement>('#pause')!.onclick=()=>pause(true)
   playing.forEach(p=>p.reset())
   session=sdk.run(mod,document.querySelector('#stage')!,game,playing,finish)
   seats.forEach(layout)
+  update()
 }
 if(new URLSearchParams(location.search).has('harness'))Object.assign(window,{arcade:{get session(){return session},get url(){return url},seats,go,pause}})
 route()
