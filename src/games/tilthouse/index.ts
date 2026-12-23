@@ -80,7 +80,7 @@ function lane(ctx:Context,p:Player,index:number){
     pivot.position.y=ctx.reduced?0:-entry*entry*18+Math.sin(kick*69)*kick*.67
     if(impact>1&&quiet<=0){
       quiet=.09;hits++;kick=Math.min(.12,impact*.018)
-      p.haptic(12);audio.hit(.15+impact*.055)
+      p.face({bump:impact});p.haptic(12);audio.hit(.15+impact*.055)
       if(!ctx.reduced)bits.burst(marble.position,4,art.cream,1.8)
     }
     if(speed>5&&!ctx.reduced&&Math.floor(t*60)%3===0)bits.burst(marble.position,1,art.cream,.75)

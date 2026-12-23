@@ -44,7 +44,7 @@ export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finis
     while(acc>=step&&!done){
       elapsed+=step
       audio.step(step);game.step(step)
-      players.forEach(p=>p.events.length=0)
+      players.forEach(p=>{p.events.length=p.custom.length=0})
       acc-=step
     }
     if(render||done)game.render(acc/step)
@@ -72,3 +72,4 @@ export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finis
       root.replaceChildren()
     }}
 }
+export type {FaceAPI,Face} from './face'

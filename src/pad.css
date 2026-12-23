@@ -33,3 +33,10 @@ main.flash{box-shadow:inset 0 0 0 3vmin #ffe97e}
 .driving section{display:flex;justify-content:space-between}
 .driving section button{width:27%;font-size:5vmin}
 .driving .gesture{display:none}
+main{isolation:isolate}
+.face{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+main.faced .wheel,main.bare :is(header,.gesture,#status,#private,footer){display:none}
+main .hit,main .placed{position:absolute;z-index:3;touch-action:none}
+main .hit{opacity:0}
+main.bare section:empty{pointer-events:none}
+main.bare .placed{display:block}

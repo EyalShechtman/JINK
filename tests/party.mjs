@@ -39,3 +39,19 @@ test('motion bounds, direction and schema',()=>{
   assert.ok(!validEvent({type:'sound',hz:40,duration:1},false))
   assert.ok(!validEvent({type:'layout',slug:'x',modes:[],controls:[],color:'url(x)'},true))
 })
+
+test('shared Node and Party validators enforce role, finite face data and placement',()=>{
+  const face={type:'face',state:{turn:2,tick:true,label:'Up'}}
+  const custom={type:'custom',id:'draw',value:.25}
+  const layout={type:'layout',slug:'bow',modes:['tilt'],bare:true,playerColor:'#ff5432',controls:[
+    {id:'pull',kind:'pull-string',label:'Pull',region:'bottom-left',width:33,height:50,hidden:true}]}
+  for(const e of [face,layout,custom]){
+    assert.ok(validEvent(e,e!==custom))
+    assert.ok(!validEvent(e,e===custom))
+  }
+  for(const state of [null,[],{value:NaN},{v:{}},{v:[]},{constructor:true},{v:'a'.repeat(121)},Object.fromEntries(Array.from({length:25},(_,i)=>['a'+i,i]))])
+    assert.ok(!validEvent({...face,state},true))
+  for(const bad of [{value:Infinity},{id:'__proto__'},{value:null},{value:{}}]) assert.ok(!validEvent({...custom,...bad},false))
+  for(const bad of [{width:101},{height:-1},{region:'off'},{hidden:1}])
+    assert.ok(!validEvent({...layout,controls:[{...layout.controls[0],...bad}]},true))
+})

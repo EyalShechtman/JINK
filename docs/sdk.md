@@ -127,3 +127,39 @@ export default async function play({host,phones,n,shot,sample,tap,wait,pair,touc
 - Harness pages expose window.arcade.session with ctx, game, advance(dt,render=true). Expose your own read-only probes on the returned game. `--capture` disables real time. `await advance(frames)` steps explicitly. For lengthy simulations call session.advance(seconds,false) in the page.
 - video calls a named async frame(api,frameNumber) export before each 1/60 s step, starting at zero. Synchronize inputs with observed state before returning. The capture clock is deterministic. Browser events and network delivery still run in wall time. play.mp4 includes offline SDK tone events and music. loop.mp4 is silent. Live loops and custom audio nodes are outside the offline mix.
 - Test keyboard, sensor loss, portrait lock, results, rematch and navigation. Simulated traces cannot establish hardware feel. Keep each game under 120 kB gzipped beyond the shared kit. Inspect real screenshots, especially text over bright geometry.
+
+## Phone faces
+
+Add `src/games/<slug>/pad.ts`. The phone lazy-loads it for gameplay. Import **types** from ../../sdk/face. Avoid runtime imports from the SDK barrel or Three on mobile. See tilthouse/pad.ts.
+
+```ts
+import type {FaceAPI,Face} from '../../sdk/face'
+export function face(a:FaceAPI):Face {
+  const motor=a.loop('triangle')
+  let rpm=0,was=false
+  return {
+    event(state){rpm=Number(state.rpm)||0},
+    frame(dt){
+      const {ctx:c,width:w,height:h}=a
+      c.clearRect(0,0,w,h)
+      c.translate(w/2,h/2)
+      c.rotate(-a.motion.wheel*1.36)
+      c.strokeStyle=a.color;c.lineWidth=12
+      c.beginPath();c.arc(0,0,h*.31,0,Math.PI*2);c.stroke()
+      c.fillStyle='#ffce49';c.fillRect(-6,-h*.31,12,28)
+      motor(65+rpm*.025,.025)
+      a.zone('horn',w*.4,h*.36,w*.2,h*.28)
+      const down=!!a.buttons.horn?.down
+      if(down&&!was){a.tone(330);a.haptic(15);a.send('beep',true)}
+      was=down
+    },
+    layout(l){}, dispose(){}
+  }
+}
+```
+
+- Set `p.layout({slug:ctx.meta.slug,modes:['wheel'],landscape:true,bare:true,controls:[]})` for a fully drawn face. bare hides the header, status, gesture and footer. Provide your own recentre zone calling a.recentre() in that case. Use a.zone('pauseGame',x,y,w,h) for pause. Do not duplicate a zone in controls. Non-bare keeps the stock controls over the canvas. Face lifecycle ends on slug change, lobby, pause, results or sensor fallback.
+- Canvas dimensions, safe.{top,right,bottom,left} and zone rectangles use **logical CSS pixels**, already rotated for landscape lock. DPR transform and save/restore are automatic. a.motion and a.buttons are local, before network delivery. Also available are a.animal, a.color, a.reduced, a.dpr and a.canvas.
+- Controls allow optional region (center, left, right, top, bottom, top-left, top-right, bottom-left, bottom-right), width and height in percentages 1–100 and hidden:true for transparent hit areas. For free placement a.zone registers a transparent stick control, updated in place. Read local buttons or normal host p.buttons and p.events.
+- `p.face({rpm:3400})` delivers reliable state through event(state). Send changes, at most 10 Hz. Up to 24 flat fields. Values are numbers within ±1e9, booleans or strings up to 120 chars. Same ID rules as controls. `a.send('beep',true)` delivers to **p.custom** as {type:'custom',id,value} for one simulation step. Use it for discrete actions.
+- a.tone(hz,seconds,gain,endHz), a.noise(seconds,gain), a.loop(wave) returning (hz,gain)=>void, a.haptic(msOrPattern). All loop sources stop automatically. Optional dispose handles custom resources.

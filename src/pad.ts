@@ -1,10 +1,11 @@
+import {surface,localMotion,localButtons} from './sdk/face'
 import './pad.css'
 import {createMotionTracker} from '../public/motion-core.js'
 import {animals} from '../remote/protocol.js'
 import {circle,sensor} from './sdk/motion'
 import {gesture,logo,meta} from './sdk/catalog'
 import {connect} from './sdk/link'
-import type {Control,Layout,Motion,EventFrame,Mode} from './sdk/types'
+import type {Animal,Control,Layout,Motion,EventFrame,Mode} from './sdk/types'
 
 const main=document.querySelector('main')!, form=document.querySelector('form')!
 const code=form.querySelector('input')!, name=form.querySelectorAll('input')[1], pet=form.querySelector('select')!
@@ -14,6 +15,7 @@ code.value=room||JSON.parse(sessionStorage.getItem('party-phone')||'null')?.code
 animals.forEach(a=>pet.add(new Option(a,a)))
 pet.value=localStorage.getItem('animal')||'Fox'
 name.value=localStorage.getItem('nickname')||''
+let face:ReturnType<typeof surface>
 const tracker=createMotionTracker()
 let link:ReturnType<typeof connect>, audio:AudioContext, lock:WakeLockSentinel|undefined
 let layout:Layout|undefined, read=sensor(), orientation:DeviceOrientationEvent|undefined
@@ -43,6 +45,7 @@ addEventListener('devicemotion',e=>{
   if(!sample) return
   if(missing){missing=false;draw()}
   const {state:s,hit}=read(sample,rotated()?90:screen.orientation?.angle??Number(window.orientation||0))
+  Object.assign(localMotion,s)
   if(hit){
     if(has('swing')) send(hit)
     if(has('flick')&&hit.duration<270) send({...hit,type:'flick'})
@@ -72,10 +75,17 @@ function motion(values:Partial<Motion>){
   send({type:'motion',seq:++seq,...values})
 }
 const releases=new Set<()=>void>()
-function control({id,label,kind,color}:Control){
+function control({id,label,kind,color,region,width,height,hidden}:Control){
   const b=document.createElement('button')
   b.dataset.id=id
   b.className=kind
+  if(region){
+    b.classList.add('placed')
+    b.style.width=(width??28)+'%';b.style.height=(height??24)+'%'
+    b.style.left=region.includes('left')?'5%':region.includes('right')?95-(width??28)+'%':50-(width??28)/2+'%'
+    b.style.top=region.includes('top')?'6%':region.includes('bottom')?94-(height??24)+'%':50-(height??24)/2+'%'
+  }
+  if(hidden)b.classList.add('hit')
   b.textContent=label
   if(color)b.style.background=color
   else if(id==='home')b.style.background='var(--cream)'
@@ -111,11 +121,13 @@ function control({id,label,kind,color}:Control){
     if(kind==='pull-string'){x=0;y=(y+1)/2}
     knob.style.left=(x+1)*50+'%'
     knob.style.top=(kind==='trigger'?(1-y)*100:kind==='pull-string'?y*100:(y+1)*50)+'%'
+    localButtons[id]={down:true,x,y}
     if(stamp===0||performance.now()-stamp>=32){stamp=performance.now();update(true)}
   }
   function release(){
     if(pointer<0)return
     pointer=-1
+    localButtons[id]={down:false,x,y}
     clearInterval(repeat)
     update(false)
     b.classList.remove('pressed')
@@ -157,11 +169,12 @@ function draw(){
   main.classList.toggle('driving',!!has('wheel')&&!missing)
   const playing=layout.slug==='tilthouse'&&has('tilt')&&!missing
   main.classList.toggle('house',playing)
-  if(playing)zone.insertAdjacentHTML('beforebegin','<div class="level"><b></b></div>')
-  for(const c of layout.controls)(c.id==='pauseGame'&&layout.controls.length>1?main.querySelector('footer')!:zone).append(control(c))
+
+  for(const c of layout.controls)(c.region?main:c.id==='pauseGame'&&layout.controls.length>1?main.querySelector('footer')!:zone).append(control(c))
   main.querySelector('footer button:first-child')!.addEventListener('click',()=>{center();tone(500,.1)})
   if(!lock) main.querySelector('footer')!.append('Tap to stay awake')
   statusText()
+  void face.show(layout,missing)
 }
 function statusText(){
   document.getElementById('status')!.textContent=layout?.status||''
@@ -174,8 +187,9 @@ function receive(_:number,e:EventFrame){
     const same=layout&&JSON.stringify({...layout,status:undefined,private:undefined})===JSON.stringify(next)
     layout=e
     if(changed)center()
-    if(same)statusText();else draw()
+    if(same){statusText();void face.show(e,missing)}else draw()
   }
+  if(e.type==='face')face.event(e.state)
   if(e.type==='sound')tone(e.hz,e.duration)
   if(e.type==='haptic'){
     if(!navigator.vibrate?.(e.pattern))tone(115,.1)
@@ -202,10 +216,13 @@ form.onsubmit=e=>{
   const value=code.value.toUpperCase()
   link?.stop()
   main.textContent='Finding the TV…'
+  face?.stop()
+  face=surface(main,pet.value as Animal,audio,(id,value)=>send({type:'custom',id,value}),
+    pattern=>receive(0,{type:'haptic',pattern:typeof pattern==='number'?[pattern]:pattern}),center,control)
   link=connect({role:'phone',code:value,secret:value===room?secret:undefined,name:nickname,animal:pet.value},seats=>{
-    if(!seats.some(s=>!s.seat&&s.connected)){layout=undefined;main.textContent='Waiting for the TV…'}
+    if(!seats.some(s=>!s.seat&&s.connected)){face.stop();layout=undefined;main.textContent='Waiting for the TV…'}
   },receive,expired=>{
-    layout=undefined
+    face.stop();layout=undefined
     if(expired){main.replaceChildren(form);form.querySelector('small')!.textContent='Check the TV code and try again.'}
     else main.textContent='Reconnecting…'
   })
