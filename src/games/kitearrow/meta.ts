@@ -11,13 +11,13 @@ export default {
   "role": "bow (string is the touchscreen)",
   "colors": [
     "#ff6550",
-    "#543c79"
+    "#173e5e"
   ],
   "steps": [
-    "Point at a kite",
+    "Hold upright · Aim at a kite",
     "Pull and release"
   ],
-  "keys": "Aim and drag",
+  "keys": "Aim with mouse · Hold click to draw",
   "poster": "/media/kitearrow.jpg",
   "video": "/media/kitearrow.mp4"
 } satisfies Meta
