@@ -61,10 +61,12 @@ export function race(cars:Car[],controls:Drive[],route:number,time:number,dt:num
     if(c.finish)continue
     c.draft=cars.some(o=>!o.finish&&o.s>c.s+3&&o.s<c.s+18&&Math.abs(o.x-c.x)<1.55)
     const curve=bend(c.s,route),difficulty=c.s/lengths[route]
-    const lane=[0,3,-3,1,-1,0][i]+Math.sin(time*.75+i)*1.7
-    const pace=.79+i*.026+clamp((lead-c.s)/140)*.05+.034*difficulty
+    // A wide sweeper, a rail hugger, a late apex cutter, a drafter and a sprinter.
+    const lane=i===1?3*Math.sin(time*.72):i===2?-3.6:i===3?bend(c.s+24,route)*4:
+      i===4?cars.find(o=>o.s>c.s+6&&o.s<c.s+30)?.x??1.8:-1.6*Math.cos(time)
+    const pace=.813+i*.029+clamp((lead-c.s)/140)*.05+.034*difficulty
     const cpu={wheel:clamp((lane-c.x)*.16+curve*.58-c.lateral*.025),
-      gas:pace-.12*Math.abs(curve),brake:false,push:false}
+      gas:pace-(i===5?.072:.12)*Math.abs(curve),brake:false,push:i===5&&c.v>31&&Math.abs(curve)<.23}
     drive(c,controls[i]??cpu,dt,curve,.66-.28*difficulty)
     if(c.s>=lengths[route])c.finish=time
   }
