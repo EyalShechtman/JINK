@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "postbuild": "node tools/check-size.mjs",
     "preview": "vite preview",
     "test": "node --test tests/*.mjs",
     "remote": "node remote/server.mjs",

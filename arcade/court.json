@@ -1,0 +1,18 @@
+{
+  "id": "court",
+  "title": "Jink Court",
+  "genre": "Motion Sports",
+  "players": "1–2 Players",
+  "c1": "#FF492D",
+  "c2": "#19C6C1",
+  "pitch": "Laptop or desktop + phone required. Swing your phone like a racket in rooftop tennis and table tennis. Play solo, share a screen or invite a friend online.",
+  "features": ["Phone Racket", "Split Screen", "Online Matches"],
+  "play": "https://jink-court.eyal-shechtman.workers.dev/",
+  "hero": "/hub-assets/court-hero.jpg",
+  "loop": "/hub-assets/court-loop.mp4",
+  "shots": [
+    ["/hub-assets/court-hero.jpg", "Rooftop rivals"],
+    ["/hub-assets/court-2.jpg", "Tennis"],
+    ["/hub-assets/court-3.jpg", "Table tennis"]
+  ]
+}

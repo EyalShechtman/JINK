@@ -206,7 +206,7 @@ h2 { margin: .25em 0; font-size: 2em; line-height: 1 }
 }
 @media (max-height: 540px) {
   :root { --pad: 8px }
-  #hint { display: none }
+  #menu:has(#poster[hidden]) #hint { display: none }
   #phone { height: 48px; min-width: 190px; font-size: 18px }
   footer { gap: 4px }
   #status { min-width: 0; font-size: 12px; padding: 4px 10px }
@@ -389,3 +389,18 @@ h2 { margin: .25em 0; font-size: 2em; line-height: 1 }
 @media (max-width: 420px), (max-height: 520px) {
   #games a { padding: 10px; gap: 4px }
 }
+
+/* Keep the handoff light enough to open from the arcade on a phone. */
+body:has(#handoff:not([hidden])) { touch-action: auto }
+body:has(#handoff:not([hidden])) > :is(main,canvas) { visibility: hidden }
+#handoff {
+  position: fixed; inset: 0; display: grid; overflow: auto; padding: 22px;
+  text-align: center; background: radial-gradient(ellipse at top,#3b3369,var(--ink) 65%);
+}
+#handoff div { width: min(100%, 350px); margin: auto }
+#handoff svg { width: 148px; height: auto; display: block; margin: 0 auto 24px }
+#handoff strong { color: #eaff48; font-size: 14px; letter-spacing: .14em }
+#handoff h2 { font-size: clamp(32px,10vw,46px); line-height: 1; letter-spacing: -.05em; margin: 12px auto }
+#handoff p { line-height: 1.5; margin: 18px 0 28px; font-weight: 500 }
+#handoff button { width: 100%; height: auto; min-height: 50px; padding: 10px; background: var(--paper); color: var(--ink) }
+#handoff button + button { background: none; color: var(--paper); font-size: 14px; margin-top: 6px }

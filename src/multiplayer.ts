@@ -295,9 +295,10 @@ export function lobby(mode: Mode) {
       }
       text(message,
         !isSecureContext ? 'Open the court over HTTPS for phone motion.' :
-        online && !connected ? (guest ? 'Connecting to your friend…' : 'Open the invite on a second laptop within two minutes. Each player needs a phone.') :
+        online && !connected ? (guest ? 'Connecting to your friend…' : 'Open the invite within two minutes. Each player needs a laptop or desktop and a phone.') :
         online && !alive ? 'Waiting for the other screen…' :
-        'Allow motion and finish practice on your phone. The match starts automatically.')
+        mode === 'local' ? 'One laptop or desktop + two phones. Allow motion and finish practice on both phones.' :
+        'Laptop or desktop + phone required. Allow motion and finish practice on your phone.')
     }
     if (!guest) for (const f of match.frames) f.effect = null
   }
