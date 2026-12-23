@@ -20,6 +20,7 @@ export function mount(ctx:Context){
   audio.intensity(0)
 
   function prepare(){
+    audio.music.gain.cancelScheduledValues(audio.context.currentTime);audio.music.gain.value=0
     audio.intensity(0);reset=false;start=next=now;result=at=bells=bait=0;winner=-1;verdict='';id++
     rival=opponent;rule=round%4
     trick=rivals[solo?opponent:round%6][3]
@@ -47,7 +48,7 @@ export function mount(ctx:Context){
     result=now;audio.intensity(.46)
     const shame=live.find(h=>h.time===foul)
     verdict=selected<0?'Draw!':hands[selected].name+(party?' is out':' wins')
-    if(shame)verdict=shame.name+' jumped the bell!   /   '+verdict
+    if(shame)verdict=shame.name.slice(0,10)+' wins the itchy paw award!   /   '+verdict
     for(const h of live)if(h.index<players.length)fastest=Math.min(fastest,h.time)
     if(selected>=0){
       if(party){hands[selected].out=true;ended=active().length===1}
@@ -67,7 +68,7 @@ export function mount(ctx:Context){
       if(now-result<3000)return
       if(ended){
         const best=fastest<miss?fastest+' ms':'No hits'
-        ctx.finish({title:solo?opponent===6?'Rooftop champion':opponent+' of 6 beaten':hands[winner].name+' wins!',
+        ctx.finish({winnerSeat:players[winner]?.seat,title:solo?opponent===6?'Rooftop champion':opponent+' of 6 beaten':hands[winner].name+' wins!',
           stat:'Fastest   '+best+'   •   Within '+tolerance+' ms counts as a draw at this sensor rate.',
           score:(solo?opponent*3000:0)+Math.max(0,2500-fastest)})
       }else{round++;prepare()}
@@ -111,12 +112,13 @@ export function mount(ctx:Context){
       return
     }
     const left=at-now,beats=rule===1?3:rule===2?2:1
-    if(!at||left<0)audio.intensity(0)
+    if(left>0)audio.music.gain.value=0
     if(!bait&&left<gap*.76){
+      audio.tone(336,.45,.033,235,'sawtooth')
       bait=1
       const index=rivals.findIndex(r=>r[3]===trick)
       audio.tone([210,113,1310,835,288,700][index],.24,.14,[85,42,2050,573,141,404][index],'triangle')
-      if(index===1)audio.hit(.7)
+      if(index===1)audio.tone(138,.22,.23,48,'triangle')
     }
     if(bait===1&&left<gap*.61){
       bait=2;audio.tone(trick==='Double'?380:163,.28,.07,112,'triangle')
@@ -139,6 +141,8 @@ export function mount(ctx:Context){
     return el
   })
   const phone=!!players[0].seat
+  const trail=ctx.ui.label('',50,64,3.4)
+  trail.style.cssText+=';width:3vmin;height:2vmin;border-radius:60%;background:#38ddc8;box-shadow:-1.6vmin .3vmin #45bfa8,-3vmin .3vmin #2b9287'
   const demo=ctx.ui.label('',50,66,4)
   demo.style.cssText+=';width:6vmin;height:11vmin;border:.65vmin solid #fff2c6;background:#e6532a;border-radius:1vmin;box-shadow:inset 0 1.2vmin #211a3c,inset 0 -1.2vmin #211a3c'
   return {hands,get at(){return at},get rule(){return rule},get round(){return round},get result(){return result},step,
@@ -151,12 +155,19 @@ export function mount(ctx:Context){
       label.style.background=left<=0&&!result?'#dc331e':'#251832'
       chips.forEach((el,i)=>{
         const h=hands[i]
-        el.textContent=h.name.slice(0,14)+'   '+(result?h.time===foul?'Early!':h.time>=miss?'Miss':h.time?h.time+' ms':'Out':h.out?'Out':!h.ready?'↓':solo||party?'Ready':h.wins+' / 3')
+        el.textContent=h.name.slice(0,hands.length>2?8:14)+'   '+(result?h.time===foul?'Early!':h.time>=miss?'Miss':h.time?h.time+' ms':'Out':h.out?'Out':!h.ready?'↓':solo||party?'Ready':h.wins+' / 3')
       })
       bottom.textContent=result?'Local clocks   /   Within '+tolerance+' ms is a draw at this sensor rate.':
         phone?!at?'Top edge to the floor   •   Hold tight and clear some space':rule===3?'Raise level and tap Bottle':'Raise level and tap Stamp':
         'Try it   /   Hold Space, release on cue, then click'+(rule===3?' on the right':'')
+      const flight=(now-result)/280
+      trail.hidden=ctx.reduced||!result||winner<0||flight>1
+      const direction=winner<hands.length/2?1:-1
+      trail.style.left=(50+direction*(flight-.5)*(rule===3?25:45))+'%'
+      trail.style.top=(rule===3?58+flight*13:56-flight*21)+'%'
+      trail.style.rotate=direction>0?'-24deg':'204deg'
       demo.hidden=!!at||!phone
+      label.style.maxWidth='90vw';label.style.whiteSpace='normal';label.style.textAlign='center'
       demo.style.rotate=(ctx.reduced?150:130+50*Math.cos(age*4))+'deg'
     },
     pause(){},resume(){if(!result)reset=true;else result=clock()},dispose(){}}

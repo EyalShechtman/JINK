@@ -54,7 +54,7 @@ export function overlay(ctx:Context){
         box(w/2,h*.19,w*.35,u*1.4,navy);box(w/2,h*.19,w*.35*b.hp/max,u,gold)
       }
     }
-    label(t<0?'Practice   /   '+(hard?'Rush':'Regular')+'   '+Math.ceil(-t):'0'+(1+Math.floor(t/80))+'   /   '+stop+'    '+Math.ceil(80-t%80)+'s',w*.5,h*.055,3.4,gold)
+    label(t<0?'Practice   /   '+(hard?'Rush':'Regular')+'   '+Math.ceil(-t):'0'+(1+Math.floor(t/80))+'   /   '+(stop==='Sleeper cars'?(branch<0?'Local':'Express'):stop)+'    '+Math.ceil(80-t%80)+'s',w*.5,h*.055,3.4,gold)
     if(t>=69&&t<80)for(const s of [-1,1])if(!branch||s===branch)label(s<0?'← Local':'Express →',X(s*.35),Y(0),5,navy,gold)
     for(const [i,a] of crew.entries()){
       const x=Math.max(5*u,Math.min(w-5*u,X(a.x))),y=Math.max(5*u,Math.min(h-5*u,Y(a.y))),col=a.color
@@ -81,7 +81,7 @@ export function overlay(ctx:Context){
     }
     const hint=warning?phone?(crew.length>1?crew[who].name.slice(0,8)+'!   ':'')+'Shield!   Hold upright':'Shield!   Hold Space':t<0?phone?'Point and tap   /   Hold to charge':ctx.meta.keys:
       t<6?phone?'Flick down to reload':'Press R to reload':t>=69&&t<80?branch?'Route locked':'Stamp a route':phase===3?'Bonus   /   Stamp the stragglers':''
-    if(hint)label(hint,w/2,h*.92,phone?3:2.5,paper,warning?red:navy)
+    if(hint)label(hint,w/2,h*(phone?.92:.77),phone?3:2.5,paper,warning?red:navy)
     if(t<0&&phone){
       c.save();c.translate(w/2,h*.77);c.rotate(ctx.reduced?0:Math.sin(t*3)*.48)
       box(0,0,u*5.7,u*10,navy);box(0,0,u*4.8,u*8.7,gold);box(0,u*2,u*2,u*2,navy);c.restore()

@@ -7,7 +7,7 @@ export function mount(ctx:Context){
   const {players,keyboard,audio}=ctx,world=metro(ctx),hud=overlay(ctx)
   const crew=players.map((p,i)=>{
     p.layout({slug:'lasttrain',bare:true,modes:['pointer','tilt','flick'],controls:[]})
-    return {...inspector(),color:p.color,name:p.name,held:false,key:false,last:'',ready:false,fallback:false,kick:0,badge:{x:i?.42:-.42,y:.3,r:.2}}
+    return {...inspector(),color:p.color,name:p.name,held:false,key:false,last:'',online:performance.now(),fallback:false,kick:0,badge:{x:i?.42:-.42,y:.3,r:.2}}
   })
   let t=-8,stage=0,next=0,beat=-1,hard=false,branch=0,kick=0,hold=0,red=0,aspect=innerWidth/innerHeight
   const targets:Target[]=[],prints:{x:number,y:number,text:string,life:number,color:string}[]=[]
@@ -23,7 +23,8 @@ export function mount(ctx:Context){
   const rumble=audio.loop()
   const end=()=>{
     const sum=(f:(a:typeof crew[number])=>number)=>crew.reduce((n,a)=>n+f(a),0)
-    ctx.finish({title:phase===3?'All aboard!':'End of the line',score:sum(a=>a.score),
+    const leader=crew.length===2&&crew[0].score!==crew[1].score?players[Number(crew[1].score>crew[0].score)].seat:undefined
+    ctx.finish({winnerSeat:leader,title:phase===3?'All aboard!':'End of the line',score:sum(a=>a.score),
       stat:sum(a=>a.score)+' pts · '+Math.round(100*sum(a=>a.hits)/Math.max(1,sum(a=>a.shots)))+'% accuracy · '+Math.max(...crew.map(a=>a.best))+' streak · '+sum(a=>a.secrets)+' secrets · '+sum(a=>a.critical)+' head stamps'})
   }
   function wave(){
@@ -44,7 +45,7 @@ export function mount(ctx:Context){
     if(beat<next)return
     const period=Math.max(2,[6,5,4,5][stage]-Number(hard)-Number(crew.length>1)-(phase===2?1:0))
     next=beat+period
-    const pattern=Math.floor(local/32)
+    const pattern=Math.floor(local/32)+(stage===1&&branch===-1?1:0)
     for(let j=0;j<(pattern===3||crew.length>1&&beat%3===0?2:1);j++){
       const lane=(((beat*7+j*3)%5)-2)*.278
       const k=(Math.floor(beat/period)+j+pattern+(branch===-1?2:0))%3
@@ -59,7 +60,11 @@ export function mount(ctx:Context){
     audio.hit(big?.94:.45);audio.tone(big?440:720,.11,.12,94)
     const buddy=crew.find(b=>b!==a&&b.down&&distance(a,b.badge,aspect)<.25)
     const choice=t>=69&&t<80&&!branch&&Math.abs(a.y)<.28&&Math.abs(Math.abs(a.x)-.35)<.28
-    if(choice)branch=a.x<0?-1:1
+    if(choice){
+      branch=a.x<0?-1:1
+      print(a.x,a.y,branch<0?'LOCAL':'EXPRESS')
+      audio.tone(533,.4,.16,1050)
+    }
     if(buddy){buddy.down=0;buddy.hp=5;print(a.x,a.y,'BACK ON DUTY')}
     const hits=targets.filter(b=>distance(a,b,aspect)<b.r+(big?.26:.042))
       .sort((u,v)=>distance(u,a,aspect)-distance(v,a,aspect)).slice(0,big?6:1)
@@ -79,6 +84,7 @@ export function mount(ctx:Context){
       audio.tone(460+Math.min(15,a.combo)*40,.2,.1,1340)
       p.haptic(22);hold=.048
     }
+    if(!hits.length&&!buddy&&!choice)print(a.x,a.y,'MISS',a.color)
     if(!a.ammo)print(a.x,.51,p.seat?'FLICK DOWN':'R TO RELOAD')
   }
   function step(dt:number){
@@ -127,10 +133,10 @@ export function mount(ctx:Context){
     crew.forEach((a,i)=>{
       const p=players[i],input=p.seat?p.input:keyboard.mouse
       if(p.custom.some(e=>e.id==='online')){
-        a.ready=true;a.last=''
+        a.online=performance.now();a.last=''
         if(a.fallback){a.fallback=false;p.layout({...p.last!,controls:[]})}
       }
-      if(p.seat&&!a.ready&&!a.fallback&&t>-5.5){
+      if(p.seat&&performance.now()-a.online>2400&&!a.fallback){
         a.fallback=true
         p.layout({...p.last!,controls:['fire','shield','reload','pauseGame'].map((id,j)=>({id,kind:'button',label:['Stamp','Shield','Reload','Pause'][j]}))})
       }
@@ -163,7 +169,7 @@ export function mount(ctx:Context){
         a.key=key
       }
       const warn=targets.some(b=>b.victim===i&&b.attack-t<1.55)
-      const state={ammo:a.ammo,warn,hard,practice:t<0,down:!!a.down,stage}
+      const state={ammo:a.ammo,warn,hard,practice:t<0,down:!!a.down,stage,leader:i===0}
       const signature=JSON.stringify(state)
       if(signature!==a.last){p.face(state);a.last=signature}
     })
@@ -173,6 +179,6 @@ export function mount(ctx:Context){
       world.draw(t,stage,targets,kick,branch||1)
       hud(t,crew,targets,prints,stops[stage],red,hard,branch,phase,bossMax)
     },
-    pause(){},resume(){for(const a of crew){a.ready=false;a.last='';a.held=false;a.charge=-1}},dispose(){}
+    pause(){},resume(){for(const a of crew){a.online=performance.now();a.last='';a.held=false;a.charge=-1}},dispose(){}
   }
 }

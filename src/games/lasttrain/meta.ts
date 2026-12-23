@@ -17,7 +17,7 @@ export default {
     "Point at the TV",
     "Hold to charge · Flick down to refill"
   ],
-  "keys": "Mouse aims · Hold to charge · R reloads · Space shields",
+  "keys": "Aim and click · R reloads · Space shields · D toggles Rush in practice",
   "poster": "/media/lasttrain.jpg",
   "video": "/media/lasttrain.mp4"
 } satisfies Meta

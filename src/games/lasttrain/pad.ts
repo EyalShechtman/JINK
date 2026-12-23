@@ -1,22 +1,34 @@
 import type {Face,FaceAPI} from '../../sdk/face'
 export function face(a:FaceAPI):Face{
   const c=a.ctx,ink='#111c39',paper='#fff0ca',gold='#ffc840'
-  let ammo=8,warn=false,down=false,practice=true,hard=false,time=0,roll=0,kick=0,charge=0,was=false,center=false
-  a.send('online',true)
+  let leader=true,ammo=8,warn=false,down=false,practice=true,hard=false,time=0,roll=0,kick=0,charge=0
+  let heartbeat=0,trigger=-1
+  const abort=new AbortController()
+  const options={capture:true,signal:abort.signal}
+  addEventListener('pointerdown',e=>{
+    const id=(e.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id
+    if(id==='center'){a.recentre();a.tone(670)}
+    if(id==='fire'&&trigger<0){trigger=e.pointerId;a.tone(310,.055,.15,540)}
+  },options)
+  function release(e:PointerEvent){
+    if(e.pointerId!==trigger)return
+    trigger=-1
+    if(ammo&&!down&&!roll){kick=.13;a.tone(470,.13,.23,92);a.noise();a.haptic(16)}
+  }
+  addEventListener('pointerup',release,options)
+  addEventListener('pointercancel',release,options)
   return {
+    dispose(){abort.abort()},
     event(e){
       if(e.center&&Math.abs(a.motion.pitch)<.3&&Math.abs(a.motion.x)<.45)a.recentre()
       if(e.roll){roll=.45;a.noise(.17);a.tone(800,.18,.25,180);a.haptic([13,40,15])}
-      if('ammo' in e){ammo=+e.ammo;warn=!!e.warn;down=!!e.down;practice=!!e.practice;hard=!!e.hard}
+      if('ammo' in e){leader=!!e.leader;ammo=+e.ammo;warn=!!e.warn;down=!!e.down;practice=!!e.practice;hard=!!e.hard}
     },
     frame(dt){
+      if((heartbeat-=dt)<=0){a.send('online',true);heartbeat=1}
       time+=dt;roll=Math.max(0,roll-dt);kick=Math.max(0,kick-dt)
       const {width:w,height:h,color}=a,u=Math.min(w,h)/100
-      const press=!!a.buttons.fire?.down
-      if(was&&!press&&ammo){kick=.13;a.tone(470,.13,.23,92);a.noise();a.haptic(16)}
-      charge=press?charge+dt:0;was=press
-      if(a.buttons.center?.down&&!center){a.recentre();a.tone(670)}
-      center=!!a.buttons.center?.down
+      charge=trigger>=0?charge+dt:0
       function rect(x:number,y:number,W:number,H:number,col:string,r=3){
         c.beginPath();c.roundRect(w*(x-W/2),h*(y-H/2),w*W,h*H,r*u);c.fillStyle=col;c.fill()
       }
@@ -35,7 +47,7 @@ export function face(a:FaceAPI):Face{
         rect(x,y,2.8*u/w,.6*u/h,ink)
       }
       for(let j=0;j<6;j++)for(const x of [.058,.942])rect(x,.476+j*.036,.025,.016,'#43516a',1)
-      key('level',practice?(hard?'Rush  •  Tap to switch':'Regular  •  Tap to switch'):'NIGHT   /   09',.355,.093,.55,.084,paper,4.4)
+      key('level',practice&&leader?(hard?'Rush  •  Tap to switch':'Regular  •  Tap to switch'):'NIGHT   /   09',.355,.093,.55,.084,paper,4.4)
       key('pauseGame','Pause',.78,.093,.24,.084,gold,5)
       rect(.5,.255,.86,.19,paper)
       text(down?'Badge dropped':warn?'Raise upright!':roll?'Rolling…':ammo+'   /   8     STAMPS',.5,.217,7)

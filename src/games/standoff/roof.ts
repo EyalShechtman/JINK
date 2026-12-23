@@ -87,9 +87,9 @@ export function roof(ctx:Context){
     oval(gold,0,.157,.51,.12,.124,.048)
     b.build(hat)
     const paint=new T.Group();hat.add(paint)
-    for(let j=0;j<8;j++)oval(0x34e4cd,Math.sin(j*3)*.14,.22+Math.cos(j*3)*.11,.557,.085,.13,.033,j*.73)
+    for(let j=0;j<8;j++)oval(0x34e4cd,Math.sin(j*3)*.16,.22+Math.cos(j*3)*.14,.585,.105,.17,.033,j*.73)
     b.build(paint)
-    for(const s of sides)oval(ink,s*.33,.08,.21,.23,.081,.21,s*.2)
+    for(const s of sides)oval(ink,s*.23,.129,.5,.133,.033,.049,s*.24)
     b.build(pet.head)
     const gun=new T.Group();pet.grips[1].add(gun)
     box(ink,0,0,.22,.19,.47,.22,.05)
@@ -100,12 +100,12 @@ export function roof(ctx:Context){
     return {pet,hat,paint,gun}
   }
   const cast=ctx.players.map(p=>cowboy(p.animal,p.color))
-  const bots=cast.length===1?rivals.map(r=>cowboy(r[1],'#38beaf')):[]
+  const bots=cast.length===1?rivals.map((r,i)=>cowboy(r[1],['#38beaf','#ed5765','#ffb221','#349dc1','#c43428','#4860a1'][i])):[]
   const bits=ctx.art.pool(scene,ctx.random)
   let last=-1
   return (hands:Hand[],cpu:number,age:number,left:number,elapsed:number,winner:number,rule:number,bells:number)=>{
     const aspect=ctx.screen.view(),t=ctx.now(),soft=ctx.reduced
-    const progress=Math.min(1,elapsed/1.48),shot=elapsed>0
+    const progress=Math.min(1,Math.max(0,elapsed-.28)/1.48),shot=elapsed>0
     const live=hands.filter(h=>!h.out||shot&&h.out&&h.time)
     const pets=cast.concat(bots[Math.min(5,cpu)]||[])
     bots.forEach(p=>p.pet.root.visible=false)
@@ -115,27 +115,27 @@ export function roof(ctx:Context){
       pet.root.visible=pos!==-1
       if(pos===-1)return
       const x=(pos-(live.length-1)/2)*spacing*(live.length===3?1.32:1)
-      const lose=shot&&winner>=0&&i!==winner&&rule!==3
+      const lose=progress>0&&winner>=0&&(hands.length>2?hands[i].out:i!==winner)&&rule!==3
       pet.root.position.set(x,0,live.length===4&&Math.abs(x)<2?1.24:0)
       pet.root.rotation.y=x<0?.83:-.83
       pet.pose(t,shot?i===winner?'cheer':'sulk':'idle',x<0?.22:-.22,.02)
       gun.rotation.x=shot?-.1:.97;gun.rotation.y=x<0?.35:-.35
       hat.position.set(lose&&!soft?progress*Math.sign(x)*1.5:0,.41+(lose?(soft?.6:Math.sin(progress*Math.PI)*1.48-progress*2.07):0),0)
-      hat.rotation.z=lose&&!soft?progress*7:0;paint.visible=lose
+      hat.rotation.z=lose&&!soft?progress*4:0;paint.visible=lose
     })
-    if(shot&&last<0&&!soft)bits.burst(new T.Vector3(rule===3?.98:0,1.7,.7),40,0x22dfcf,5)
+    if(progress>0&&last<=.28&&!soft)bits.burst(new T.Vector3(rule===3?.98:0,1.7,.7),40,0x22dfcf,5)
     bits.step(shot?Math.max(0,elapsed-Math.max(0,last)):.05)
     last=shot?elapsed:-1
     board.rotation.z=soft?0:.12*Math.sin(3*t)
     weed.position.set(soft?-4:age*2%15-7.5,.37+.08*Math.abs(Math.sin(t*6)),1.9)
     weed.rotation.z=soft?0:-age*5
     flag.visible=rule===2&&bells>0;cloth.material.color.setHex(bells===1?0x2786ee:0xf72319)
-    bottle.visible=rule===3;bottle.rotation.z=shot?progress*1.54:0
+    bottle.visible=rule===3;bottle.rotation.z=shot&&winner>=0?progress*1.54:0
     const close=!soft&&left>1.04&&left<2.68&&!shot
     const eyes=left>1.82
     const focus=live[eyes?0:live.length-1]
     const x=focus?pets[focus.index].pet.root.position.x:0
-    camera.position.set(close?x-Math.sign(x)*1.18:soft?0:Math.sin(age*.5)*.52,close?eyes?1.75:.86:1.86,close?eyes?1.25:1.53:Math.max(8.6,(live.length>2?15:13)/aspect)-(soft?0:progress*.83))
+    camera.position.set(close?x-Math.sign(x)*(eyes?1.18:.86):soft?0:Math.sin(age*.5)*.52,close?eyes?1.75:.86:1.86,close?eyes?1.25:1.94:Math.max(8.6,(live.length>2?15:13)/aspect)-(soft?0:progress*.83))
     camera.lookAt(close?x:0,close?eyes?1.73:.74:1.38,0)
     ctx.screen.draw(scene,camera)
   }

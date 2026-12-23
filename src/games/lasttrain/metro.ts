@@ -173,9 +173,10 @@ export function metro(ctx:Context){
     const aspect=ctx.screen.view(),soft=ctx.reduced
     sets.forEach((root,i)=>{
       root.visible=i===stage
-      root.position.z=i===2?0:((t+10)*(soft?.48:[1.6,2.6,0,.68][i]))%12
+      root.position.z=i===2?0:((t+10)*(soft?.48:[1.6,branch<0?1.45:3.65,0,.68][i]))%12
       root.position.x=i===2?((t+10)*(soft?2:10))%10:0
     })
+    light.color.setHex(stage===1&&branch<0?0x88ffe9:stage===3?0xffb183:0xffe4af)
     frame.visible=stage===2
     cam.position.set(soft?0:Math.sin(t*.54)*.54,2.45+.38*Math.cos(.33*t),0)
     cam.rotation.set(.038*Math.cos(t*.37)+(soft?0:kick*.16),soft?0:Math.sin(t*.38)*.15*branch,soft?0:.024*Math.sin(t*.83))

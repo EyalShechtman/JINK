@@ -55,14 +55,14 @@ export function face(a:FaceAPI):Face{
       bump=Math.max(0,bump-dt)
       if(playing&&now-last>1600&&!at)manual=true
       if(playing&&manual)sample(a.buttons.hip?.down?-80:0,now)
-      if(playing&&at&&!sent){
-        if(!manual&&now-last>1200){a.send('late',serial);sent=true}
+      if(playing&&at){
+        if(!sent&&!manual&&now-last>1200){a.send('late',serial);sent=true}
         const beats=rule===1?3:rule===2?2:1
         while(count<beats&&now>=at-(beats-1-count)*820){
           count++;a.tone(865,.51,.24);a.tone(1320,.28,.11)
           if(count===beats)a.haptic(28)
         }
-        if(now-at>2300){a.send('shot',[serial,miss,h.rate].join(','));sent=true}
+        if(!sent&&now-at>2300){a.send('shot',[serial,miss,h.rate].join(','));sent=true}
       }
       const go=at>0&&now>=at,live=go&&!sent
       function rect(x:number,y:number,width:number,height:number,col:string,r=3){
@@ -82,13 +82,13 @@ export function face(a:FaceAPI):Face{
       key('center','Recentre',.31,.108,.405,.087,cream,5.6)
       key('pauseGame','Pause',.727,.108,.33,.087,brass,5.6)
       text(rules[rule],.5,.209,7,brass)
-      const angle=at||ready?pitch*Math.PI/180:a.reduced?-.65:-.75+.72*Math.sin(now*.004)
+      const angle=at||ready?pitch*Math.PI/180:a.reduced?-1.18:-.75+.72*Math.sin(now*.004)
       c.save();c.translate(w*.5,H*.353)
       for(let i=0;i<24;i++){
         c.rotate(Math.PI/12);rect(0,-13*u/H,.006,2.8*u/H,i%3?wood:brass)
       }
       c.rotate(-angle);rect(0,0,22*u/w,11*u/H,cream,2);rect(0,0,18*u/w,8*u/H,a.color,1)
-      rect(13*u/w,0,3*u/w,4*u/H,brass)
+      rect(8*u/w,0,2*u/w,6*u/H,ink);rect(13*u/w,0,3*u/w,4*u/H,brass)
       c.restore()
       const label=verdict||(sent?h.time===foul?'Too soon!':h.time>=miss||!h.time?'Miss':h.time+' ms':tip>now?'Aim level':live?'DRAW!':count?rule===2?'Blue • Wait':count+' • Wait':ready?'Holstered':manual?'Hold HIP':practice?'Now point down':'Top edge down')
       rect(.5,.537,.8,.103,live?'#ff4c39':ready?'#62e0ad':cream)

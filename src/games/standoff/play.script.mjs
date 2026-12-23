@@ -18,8 +18,10 @@ export default async function play({host,phones,n,shot,sample,tap,wait,pair,touc
     if(!j){
       await shot('mid')
       if(n)await phones[0].setViewportSize({width:390,height:844})
-      await host.waitForFunction(()=>performance.now()>window.arcade.session.game.at-2450)
-      await shot('eyes')
+      if(n===2||n===3){
+        await host.waitForFunction(()=>performance.now()>window.arcade.session.game.at-2450)
+        await shot('eyes')
+      }
     }
     await host.waitForFunction(()=>performance.now()>window.arcade.session.game.at+80)
     if(n)await Promise.all(phones.map(async(_,i)=>{
@@ -38,7 +40,7 @@ export default async function play({host,phones,n,shot,sample,tap,wait,pair,touc
     await host.waitForFunction(()=>window.arcade.session.game.result>0)
     const scored=await state()
     console.log('Round',j+1,scored.hands.map(h=>h.time))
-    if(!j){assert.ok(scored.hands[0].time>0&&scored.hands[0].time<2500);await wait(430);await shot('peak')}
+    if(!j){assert.ok(scored.hands[0].time>0&&scored.hands[0].time<2500);await wait(600);await shot('peak')}
     await host.waitForFunction(r=>document.querySelector('#overlay')||window.arcade.session.game.round>r,scored.round)
     if(await host.locator('#overlay').isVisible()){await shot('results');return}
   }
