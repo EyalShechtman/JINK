@@ -112,6 +112,15 @@ export default async function play({out,host,phones,n,shot,touch,wait,pair,tap,c
 // Play the closing seconds. Skip the quiet lead-in before the offline mix starts.
 export async function frame({host,phones,sample,touch},i){
   if(!i){
+    // Reserve headroom for the short transients in the offline AAC mix.
+    await host.evaluate(()=>{
+      const {fx,music,context}=window.arcade.session.ctx.audio
+      const compressor=context.createDynamicsCompressor()
+      compressor.threshold.value=-31;compressor.knee.value=8
+      compressor.ratio.value=6;compressor.attack.value=.001;compressor.release.value=.12
+      fx.disconnect();music.disconnect()
+      fx.connect(compressor);music.connect(compressor);compressor.connect(context.destination)
+    })
     await touch(0,'draw',.5,.16);await touch(0,'draw',.5,.16,'pointerup')
     await host.waitForFunction(()=>window.arcade.session.ctx.players[0].buttons.draw?.down===false)
     await host.evaluate(()=>{
