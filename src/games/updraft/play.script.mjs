@@ -33,11 +33,13 @@ export default async function play({host,phones,n,sample,shot,tap,pair,command,w
     await wait(240)
     await shot('landscape')
     if(command==='check'){
+      await phones[0].setViewportSize({width:390,height:844})
       await pair(0,true)
       await host.waitForSelector('#overlay')
       await tap(0,'pauseGame')
       await host.waitForSelector('#overlay',{state:'detached'})
       await phones[0].waitForSelector('[data-id=flap]')
+      await wait(350)
       await sample(0,{gamma:21})
       await host.waitForFunction(()=>window.arcade.session.game.planes[0].bank>.1)
       await host.evaluate(()=>window.arcade.session.advance(181,false))
