@@ -34,7 +34,7 @@ function lane(ctx:Context,p:Player,index:number){
   const hum=audio.loop()
   const label=ui.label('',0,0,players.length===1?4.1:3)
   label.style.cssText+=';transform:none;padding:.28em .65em;border-radius:.52em;background:#201d43;color:#fff2c7'
-  let level=0,physics=board(0),floor=house(0),roll=0,pitch=0,fall=0,hits=0,quiet=0
+  let level=0,physics=board(0),floor=house(0),roll=0,pitch=0,fall=0,hits=0,quiet=0,kick=0,entry=0
   pivot.add(floor)
   function announce(){
     label.textContent=(players.length>1?p.name+' · ':'')+(6-level)+'F  '+rooms[level].name
@@ -56,12 +56,14 @@ function lane(ctx:Context,p:Player,index:number){
       shadow.visible=false
       marble.position.lerp(new T.Vector3(goal[0],0,goal[1]),.25)
       marble.scale.setScalar(Math.max(0,1-fall*3))
-      if(!ctx.reduced)floor.position.y=Math.min(0,.34-fall)*13
+      if(!ctx.reduced)pivot.position.y=Math.max(0,fall-.34)*17
       if(fall>.82){
         if(++level===rooms.length)return true
         pivot.remove(floor);disposeTree(floor)
         floor=house(level);pivot.add(floor)
-        physics=board(level);fall=0
+        physics=board(level);fall=0;entry=.4
+        pivot.position.y=ctx.reduced?0:-entry*entry*18
+        marble.position.set(physics.position.x,radius+.8,physics.position.z)
         marble.scale.setScalar(1);shadow.visible=true
         announce()
       }
@@ -70,16 +72,18 @@ function lane(ctx:Context,p:Player,index:number){
     const {impact,clear}=physics.step(dt,roll,pitch,!!p.buttons.brake?.down||keyboard.keys.has('Space'))
     const {x,z,vx,vz}=physics.position
     const speed=Math.hypot(vx,vz),tile=level===1||level===3
-    marble.position.set(x,radius,z)
-    marble.rotateOnWorldAxis(new T.Vector3(vz,0,-vx).normalize(),speed*dt/radius)
+    marble.position.set(x,radius+entry*entry*5,z)
+    if(speed>.0001)marble.rotateOnWorldAxis(new T.Vector3(vz,0,-vx).normalize(),speed*dt/radius)
     shadow.position.set(x,.014,z)
     hum((tile?125:67)+speed*(tile?14:8),speed*.004/players.length)
-    quiet-=dt
+    quiet-=dt;entry=Math.max(0,entry-dt);kick=Math.max(0,kick-dt)
+    pivot.position.y=ctx.reduced?0:-entry*entry*18+Math.sin(kick*69)*kick*.67
     if(impact>1&&quiet<=0){
-      quiet=.09;hits++
+      quiet=.09;hits++;kick=Math.min(.12,impact*.018)
       p.haptic(12);audio.hit(.15+impact*.055)
       if(!ctx.reduced)bits.burst(marble.position,4,art.cream,1.8)
     }
+    if(speed>5&&!ctx.reduced&&Math.floor(t*60)%3===0)bits.burst(marble.position,1,art.cream,.75)
     if(clear){
       fall=dt;hum(80,0)
       audio.tone(660,.39,.19,1320);p.haptic([28,38,48]);p.sound(880,.23)
@@ -89,13 +93,13 @@ function lane(ctx:Context,p:Player,index:number){
   }
   function render(){
     const aspect=screen.view(index,players.length)
-    const size=Math.max(6.04+Math.abs(roll)*2.12+Math.abs(pitch)*.85,7.72/aspect)
+    const size=Math.max((players.length>2?6.38:6.04)+Math.abs(roll)*2.12+Math.abs(pitch)*.85,7.72/aspect)
     camera.position.set(.65,16,10);camera.lookAt(-.85,.38,0)
     camera.top=size;camera.bottom=-size;camera.left=-size*aspect;camera.right=size*aspect
     camera.updateProjectionMatrix()
     screen.draw(scene,camera,index,players.length)
     const cols=players.length===1||players.length===2&&innerHeight>innerWidth?1:2
-    label.style.left=(index%cols*56+2)+'%'
+    label.style.left=(players.length===3&&index===2?27:index%cols*56+2)+'%'
     label.style.maxWidth='30vw';label.style.overflow='hidden';label.style.textOverflow='ellipsis'
     label.style.top=(Math.floor(index/cols)*50+2)+'%'
   }
@@ -103,8 +107,9 @@ function lane(ctx:Context,p:Player,index:number){
 }
 
 export function mount(ctx:Context){
+  ctx.ui.root.style.setProperty('--shade','.18')
   const lanes=ctx.players.map((p,i)=>lane(ctx,p,i))
-  const timer=ctx.ui.label('3:00',50,6,5)
+  const timer=ctx.ui.label('3:00',50,6,ctx.players.length>2?4:5)
   timer.style.cssText+=';padding:.15em .5em;background:#201d43;border-radius:.4em;color:#ffd344'
   const tip=ctx.ui.label(ctx.players[0].seat?'Tilt to roll   ·   Hold Brake to slow down':ctx.meta.keys,50,93,3.7)
   tip.style.cssText+=';background:#201d43;padding:.4em .8em;border-radius:.5em'
@@ -114,7 +119,7 @@ export function mount(ctx:Context){
     step(dt:number){
       if(!started&&lanes.some(l=>Math.hypot(l.position.vx,l.position.vz)>.8))started=true
       if(started)elapsed+=dt
-      tip.hidden=elapsed>3
+      tip.hidden=elapsed>3||lanes.length>2
       const left=Math.max(0,Math.ceil(180-elapsed))
       timer.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
       ctx.audio.intensity(.36+.1*Math.max(...lanes.map(l=>l.level)))
@@ -122,7 +127,7 @@ export function mount(ctx:Context){
         const winner=left?l:[...lanes].sort((a,b)=>b.level-a.level)[0]
         const medal=!left?'Time up':elapsed<55?'Gold':elapsed<95?'Silver':'Bronze'
         ctx.finish({title:(lanes.length>1?winner.p.name+' · ':'')+medal,
-          stat:winner.level+' floors · '+elapsed.toFixed(1)+' s · '+winner.hits+' bumps',
+          stat:winner.level+(winner.level===1?' floor · ':' floors · ')+elapsed.toFixed(1)+' s · '+winner.hits+(winner.hits===1?' bump':' bumps'),
           score:winner.level*1000+left})
         break
       }

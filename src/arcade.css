@@ -25,3 +25,10 @@ aside strong{display:block;font:2em var(--title);letter-spacing:.12em}
 #overlay p{font-size:4vmin}
 #pause{position:fixed;right:2vmin;top:2vmin;font-size:2.7vmin;z-index:3}
 @media(max-width:740px){#lobby{grid-template-columns:1fr}#list{grid-template-columns:1fr}aside img{width:45vmin}}
+main:has(.poster){isolation:isolate}
+.poster{position:fixed;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+main:has(.poster):before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,#131534fa 0%,#131534d6 32%,#13153433 67%)}
+#lobby:has(.poster) article{max-width:35vw}
+#lobby:has(.poster) h1{color:#ffcf49}
+#lobby:has(.poster) aside{align-self:end}
+@media(max-width:740px){#lobby:has(.poster) article{max-width:none}}

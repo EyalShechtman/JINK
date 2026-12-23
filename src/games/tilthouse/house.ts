@@ -105,6 +105,27 @@ export function house(level:number){
     }
   }
   b.build(root)
+  // Painted play mat markings, flush with the boards.
+  if(level===0){
+    const train=texture(1024,614,c=>{
+      c.scale(102.4,102.4);c.translate(5,3)
+      c.strokeStyle='#fff6bfaa';c.lineWidth=.25;c.lineCap='round'
+      c.beginPath();c.moveTo(-4.26,2.24)
+      c.bezierCurveTo(2,2.24,-3,-2.24,4.23,-2.24);c.stroke()
+      c.strokeStyle='#d5804c';c.setLineDash([.12,.16]);c.lineWidth=.035;c.stroke()
+      for(const [x,y] of [[-3.1,1],[-.7,-1.93],[2.53,.65],[3.4,1.7]]){
+        c.fillStyle='#ffef99'
+        c.beginPath()
+        for(let i=0;i<10;i++){
+          const r=i%2?.115:.24
+          c.lineTo(x+Math.sin(i*Math.PI/5)*r,y-Math.cos(i*Math.PI/5)*r)
+        }
+        c.fill()
+      }
+    })
+    const mat=new T.Mesh(new T.PlaneGeometry(10,6),new T.MeshBasicMaterial({map:train,transparent:true,depthWrite:false}))
+    mat.rotation.x=-Math.PI/2;mat.position.y=.005;root.add(mat)
+  }
   const [gx,gz]=goal
   b.add(new T.CylinderGeometry(.57,.57,.025,40),ink,gx,.018,gz)
   b.add(new T.TorusGeometry(.587,.086,10,48),gold,gx,.062,gz,1,1,1,0,0,Math.PI/2)

@@ -50,6 +50,7 @@ const link=connect({role:'host'},(roster,t)=>{
   }
 },()=>{seats.forEach(p=>p.connected=false);update()})
 function layout(p:Player){
+  if(!p.connected&&!playing.includes(p))return
   if(session&&!ended&&playing.includes(p)&&!paused)return
   const hub=!game
   const controls=[{kind:'button' as const,id:hub?'select':ended?'again':paused?'pauseGame':'start',
@@ -67,7 +68,7 @@ function update(){
       el.style.background=p.color;el.textContent=p.name+' · '+p.animal;chips.append(el)
     }
     document.querySelector('aside strong')!.textContent=code
-    if(qr)document.querySelector('img')!.src=qr
+    if(qr)document.querySelector<HTMLImageElement>('aside img')!.src=qr
     const play=document.querySelector<HTMLButtonElement>('#start')
     if(play)play.disabled=!online().length
   }
@@ -87,6 +88,14 @@ function route(){
   if(game){
     article.innerHTML='<h1>'+game.name+'</h1><p>'+game.pitch+'</p><p>'+game.players.join('–')+' players · '+game.minutes+' min</p>'
     article.append(gesture(game.slug))
+    if(game.slug==='tilthouse'){
+      const hero=document.createElement('img')
+      hero.className='poster'
+      hero.src=game.poster
+      hero.alt=''
+      hero.onerror=()=>hero.remove()
+      article.prepend(hero)
+    }
     if(modules['./games/'+game.slug+'/index.ts']){
       article.insertAdjacentHTML('beforeend','<button class="primary" id="start">Play with phones</button><button id="try">Try with keyboard</button><p>'+game.keys+'</p>')
       document.querySelector<HTMLButtonElement>('#start')!.onclick=()=>start(false)
@@ -100,7 +109,7 @@ function route(){
       a.href='/'+g.slug+'/';a.textContent=g.name;a.style.setProperty('--stripe',g.colors[0]);list.append(a)
     }
   }
-  seats.forEach(p=>{p.reset();layout(p)})
+  for(const p of seats.values()){p.reset();if(p.connected)layout(p);else p.last=undefined}
   update()
 }
 function go(path:string){
@@ -151,7 +160,7 @@ async function start(keys:boolean){
   if(!load||(!keys&&!online().length))return
   const id=++loading
   const [mod,sdk]=await Promise.all([load(),import('./sdk')])
-  if(id!==loading)return
+  if(id!==loading||(!keys&&!online().length))return
   session?.dispose()
   ended=paused=false
   playing=keys?[new Player({seat:0,animal:'Fox',name:'Player',connected:true},()=>{})]:online().slice(0,game.players[1])
