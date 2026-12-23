@@ -30,7 +30,11 @@ export default {
     if (url.pathname === '/party') return party(request,url,env)
     if (!match && url.pathname !== '/racket') {
       if (url.pathname.endsWith('/')) url.pathname += 'index.html'
-      return env.ASSETS.fetch(new Request(url, request))
+      return env.ASSETS.fetch(new Request(url, request)).then(async response => {
+        if (response.status !== 404 || request.method !== 'GET' || !request.headers.get('Accept')?.includes('text/html')) return response
+        const page = await env.ASSETS.fetch(new URL('/404.html', url))
+        return new Response(page.body, { status: 404, headers: { 'Content-Type': 'text/html;charset=utf-8' } })
+      })
     }
     if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
       return new Response(null, { status: 426 })

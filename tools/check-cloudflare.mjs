@@ -280,6 +280,9 @@ const timer = setTimeout(() => {
   process.exit(1)
 }, 30000)
 try {
+  const missing = await fetch(new URL('/unknown-game/', base), {headers:{Accept:'text/html'}})
+  assert.equal(missing.status,404)
+  assert.match(await missing.text(), /Wrong stop/)
   await happyPath()
   await partyCheck()
   if (local) await localChecks()
