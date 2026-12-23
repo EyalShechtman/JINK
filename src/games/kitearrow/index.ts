@@ -86,15 +86,15 @@ export function mount(ctx:Context){
       const t=ctx.now()
       if(!started&&bows.length===1&&!range&&(keyboard.keys.has('KeyR')||players[0].buttons.range?.down||players[0].custom.some(e=>e.id==='range'))){range=true;launch()}
       wind=Math.sin(t*.57+.6)*(1+round*.58)+.3*Math.sin(t*1.67)
-      if(t>=next){
-        next=t+.2
+      if(performance.now()>=next){
+        next=performance.now()+200
         bows.forEach(b=>b.p.face({wind,shots:b.shots,solo:bows.length===1,range,started}))
       }
       for(const b of bows)input(b,dt)
       if(freeze>0){freeze-=dt;return}
       cheer-=dt
       if(started)elapsed+=dt
-      audio.intensity(.32+round*.2+cheer*.01*(cheer>0?1:0))
+      audio.intensity(.32+round*.2+Math.max(0,cheer)*.18)
       const duration=range?60:180
       if(elapsed>=duration){
         const winner=[...bows].sort((a,b)=>b.score-a.score)[0]
@@ -128,7 +128,7 @@ export function mount(ctx:Context){
         if(k.kind==='paint'&&k.fall)continue
         paintKite(c,k,t)
         for(const p of k.pins)shaft(k.x+p.x,k.y+p.y,p.color,1)
-        if(k.hp>1)chip('Dragon   '+k.hp,k.x,k.y-139,162,gold)
+        if(k.kind==='dragon'&&k.hp)chip('Dragon   '+k.hp,k.x,k.y-139,162,gold)
       }
       for(const a of arrows){
         const {x,y,dx,dy,t}=a

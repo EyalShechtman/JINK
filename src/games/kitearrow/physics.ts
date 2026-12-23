@@ -44,8 +44,8 @@ export function move(k:Kite,t:number,dt:number,wind:number){
     k.fall+=dt;k.y+=dt*(k.cut?-310:k.fall*1080);k.x+=wind*dt*95
   }else{
     const a=t*(.62+k.round*.27+k.i*.031)+k.i*3
-    k.x=k.homeX+Math.sin(a)*(k.kind==='dragon'?286:k.kind==='target'?135:62)+wind*26
-    k.y=k.homeY+Math.sin(a*1.57)*41
+    k.x=k.homeX+Math.sin(a)*(k.kind==='dragon'?286:k.kind==='target'?135:k.i?62:25)+wind*16
+    k.y=k.homeY+Math.sin(a*1.57)*(k.i?41:22)
   }
   k.tail.step(k.x,k.y,wind+Math.sin(t*4+k.i)*.45)
 }
