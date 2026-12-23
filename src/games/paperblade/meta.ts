@@ -15,9 +15,9 @@ export default {
   ],
   "steps": [
     "Hold upright",
-    "Slice across"
+    "Short cuts · Clear some space"
   ],
-  "keys": "Swipe with the mouse",
+  "keys": "Drag across · F for The Five Folds",
   "poster": "/media/paperblade.jpg",
   "video": "/media/paperblade.mp4"
 } satisfies Meta

@@ -59,3 +59,13 @@ export function split(shell:Facet[],plane:Plane){
   }
   return halves
 }
+export function exchange(attacker:V,guard:V,speed:number,edge:number,guardAge:number){
+  if(speed<1.6||edge<.27)return 'miss'
+  if(parry(attacker,guard))return guardAge<.23?'perfect':'block'
+  return 'strike'
+}
+export function phrase(i:number){
+  const phase=Math.min(2,Math.floor(i/16))
+  return {interval:[1.5,1.2,.94][phase]*(i%4===3?1.5:i%4===2?.5:1),
+    crane:i>3&&i%7===4,mark:i>2&&i%3===0?(i%2?Math.PI:0):null}
+}
