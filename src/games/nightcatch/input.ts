@@ -1,9 +1,9 @@
 import type {Context,Player} from '../../sdk'
-import {circle} from '../../sdk/motion'
+import {circle} from '../../sdk/motion.ts'
 
 export function grip(ctx:Context,p:Player){
   const spin=circle()
-  let lastPitch=0,fallback=0,down=false,turn=0,last=-5,power=0,release=-5,fast=false,peak=0,armed=false
+  let lastPitch=0,down=false,turn=0,last=-5,power=0,release=-5,fast=false,peak=0,armed=false
   return ()=>{
     const {keys,mouse,axis}=ctx.keyboard,t=ctx.now(),v=p.input
     const held=p.seat?!!p.buttons.spool?.down:mouse.down||keys.has('Space')
@@ -12,7 +12,6 @@ export function grip(ctx:Context,p:Player){
       const a=spin(x,y)
       turns+=Math.abs(a-turn);turn=a
     }
-    turns+=Math.min(.33,Math.abs(v.reel-fallback));fallback=v.reel
     if(!p.seat){
       point(mouse.down?mouse.x:0,mouse.down?mouse.y:0)
       if(keys.has('Space'))turns+=.018

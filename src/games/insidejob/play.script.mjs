@@ -14,8 +14,42 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
  if(noSensors){await skip(2.5);await wait(250)}
  await shot('tutorial')
  if(!n){
-  await host.keyboard.down('ArrowRight');await skip(.65);await host.keyboard.up('ArrowRight');await shot('dial')
-  await skip(820);await skip(9);await shot('results');return
+  for(let stage=0;stage<7;stage++){
+   const result=await host.evaluate(({stage,targets,paths})=>{
+    const {game,advance}=window.arcade.session
+    const fire=(type,code)=>window.dispatchEvent(new KeyboardEvent(type,{code}))
+    const pointer=(type,x=0,y=0)=>window.dispatchEvent(new PointerEvent(type,{clientX:(795+x*284)/1600*innerWidth,clientY:(431+y*284)/900*innerHeight}))
+    let was=false,x=0,y=0
+    for(let j=0;j<4000;j++){
+     const s=game.probe()
+     if(s.stage!==stage)break
+     const keys=[],v=s.v
+     if(v===0){
+      const delta=targets[s.count]-s.angle
+      if(Math.abs(delta)>.2)keys.push(delta>0?'ArrowRight':'ArrowLeft')
+      else if(!s.pop)keys.push('Space')
+     }
+     if(v===1||v===2||v===4){
+      const dx=v===1?s.tx-s.x-s.vx*.19-x:s.tx-x,dy=s.ty-s.y-s.vy*.19-y
+      if(Math.abs(dx)>.012){keys.push(dx>0?'ArrowRight':'ArrowLeft');x+=Math.sign(dx)*.016}
+      if(v===1&&Math.abs(dy)>.012){keys.push(dy>0?'ArrowDown':'ArrowUp');y+=Math.sign(dy)*.016}
+      if(v===2&&s.hold>.46)keys.push('Space')
+     }
+     if(v===3){
+      if(!was)pointer('pointerdown')
+      was=true;pointer('pointermove',...paths[s.count][s.hold])
+     }
+     for(const key of keys)fire('keydown',key)
+     advance(1/60,false)
+     for(const key of keys)fire('keyup',key)
+    }
+    if(was)pointer('pointerup')
+    advance(.017);return game.probe()
+   },{stage,targets:jobs[0].gates,paths:Array.from({length:5},(_,i)=>path(0,i))})
+   assert.equal(result.stage,stage+1,JSON.stringify(result))
+   if(stage===0||stage===5||stage===6)await shot(['balance','getaway','paper'][stage===0?0:stage-4])
+  }
+  await skip(9);await shot('results');return
  }
  let prev=-1,cover=-1,pump=-1,pumping=false
  const taken=new Set()

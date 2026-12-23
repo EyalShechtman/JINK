@@ -44,3 +44,31 @@ test('bracing against a run makes more progress with less tension',()=>{
  const a=attempt(-.5),b=attempt(.5)
  assert.ok(a.left<b.left&&a.stress<b.stress)
 })
+
+import {grip} from '../../src/games/nightcatch/input.ts'
+import {sensor} from '../../src/sdk/motion.ts'
+test('wobbling casts, delayed swing packets and reeling in either direction',()=>{
+ for(const hz of [30,60,120]){
+  const motion=sensor()
+  let t=0,power=0
+  const p={seat:1,buttons:{spool:{down:true}},events:[],input:{}}
+  const read=grip({keyboard:{},now:()=>t},p)
+  for(let i=0;i<hz*.7;i++){
+   t=i/hz
+   const {state,hit}=motion({q:[0,0,0,1],ms:t*1000,g:[0,0,0],a:[t<.22?2.5:t<.34?11:.1,0,0]})
+   p.input=state;p.events=hit?[hit]:[]
+   p.buttons.spool.down=t<.3
+   power+=read().cast
+  }
+  assert.ok(power>.5&&power<=1)
+  for(const sign of [-1,1]){
+   let turns=0
+   for(let j=0;j<=hz;j++){
+    const a=sign*j/hz*2*Math.PI
+    p.events=[{id:'spool',type:'control',down:true,x:Math.cos(a),y:Math.sin(a)}]
+    turns+=read().turns
+   }
+   assert.ok(Math.abs(turns-1)<1e-6)
+  }
+ }
+})

@@ -37,3 +37,17 @@ test('movement near the guard raises alarm, mistakes end a heist',()=>{
  advance(s,[{...idle,shake:.9}],1/60);advance(s,[idle],1/60)
  assert.equal(s.failed,true)
 })
+
+import {sensor} from '../../src/sdk/motion.ts'
+test('two turns through dropped orientation packets at different sample rates',()=>{
+ for(const hz of [30,60,120]){
+  const m=sensor(),d=dial()
+  let pos=0
+  for(let i=0;i<=hz*4;i++){
+   const a=-Math.PI*i/(hz*2)
+   const {state}=m({q:[0,0,Math.sin(a),Math.cos(a)],ms:i*1000/hz,g:[0,0,0],a:[0,0,0]})
+   if(i%7!==1||i===4*hz)pos=d.advance(state.dial).detent
+  }
+  assert.equal(pos,48)
+ }
+})
