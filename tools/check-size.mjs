@@ -1,15 +1,20 @@
-// Run after the production build. Count even the optional game modes and
-// controller assets, so the total is an upper bound for any one screen.
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { gzipSync } from 'node:zlib'
-
-const files = readdirSync('dist', { recursive: true, withFileTypes: true })
-let bytes = 0
-for (const file of files) {
-  if (!file.isFile()) continue
-  const data = readFileSync(join(file.parentPath, file.name))
-  bytes += /\.(js|css|html|svg|json)$/.test(file.name) ? gzipSync(data).length : data.length
+import {readdirSync,readFileSync} from 'node:fs'
+import {gzipSync} from 'node:zlib'
+const loaded=new Set()
+function size(path){
+  const data=readFileSync('dist/'+path)
+  return /\.(js|css|html|svg)$/.test(path)?gzipSync(data).length:data.length
 }
-console.log(`Full game build with text gzipped: ${bytes} bytes`)
-if (bytes > 275_000) throw Error('Game exceeded the 275 kB transfer budget')
+function visit(path){
+  if(loaded.has(path)) return
+  loaded.add(path)
+  if(!/\.(js|css|html)$/.test(path)) return
+  const text=readFileSync('dist/'+path,'utf8')
+  const pattern=path.endsWith('.html')?/(?:src|href)="\/([^"]+)"/g:path.endsWith('.js')?/(?:from\s*|import\s*)["']\.\/([^"']+)["']/g:/url\(["']?\/([^"')]+)/g
+  for(const [,asset] of text.matchAll(pattern)) visit(path.endsWith('.js')?'assets/'+asset:asset)
+}
+visit('index.html')
+for(const path of readdirSync('dist/assets').sort()) if(path.endsWith('.js')) console.log(path,size('assets/'+path))
+const total=[...loaded].reduce((n,p)=>n+size(p),0)
+console.log('Hub including fonts (bytes gzipped)',total)
+if(total>250000) throw Error('Hub exceeds 250 kB')

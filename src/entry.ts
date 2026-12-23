@@ -30,3 +30,11 @@ if (matchMedia('(pointer: coarse) and (max-width: 600px), (pointer: coarse) and 
 } else {
   start()
 }
+
+// Preserve an existing arcade room while Court owns the dedicated racket.
+if(sessionStorage.getItem('party-host'))void import('./sdk/link').then(({connect})=>{
+  const room=connect({role:'host'},seats=>{
+    for(const s of seats)if(s.seat&&s.connected)room.send(s.seat,{type:'layout',slug:'court',modes:[],controls:[],
+      status:'Scan the Court QR for your racket. Keep this tab for the arcade.'})
+  },()=>{},()=>{})
+})

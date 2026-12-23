@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#161637" />
+    <meta name="description" content="Play tennis or table tennis on a rooftop above Jink City.">
+    <meta property="og:title" content="Jink Court">
+    <meta property="og:description" content="Swing your phone on the rooftop.">
+    <title>Jink Court · Rally challenge</title>
+  </head>
+  <body>
+    <a href="/" style="position:fixed;bottom:6px;left:10px;z-index:30;color:white;background:#201f44;padding:4px 10px;border-radius:8px;font:700 15px sans-serif">‹ Arcade</a>
+    <canvas aria-label="Tennis court. Swing your paired phone at the cue."></canvas>
+    <main id="court">
+      <header>
+        <h1 aria-label="Jink Court">
+          <svg class="insignia" viewBox="0 0 50 40" aria-hidden="true">
+            <g id="serve" fill="currentColor">
+              <path d="M16 2H49L38 27Q33 39 18 39H1L6 28H20Q25 28 27 22L31 13H11Z"/>
+              <circle cx="14" cy="20" r="5"/>
+            </g>
+          </svg>
+        </h1>
+        <div id="board">
+          <div>Rally<b id="score">0</b></div>
+          <div>Best<b id="best">0</b></div>
+        </div>
+        <nav>
+          <button id="audio" aria-label="Mute sound">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor" />
+              <path id="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12" />
+            </svg>
+          </button>
+          <button id="pause" aria-label="Pause" hidden>
+            <svg viewBox="0 0 24 24"><path stroke-width="5" d="M8 6v12M16 6v12" /></svg>
+          </button>
+        </nav>
+      </header>
+      <section id="coach" aria-live="polite" hidden>
+        <figure>
+          <svg viewBox="0 0 240 188" aria-label="Target grip from your viewpoint" role="img">
+            <path d="M78 51V6H162V51M68 51H172L165 56H75Z" fill="var(--ink)"/>
+            <path d="M85 13H155V46H85Z" fill="var(--paper)"/>
+            <use href="#serve" transform="translate(104 17) scale(.64)" color="var(--red)" stroke="none"/>
+            <g class="arc" stroke="var(--red)" stroke-width="7">
+              <path d="M225 164Q174 66 27 99M44 76L22 100L53 115"/>
+            </g>
+            <style>
+              [data-pose=screen] .wide { transform: rotate(90deg); transform-origin: 120px 126px }
+              [data-pose=case] .wide { transform: rotate(-90deg); transform-origin: 120px 126px }
+            </style>
+            <g class="slim">
+              <path d="M120 64L137 81H126V97H114V81H103Z" fill="var(--red)" stroke="none"/>
+              <rect x="112" y="103" width="16" height="77" rx="5" fill="var(--ink)"/>
+              <path d="M113 108V173M96 126H35M55 106L35 126L55 146" stroke="var(--red)" stroke-width="7"/>
+              <path d="M123 114V130" stroke="var(--paper)"/>
+            </g>
+            <g class="wide">
+              <rect x="90" y="69" width="60" height="114" rx="11" fill="var(--ink)" stroke="var(--paper)" stroke-width="4"/>
+              <g class="glass" stroke="none">
+                <rect x="96" y="75" width="48" height="102" rx="6" fill="var(--red)"/>
+                <path d="M96 118L139 75L144 80V95L96 143ZM96 151L144 103V112L96 160" fill="var(--paper)" opacity=".45"/>
+                <path d="M111 80H129" stroke="var(--ink)" stroke-width="4"/>
+              </g>
+              <g class="back" stroke="var(--paper)">
+                <circle cx="133" cy="86" r="6"/><circle cx="133" cy="102" r="6"/>
+                <use href="#serve" transform="translate(105 118) scale(.6)" color="var(--paper)" stroke="none"/>
+              </g>
+            </g>
+          </svg>
+          <figcaption>Your view</figcaption>
+        </figure>
+        <div>
+          <div id="step">Phone connected</div>
+          <h2 id="instruction">Get ready</h2>
+          <div id="detail">Start practice on your phone.</div>
+          <div id="observed"></div>
+          <div id="fix"></div>
+        </div>
+      </section>
+      <section id="result" hidden>
+        <div id="headline"></div>
+        <strong id="total"></strong>
+        <div id="actions">
+          <button id="replay">Watch replay</button><button id="clip">Save clip</button
+          ><button id="share">Copy challenge</button>
+        </div>
+        <input id="link" readonly hidden aria-label="Challenge link" />
+      </section>
+      <footer>
+        <div id="cue" hidden></div>
+        <div id="liveFix" role="status"></div>
+        <div id="menu">
+          <div id="poster" aria-hidden="true"><svg viewBox="0 0 260 141">
+            <g transform="translate(29 4) skewX(-12)" fill="currentColor">
+              <path d="M13 0H69V54Q69 88 34 88Q0 88 0 52H25Q25 66 34 66T43 53V21H13ZM75 0H100V86H75ZM106 86V0H129L149 40V0H172V86H149L129 46V86ZM178 0H202V31L220 0H247L219 42L247 86H218L202 56V86H178Z"/>
+              <g transform="translate(4 95)" stroke="currentColor" stroke-width="10" fill="none" stroke-linecap="butt">
+                <path d="M28 15V12Q28 5 16 5T4 14V27Q4 36 16 36T28 26M39 14Q39 5 51 5T63 14V27Q63 36 51 36T39 27ZM74 0V26Q74 36 86 36T98 26V0M110 41V5H125Q135 5 135 14T125 23H110M124 23L137 41M144 5H178M161 5V41"/>
+              </g>
+              <use href="#serve" transform="translate(190 94) scale(1.1)" color="var(--red)"/>
+            </g>
+          </svg></div>
+          <div id="hint">Laptop or desktop + phone required</div>
+          <button id="phone">
+            <svg viewBox="0 0 36 32" aria-hidden="true">
+              <g transform="rotate(24 19 16)">
+                <rect x="11" y="3" width="16" height="26" rx="4" />
+                <path d="M17 25h4"/>
+              </g>
+              <path d="M4 13q1-6 7-10M3 6l2-3m23 23 4-6"/>
+            </svg>
+            <span>Pair phone</span>
+          </button>
+          <div id="games">
+            <a href="?play=local&amp;sport=tennis"><svg viewBox="0 0 28 20" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="8" cy="5" r="4"/><circle cx="20" cy="5" r="4"/><path d="M1 19v-3a7 6 0 0 1 14 0v3zm15 0v-4q0-2-2-4c6-3 13 0 13 5v3z"/></svg>Two players</a>
+            <a href="?play=solo&amp;sport=table"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 17q9 1 9-8A8 8 0 0 0 6 9v2l-5 6 4 4 6-5zM6 9l9 8"/><circle cx="19" cy="20" r="2" fill="currentColor"/></svg>Table tennis</a>
+          </div>
+        </div>
+        <div id="status" role="status"></div>
+        <button id="exit" hidden>End replay</button>
+      </footer>
+    </main>
+    <section id="lab" aria-label="Motion Lab" hidden>
+      <div class="lab-shell">
+        <div class="lab-bar">
+          <svg class="insignia" viewBox="0 0 50 40" aria-hidden="true"><use href="#serve"/></svg>
+          <h2>Motion Lab</h2>
+          <div class="lab-controls">
+            <span id="labSource" role="status"></span>
+            <button id="labReplay" disabled>Replay last 5s</button>
+            <button id="labDownload" disabled>Download trace JSON</button>
+          </div>
+          <button id="labDisconnect">Disconnect</button>
+        </div>
+        <div class="lab-grid">
+          <div class="lab-view">
+            <div class="lab-stage">
+              <div id="labPhone" hidden aria-hidden="true">
+                <div class="phone-rim"></div><div class="phone-ends"></div>
+                <div class="lab-screen"><svg viewBox="0 0 50 40"><use href="#serve"/></svg>Screen</div>
+                <div class="lab-case">Case</div>
+              </div>
+            </div>
+            <div id="labOrientation"></div>
+          </div>
+          <div class="lab-data">
+            <div class="lab-readout"><span id="labPhase"></span><span>Sensor &nbsp;<strong id="labHz"></strong> Hz</span></div>
+            <div class="lab-chart">
+              <div>Linear acceleration <span><b id="acceleration"></b> m/s²</span></div>
+              <div class="lab-plot"><small id="accelerationScale"></small>
+                <svg viewBox="0 0 500 100" preserveAspectRatio="none"><path id="accelerationTrace"/></svg>
+              </div>
+            </div>
+            <div class="lab-chart">
+              <div>Rotation speed <span><b id="rotation"></b> °/s</span></div>
+              <div class="lab-plot"><small id="rotationScale"></small>
+                <svg viewBox="0 0 500 100" preserveAspectRatio="none"><path id="rotationTrace"/></svg>
+              </div>
+            </div>
+            <div class="lab-time"><span>5 s ago</span><span id="labEnd">Now</span></div>
+            <div class="lab-feedback">Court coach<div id="labReason"></div></div>
+          </div>
+        </div>
+        <div class="lab-note">Orientation only · Court paused. Tap “Exit to training” on your phone to recalibrate.</div>
+      </div>
+    </section>
+    <section id="handoff" hidden aria-labelledby="setup-title">
+      <div>
+        <svg viewBox="0 0 160 90" aria-hidden="true">
+          <rect x="6" y="8" width="116" height="71" rx="6" fill="#313363"/>
+          <path stroke-width="6" d="M4 84H121"/>
+          <use href="#serve" transform="translate(38 21)" color="var(--red)" stroke="none"/>
+          <g transform="rotate(10 132 55)"><rect x="115" y="22" width="34" height="61" rx="6" fill="var(--ink)"/><path d="M129 76h6"/></g>
+        </svg>
+        <strong>JINK COURT</strong>
+        <h2 id="setup-title">Your phone is the racket.</h2>
+        <p>Open this link on a laptop or desktop. Then scan the QR code with your phone to play.</p>
+        <button>Copy game link</button>
+        <button>Use this screen as the court</button>
+      </div>
+    </section>
+    <script src="/fast.js"></script>
+    <script type="module" src="/src/entry.ts"></script>
+  </body>
+</html>

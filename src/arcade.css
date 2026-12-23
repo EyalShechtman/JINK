@@ -1,0 +1,27 @@
+@import './sdk/base.css';
+body{background:var(--base)}
+main{min-height:100dvh}
+a{color:inherit;text-decoration:none}
+nav{display:flex;align-items:center;gap:1em;padding:2vmin 4vmin;font:1.4em var(--title)}
+nav a{display:flex;align-items:center;gap:.35em}
+nav button{margin-left:auto;font-size:.8em}
+#lobby{display:grid;grid-template-columns:1fr minmax(14em,25vw);gap:4vw;padding:3vmin 6vw 6vmin}
+#lobby h1{font-size:clamp(60px,10vmin,170px);color:var(--cream);text-shadow:0 .06em var(--ink);margin-bottom:3vmin}
+#lobby p{max-width:34em;margin:2vmin 0}
+#lobby button{margin:1em .7em 1em 0}
+.primary{background:#ffca42}
+aside{background:var(--cream);color:var(--ink);padding:1em;text-align:center;align-self:start;box-shadow:.5em .5em var(--ink);transform:rotate(1deg)}
+aside img{width:min(25vmin,95%);display:block;margin:auto;image-rendering:pixelated}
+aside strong{display:block;font:2em var(--title);letter-spacing:.12em}
+#chips span{display:inline-block;padding:.24em .5em;border-radius:.5em;margin:.2em;color:var(--ink)}
+#list{display:grid;grid-template-columns:repeat(2,1fr);gap:1vmin}
+#list a{background:var(--cream);color:var(--ink);padding:.48em .65em;border-left:.5em solid var(--stripe);font:1.3em var(--title)}
+#list a:hover,#list a.aim{background:#ffcb44}
+#cursor{position:fixed;width:30px;height:30px;border:5px solid white;box-shadow:0 0 0 3px var(--ink);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);z-index:7}
+#stage,#stage canvas,#stage:after,#overlay{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+#stage:after{content:"";pointer-events:none;background:radial-gradient(transparent 50%,rgba(10,5,40,var(--shade,0)))}
+#overlay{background:#191536c9;display:grid;place-content:center;text-align:center;gap:1em;z-index:5}
+#overlay h1{font-size:9vmin;color:#ffcd45}
+#overlay p{font-size:4vmin}
+#pause{position:fixed;right:2vmin;top:2vmin;font-size:2.7vmin;z-index:3}
+@media(max-width:740px){#lobby{grid-template-columns:1fr}#list{grid-template-columns:1fr}aside img{width:45vmin}}

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Batch, cream, ink, orange, sides, texture } from './shapes'
 
 // One painted panorama. Units here and in the foreground are court metres.
-function skyline() {
+export function skyline() {
   return texture(4096,1280,c=>{
     c.scale(25.6,-25.6)
     c.translate(80,-28)
