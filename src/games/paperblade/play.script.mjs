@@ -48,13 +48,14 @@ export default async function play({out,host,n,sample,wait,shot,phones,command,p
      await Promise.all(phones.map((phone,i)=>phone.evaluate(i=>{
        const t=performance.now()
        window.drive=setInterval(()=>{
-         const x=(performance.now()-t)*.008
-         window.sample({alpha:34*Math.sin(x*(i?1.21:1)+i),beta:6*Math.cos(x)})
+         const x=(performance.now()-t)*.0058
+         window.sample({alpha:40*Math.sin(x*(i?1.05:1)+i),beta:6*Math.cos(x)})
        },28)
      },i)))
      try{await meter(10)}finally{
        await Promise.all(phones.map(p=>p.evaluate(()=>{clearInterval(window.drive);window.sample({alpha:0,beta:0})})))
      }
+     assert.equal(await host.locator('#overlay').count(),0,'Duel must still be live after the sample')
      await wait(180)
    }
    await skip(2)
