@@ -21,12 +21,15 @@ export default async function play({host,phones,n,shot,touch,wait,pair,tap,comma
     for(let i=0;i<n;i++)await touch(i,'draw',.5,.94,'pointerup')
   }else{
     await host.keyboard.down('KeyR');await wait(100);await host.keyboard.up('KeyR')
-    await host.mouse.move(720,395);await host.mouse.down();await wait(600);await host.mouse.up()
+    await host.mouse.down();await wait(600)
+    const {x,y}=await host.evaluate(()=>window.arcade.session.game.kites[0])
+    const {width,height}=host.viewportSize()
+    await host.mouse.move(x*width/1600,(y-20)*height/900);await wait(40);await host.mouse.up()
   }
   await host.waitForFunction(()=>window.arcade.session.game.bows.every(b=>b.shots===1))
   await wait(415)
   await shot('impact')
-  if(n)assert.ok(await host.evaluate(()=>window.arcade.session.game.bows[0].hits>0))
+  assert.ok(await host.evaluate(()=>window.arcade.session.game.bows[0].hits>0))
   await skip(n?68:26)
   await shot('mid')
   if(n){
@@ -44,6 +47,26 @@ export default async function play({host,phones,n,shot,touch,wait,pair,tap,comma
     await wait(250)
     await shot('peak')
     await phones[0].setViewportSize({width:390,height:844})
+    if(n===1){
+      for(let i=0;i<14;i++){
+        const aim=await host.evaluate(()=>{
+          const {game,ctx}=window.arcade.session,k=game.kites[0]
+          if(k.kind!=='dragon'||k.hp===0)return null
+          const t=ctx.now()+.44
+          return {alpha:-286*Math.sin(t*1.16)*33.8/800,beta:3.4}
+        })
+        if(!aim)break
+        await sample(0,aim);await touch(0,'draw',.5,.96)
+        await wait(180)
+        await touch(0,'draw',.5,.96,'pointerup')
+        await wait(365)
+      }
+      assert.ok(await host.evaluate(()=>{
+        const boss=window.arcade.session.game.kites[0]
+        return boss.hp===0||boss.kind!=='dragon'
+      }))
+      await shot('dragon-down')
+    }
   }
   await skip(65)
   await host.waitForSelector('#overlay')
