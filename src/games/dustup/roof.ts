@@ -170,8 +170,13 @@ export function roof(ctx:Context,m:Arena,names:string[]){
     const shrink=m.panels.filter(p=>p.fall).length/63
     const spread=Math.max(0,...m.cars.filter(c=>!c.fall&&!c.bird).map(c=>Math.max((Math.abs(c.x)+1.85)/aspect,Math.abs(c.z)*.76+2.28+Math.max(0,-Math.sign(c.z))*(c.y*.67+(owner===c.i?1.32:0)))))
     zoom+=(Math.max(Math.max(8.45,12.35/aspect)*(1-shrink*.57),Math.min(9.5,spread))-zoom)*(1-Math.exp(-dt*4))
-    const h=zoom+kick*.64*motion
+    const rest=m.state.phase==='break',close=rest&&time<3.6
+    const h=close?Math.max(1.72,1.42/aspect):zoom+kick*.64*motion
     camera.position.set(0,30,29+motion*kick);camera.lookAt(0,0,0)
+    if(close){
+      camera.position.set(18,17,32)
+      camera.lookAt(0,1.1,0)
+    }
     camera.top=h;camera.bottom=-h;camera.left=-h*aspect;camera.right=h*aspect
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
     cranes.forEach((c,j)=>c.rotation.y=(j?1:-1)*(.38+.56*Math.sin(t*.59)*motion))
@@ -200,10 +205,23 @@ export function roof(ctx:Context,m:Arena,names:string[]){
       place(c,id,.78+motion*Math.sin(t*4)*.13);c.visible&&=!wait;c.rotation.y=t*motion
     })
     puddles.forEach((p,j)=>{const d=m.drops[j];p.visible=!!d;if(d)p.position.set(d.x,0,d.z)})
-    hat.visible=mode===1
+    hat.visible=mode===1&&!close
+    if(close)for(const prop of [...ramps,tanker,spray,...crates,...puddles])prop.visible=false
     for(const c of m.cars){
       const {g,body,wings,pet}=trucks[c.i]
-      const rest=m.state.phase==='break',champ=rest&&c.i===m.state.winner
+      const champ=rest&&c.i===m.state.winner
+      g.visible=!close||champ
+      if(close){
+        trucks[c.i].label.hidden=true
+        if(champ){
+          g.position.set(0,0,0)
+          body.visible=true;wings.visible=false
+          body.rotation.set(0,.17*Math.sin(t*3)*motion,0)
+          body.scale.setScalar(1)
+          pet.pose(t,'cheer')
+        }
+        continue
+      }
       const fall=c.fall?1.15-c.fall+(rest?4-time:0):0
       g.position.set(c.x,c.y-fall*fall*13,c.z)
       body.visible=!c.bird&&fall<1.32;wings.visible=c.bird
@@ -222,7 +240,7 @@ export function roof(ctx:Context,m:Arena,names:string[]){
       trucks[c.i].prev=c.flash
       if(owner===c.i)hat.position.copy(g.position).y+=2.94
     }
-    positionTags(m.cars,camera,mode,owner)
+    if(!close)positionTags(m.cars,camera,mode,owner)
     hat.rotation.y=t*motion;hat.rotation.x=-.33;hat.scale.setScalar(owner<0?1.16:.82)
     if(owner<0)hat.position.set(0,1.23,0)
     ctx.screen.draw(scene,camera)

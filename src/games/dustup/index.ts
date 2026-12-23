@@ -13,7 +13,7 @@ export function mount(ctx:Context){
   ui.root.append(guide)
   audio.theme([45,52,57,60,62,60,57,52],126)
   const engine=audio.loop()
-  let stamp=-1,delivered=false,last='',peak=0
+  let stamp=-1,delivered=false,last='',peak=0,help=0
   const inputs=players.map((p,i)=>{
     p.layout({slug:'dustup',landscape:true,modes:[],bare:true,controls:[],playerColor:'#'+colors[i].toString(16).padStart(6,'0')})
     let held=0,dash=false,jump=false,hit=0,pulse=false
@@ -39,6 +39,7 @@ export function mount(ctx:Context){
       const previous=m.state.kick
       m.step(dt,inputs.map(p=>p.read(dt)))
       const {phase,time,kick}=m.state
+      help=phase!=='race'?0:players.some((_,i)=>m.cars[i].fall>0)?2:Math.max(0,help-dt)
       if(kick>previous){audio.hit(.31+kick*2);peak++}
       if(phase!==last){if(phase==='break')audio.sting();audio.tone(350,.34,.15,phase==='race'?720:196);last=phase}
       const send=!delivered&&ctx.now()>stamp
@@ -63,6 +64,7 @@ export function mount(ctx:Context){
       header.style.rotate=won&&!ctx.reduced?'-2deg':'0deg'
       header.textContent=phase==='break'?(won?names[winner]+' wins round '+(mode+1)+'!':'Next up · '+modes[mode+1]):
         intro?'Round '+(mode+1)+'   /   '+modes[mode]:modes[mode]+(phase==='practice'?'   /   Practice':'   ·   '+Math.ceil(time))
+      tip.hidden=phase==='race'&&time<61&&help<=0
       tip.textContent=phase==='break'?m.cars.map(c=>names[c.i].slice(0,5)+' '+c.score).join('   ·   '):!players[0].seat?ctx.meta.keys:
         goals[mode]+'   /   '+(mode===0&&m.cars.some(t=>t.bird)?'Pigeons drop soap':'Tap Hop to jump   ·   Hold to spin')
     },pause(){},resume(){},dispose(){}
