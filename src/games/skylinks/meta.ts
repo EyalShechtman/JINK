@@ -10,14 +10,14 @@ export default {
   "minutes": 3,
   "role": "golf club",
   "colors": [
-    "#dbe540",
+    "#ffbd40",
     "#126559"
   ],
   "steps": [
-    "Line up",
-    "Swing through"
+    "Point down · Hold to count",
+    "Short swing, hold tight"
   ],
-  "keys": "Drag to swing",
+  "keys": "Arrows aim · C club · Hold Space and release · M mode",
   "poster": "/media/skylinks.jpg",
   "video": "/media/skylinks.mp4"
 } satisfies Meta
