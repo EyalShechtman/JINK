@@ -161,9 +161,9 @@ export function paintKite(c:C,k:Kite,t:number){
   c.restore()
 }
 
-export function bow(c:C,x:number,color:string,power:number,aim:number){
+export function bow(c:C,x:number,color:string,power:number,aim:number,width:number){
   const {path,dot}=brush(c)
-  c.save();c.translate(x,805);c.rotate(aim*.095)
+  c.save();c.translate(x,805);c.scale(width,1);c.rotate(aim*.095)
   c.lineJoin='round'
   const y=29+51*power
   for(const s of [-1,1]){

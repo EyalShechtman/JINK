@@ -13,7 +13,7 @@ export function mount(ctx:Context){
   const bows=players.map((p,i)=>{
     p.layout({slug:'kitearrow',bare:true,playerColor:p.color,modes:['pointer','tilt'],status:'Aim and pull down',
       controls:[{kind:'pull-string',id:'string',label:'Pull down'},...players.length===1?[{kind:'button' as const,id:'range',label:'Range'}]:[],{kind:'button',id:'pauseGame',label:'Pause'}]})
-    return {p,i,origin:800+(i-(players.length-1)/2)*345,x:800,y:450,power:0,held:0,shots:0,score:0,streak:0,best:0,hits:0,hum:audio.loop()}
+    return {p,i,origin:800+(i-(players.length-1)/2)*Math.min(345,980/players.length),x:800,y:450,power:0,held:0,shots:0,score:0,streak:0,best:0,hits:0,hum:audio.loop()}
   })
   type Bow=typeof bows[number]
   const arrows:{x:number,y:number,dx:number,dy:number,seconds:number,t:number,b:Bow}[]=[]
@@ -175,7 +175,7 @@ export function mount(ctx:Context){
       for(const b of bows){
         const {p,x,y,power}=b,r=42-power*21
         const d=flight(power,wind,p.input.roll)
-        bow(c,b.origin,p.color,power,(x-b.origin)/800)
+        bow(c,b.origin,p.color,power,(x-b.origin)/800,Math.min(1,2.84/bows.length))
         if(power){
           for(let i=1;i<=5;i++)dot(i===5?gold:cream,x+d.dx*i/5,y+d.dy*i/5,i===5?7:3)
         }
