@@ -21,8 +21,8 @@ export async function film({host,phones,touch,sample,slug},i){
     await touch(0,button,.5,.5)
     await host.waitForFunction(id=>window.arcade.session.ctx.players[0].buttons[id]?.down,button)
   }
-  const back=golf?60:39
-  const beta=t<=9?0:t<=46?-back*Math.sin((t-9)*Math.PI/74):-back+(t-46)*back/14
+  const back=golf?60:39,down=golf&&i>=865?9:14
+  const beta=t<=9?0:t<=46?-back*Math.sin((t-9)*Math.PI/74):-back+Math.min(1.5,(t-46)/down)*back
   if(t>=10&&t<=67){
     await sample(0,{beta})
     await host.waitForFunction(b=>Math.abs(window.arcade.session.ctx.players[0].input.pitch-Math.max(-1,b*Math.PI/180))<.003,beta)
