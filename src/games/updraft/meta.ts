@@ -11,13 +11,13 @@ export default {
   "role": "paper glider held flat",
   "colors": [
     "#ff9955",
-    "#2371bc"
+    "#216c88"
   ],
   "steps": [
-    "Hold flat",
-    "Bank left and right"
+    "Hold flat, nose away",
+    "Bank to turn. Flick up to flap"
   ],
-  "keys": "Arrows fly",
+  "keys": "Arrows fly · Space flap · Shift tuck · M mode",
   "poster": "/media/updraft.jpg",
   "video": "/media/updraft.mp4"
 } satisfies Meta
