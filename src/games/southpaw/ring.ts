@@ -40,6 +40,11 @@ export function ring(ctx:Context,i:number){
     }
   })
   b.box(0x074338,0,-.15,0,9,.3,9)
+  // Broken pools of amber light on wet canvas.
+  for(let n=0;n<85;n++){
+    const x=(n%2?1:-1)*(1.47+ctx.random()*.85)
+    b.dot(n%3?0x367562:0xb78d47,x,.003,ctx.random()*5-2,.03+ctx.random()*.2,.004,.016)
+  }
   for(const r of [1.45,1.6,3.4])b.add(new T.TorusGeometry(r,.023,6,72),gold,0,.002,0,1,1,1,0,0,Math.PI/2)
   for(const s of sides){
     b.box(ink,s*3,1,-2.7,.29,2.6,.3,.09)
@@ -87,6 +92,8 @@ export function ring(ctx:Context,i:number){
     pet.grips.forEach(g=>{g.parent!.visible=false})
     return pet
   })
+  const coach=art.cast(scene,'Mouse',0xe46520)
+  coach.root.position.set(-.87,0,1.05)
   const bag=new T.Group()
   scene.add(bag)
   b.box(red,0,1.4,0,1.17,2.55,1.13,.43)
@@ -110,6 +117,8 @@ export function ring(ctx:Context,i:number){
     hurt=o.hurt
     crowd.position.y=motion*(Math.sin(t*6)*.04+jolt*.6)
     lamp.rotation.z=motion*.13*Math.sin(t*1.7)
+    coach.root.visible=rest
+    if(rest)coach.pose(t,'cheer',.34)
     bag.visible=work;bag.rotation.z=jolt*.46
     pets.forEach(x=>x.root.visible=x===pet&&!work)
     const x=-o.lean*.65+.12*Math.sin(t*2)*motion
@@ -117,17 +126,17 @@ export function ring(ctx:Context,i:number){
     pet.root.position.set(x,y,-jolt);pet.root.scale.set(1+jolt*.4,1-jolt*.6,1)
     pet.pose(t,foe||jolt?'sulk':rest?'cheer':'idle',-x*.3,0)
     pet.head.rotation.z+=jolt*1.64*o.hand
-    const aspect=ctx.screen.view(i,ctx.players.length),z=Math.max(3.55,2.37/aspect)
+    const aspect=ctx.screen.view(i,ctx.players.length),z=Math.max(versus?4.05:3.7,2.37/aspect)
     camera.position.set(a.lean*.7,own?.52:a.duck?1.12:1.63,z+a.hurt*motion)
-    camera.lookAt(0,1.31,0);camera.rotation.z+=own?.59:motion*(a.lean*.12+a.hurt*.34)
+    camera.lookAt(0,versus?1.52:1.37,0);camera.rotation.z+=own?.59:motion*(a.lean*.12+a.hurt*.34)
     for(const [j,s] of sides.entries()){
       const reach=(f:Fighter,side:number)=>f.hand===side?Math.min(1,(.36-f.extend)*8,f.extend*5):0
       const ext=reach(a,s),hit=reach(o,-s),tell=o.hand===-s?o.wind:0
       const g=mine[j],h=theirs[j]
-      g.position.set(camera.position.x*.6+s*(Math.min(.74,aspect*.65)*(1-ext)+.16*ext),1.09+bob+(a.move===3?-.24:.42)*ext-a.wind*.08-(a.duck?.39:0),z-1.65-ext*(z-2.65)-a.wind*.3)
-      g.rotation.set(-.38-ext,.12*s,s*(.27+ext*(a.move===1?1:0)))
+      g.position.set(camera.position.x*.6+s*(Math.min(.74,aspect*.65)*(1-ext)+.16*ext+(a.move===1?.31:0)*Math.sin(ext*Math.PI)),(versus?1.29:1.09)+bob+(a.move===3?-.24:.42)*ext-a.wind*.08-(a.duck?.39:0),z-1.65-ext*(z-2.65)-a.wind*.3)
+      g.rotation.set(-.38-ext*.63,.12*s,s*(.27+ext*(a.move===1?1:0)))
       h.visible=!work
-      h.position.set(x+s*(.61+tell*.31-hit*.55),y+1.23-bob+hit*(o.move===3?-.28:.37)+tell*.39,.52+hit*1.57-tell*.27)
+      h.position.set(x+s*(.61+tell*.31-hit*.55),y+1.29-bob+hit*(o.move===3?-.28:.37)+tell*.39,.52+hit*1.57-tell*.27)
       h.rotation.set(.34+hit,.25*s,-s*(.21+tell*.64))
     }
     ctx.screen.draw(scene,camera,i,ctx.players.length)

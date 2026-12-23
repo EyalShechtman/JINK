@@ -45,10 +45,10 @@ export function mount(ctx:Context){
         duck:p.seat?pitch<-.27:k.keys.has('ArrowDown')}
     },update(){
       const {level,phase,bag,beat,scored,target,down,rise}=m.state,a=m.f[i],o=m.f[1-i]
-      const msg=phase==='down'?(down===i?a.downs>1?'KO':'Tap Cross  '+rise+'/4':'Down!'):
+      const msg=phase==='done'?'':phase==='down'?(down===i?a.downs>1?'KO':(p.seat?'Tap Cross  ':'Tap Space  ')+rise+'/4':'Down!'):
         bag?scored?'Nice!':moves[target]+'  '+(Math.ceil(beat*10)/10):
         a.counter?'Counter!':o.wind>.04?(o.move===1?'Duck ↓':'Slip →'):a.show?a.notice:a.stars===3?'Star ready':''
-      if(ctx.now()>sent&&p.seat){
+      if(!delivered&&ctx.now()>sent&&p.seat){
         sent=ctx.now()+.14
         p.face({msg,stars:a.stars,practice:phase==='practice',vs,gas:Math.round(a.gas)})
       }
@@ -76,7 +76,7 @@ export function mount(ctx:Context){
   guide.style.cssText='position:absolute;top:63%;left:50%;transform:translateX(-50%);font-size:3vmin;background:#112939;padding:.2em .6em;border-radius:.5em;white-space:nowrap'
   ui.root.append(guide)
   for(const el of [clock,tip])el.style.cssText+=';background:#102939;color:#ffdf76;padding:.3em .64em;border-radius:.32em'
-  let lastPhase=''
+  let delivered=false,lastPhase=''
   return {get state(){return m.state},get stats(){return m.f.map(x=>({...x}))},
     step(dt:number){
       m.step(dt,views.map(v=>v.input()))
@@ -86,7 +86,7 @@ export function mount(ctx:Context){
         lastPhase=phase
       }
       audio.intensity(.32+level*.17+(left<10?.28:0))
-      views.forEach(v=>v.update())
+      views.forEach(v=>v.update());delivered=true
       guide.style.display=phase==='practice'?'flex':'none'
       if(vs)guide.lastChild!.textContent='Both jab to start'
       clock.textContent=(bag?'Bag':'R'+(level+1))+'   '+Math.ceil(left)
@@ -100,7 +100,7 @@ export function mount(ctx:Context){
           score:bag?a.lands*8+a.best:Math.max(a.damage,vs?b.damage:0)+wins*50})
       }
     },
-    render(){const {level,phase,bag,down}=m.state;views.forEach((v,i)=>v.draw(m.f[i],m.f[1-i],level,bag,phase==='down'?down:-1,phase==='break'))},
+    render(){delivered=false;const {level,phase,bag,down}=m.state;views.forEach((v,i)=>v.draw(m.f[i],m.f[1-i],level,bag,phase==='down'?down:-1,phase==='break'))},
     pause(){},resume(){},dispose(){}
   }
 }
