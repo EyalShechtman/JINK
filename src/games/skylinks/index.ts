@@ -80,7 +80,7 @@ export function mount(ctx:Context){
     ctx.finish(dailyPin()?{scores:{[players[0].seat]:closest.toFixed(2)+' m'},title:closest.toFixed(2)+' m',stat:'Daily pin · '+holes[hole].name,score:Math.max(0,5000-Math.round(closest*100))}:
       {title:(lanes.length===1?'Round':lanes.filter(a=>a.total===best).length>1?'Tie':winner.p.name)+' · '+best+' shots',
         scores:Object.fromEntries(lanes.map(a=>[a.p.seat,a.total+' shots'])),
-        stat:'Closest approach '+closest.toFixed(1)+' m  ·  '+lanes.map(a=>a.p.name+' '+a.total).join('  '),winnerSeat:lanes.filter(a=>a.total===best).length===1?winner.p.seat:undefined,score:100*index-best})
+        stat:'Closest approach '+closest.toFixed(1)+' m  ·  '+lanes.map(a=>a.p.name+' '+a.total).join('  '),winnerSeats:lanes.filter(a=>a.total===best).map(a=>a.p.seat),score:100*index-best})
   }
   function next(a:Lane){
     a.done=a.b.sunk||a.shots>=6||dailyPin()
