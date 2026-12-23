@@ -104,7 +104,7 @@ export function mount(ctx:Context){
    const a=motion*(.13+i*.006)+i*2.47
    const turn=Math.tanh(6*Math.cos(a))
    c.globalAlpha=.27+i%3*.071
-   shoalShadow(c,[0,1,5,8,13,9,7,15,16,19,23][i],800+Math.sin(a)*(710-i%3*71),
+   shoalShadow(c,[0,1,6,8,13,3,7,11,16,18,23][i],800+Math.sin(a)*(710-i%3*71),
     460+i%6*46+Math.sin(motion*.9+i)*18,.39+i%3*.14,motion,turn)
   }
   c.globalAlpha=1

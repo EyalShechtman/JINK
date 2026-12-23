@@ -3,10 +3,27 @@ import {clamp,names,type Fisher} from './rules'
 type Pen=CanvasRenderingContext2D
 const colors=['#ff9232','#4accc3','#e86d4d','#b79afa','#ff775c','#569eff','#f9be41','#465ac4','#4ad6ac','#ff718c','#c581ed','#83c5ec','#ff9dcc','#b6d1dc','#ff9d24','#ede597','#5ba3b7','#ffcd39','#5393cf','#ff7a5b','#9cc264','#ff8050','#7ccb61','#5064aa']
 
-// Seen through water, just a back, a pair of fins and a beating tail.
+// Stamp the same outline as the log in a single translucent pass, so
+// overlapping fins never show through the body in the water.
+const profiles=new Map<number,HTMLCanvasElement>()
+function profile(i:number){
+ let image=profiles.get(i)
+ if(!image){
+  image=document.createElement('canvas')
+  image.width=300;image.height=240
+  sticker(image.getContext('2d')!,i,150,120,1,true)
+  profiles.set(i,image)
+ }
+ return image
+}
 export function shoalShadow(c:Pen,i:number,x:number,y:number,k:number,t:number,turn=1){
  const beat=Math.sin(t*5+i)
  c.save();c.translate(x,y);c.scale(k*turn,k*.67);c.rotate(.09*beat)
+ if(i===0||i===3||i===6||i===11||i===13||i===16||i===18){
+  c.transform(1-.055*beat,.08*beat,0,.84+.04*beat,0,0)
+  c.drawImage(profile(i),-150,-120)
+  c.restore();return
+ }
  c.fillStyle='#071f40';c.beginPath()
  if(i===1||i===15){
   c.moveTo(71,0);c.quadraticCurveTo(40,-39,-40,-78-13*beat)
@@ -98,49 +115,94 @@ export function sticker(c:Pen,i:number,x:number,y:number,k:number,shadow=false,t
   }
   oval(0,0,i===19?46:59,43,base,i===19?0:4)
   spots(-39,19,3,gold);spots(19,19,3,gold)
- }else{
-  // Keep the identifying props readable even as solid Pier Log silhouettes.
-  const h=i===8?34:i===9?66:i===0?61:48+i%4*4
-  c.save();c.translate(-54,0);c.rotate(.27*wave)
-  if(i===16){
-   shape(ivory,'M12 -9 H-50 V-35 L-39 -30 L-55 -54 L-72 -30 L-61 -35 V35 L-72 30 L-55 54 L-39 30 L-50 35 V9 H12Z')
-  }else if(i===0){
-   oval(-33,-20,26,16,base,4,.55);oval(-33,20,26,16,base,4,-.55)
-  }else{
-   shape(i===21?gold:base,i===8?'M14 -23 Q-37 -59 -67 -1 Q-74 23 -95 0 Q-84 63 -51 28 Q-29 -10 5 20Z':'M7 -6 Q-25 -48 -62 -49 Q-58 -6 -42 0 Q-60 17 -59 47 Q-19 45 7 9Z')
-   shape('#ffffff73','M-13 -3 L-48 -34 L-28 -6 L-50 27Z',0)
+ }else if(i===0){
+  // Citrus lobes and a curling stem.
+  oval(-53,-7,33,54,base,4,-.19);oval(49,-7,33,54,base,4,.19)
+  oval(-22,0,38,66,'#ffb03e');oval(15,0,41,67,base)
+  shape(base,'M-10 -43 Q-22 -65 -8 -85 L1 -81 L-2 -43Z')
+  shape(green,'M-7 -62 Q-48 -47 -58 -82 Q-25 -93 -7 -62Z')
+  oval(14,5,53,47,base,0);oval(15,26,37,23,ivory,0)
+  oval(-62,8,20,11,red,3,-.6+wave*.2);spots(-49,-26,3,ivory)
+  fx=15;fy=0
+ }else if(i===3){
+  const stretch=1+.09*wave
+  c.save();c.translate(-9,0);c.scale(stretch,1)
+  stripe(-99,-59,24,118,base)
+  for(let j=0;j<4;j++){
+   const u=-81+j*24
+   c.save();c.translate(u,0)
+   shape(j%2?'#9167cd':'#bc98f9','M0 -39 L12 -65 L24 -39 V39 L12 65 L0 39Z')
+   stripe(7,-41,10,82,gold);c.restore()
   }
+  c.restore()
+  stripe(-12,-57,98,114,base);stripe(-13,-55,16,110,gold)
+  for(const j of sides)spots(18,j*40,5,ivory)
+  fx=44
+ }else if(i===6){
+  shape(base,'M-70 -8 Q-96 -22 -121 -24 L-108 0 L-121 24 Q-96 23 -70 8Z')
+  shape(base,'M-86 -10 Q-48 -44 52 -38 Q103 -35 112 5 Q105 40 34 39 Q-38 40 -86 10Z')
+  shape(ivory,'M-68 13 Q15 26 103 12 Q60 58 -68 13Z',0)
+  stripe(-42,-75,10,48,edge);oval(-37,-80,22,22,red);stripe(-51,-84,28,8,ivory)
+  stripe(-70,-23,92,27,gold)
+  for(let j=0;j<4;j++)stripe(-65+21*j,-18,16,17,'#5796ae')
+  oval(-5,20,18,9,gold,3,-.37+wave*.22)
+  fx=64;fy=1
+ }else if(i===11){
+  shape(base,'M-44 -8 Q-74 -56 -106 -39 L-91 0 L-106 39 Q-74 56 -44 8Z')
+  oval(-10,0,65,50,base)
+  oval(-52,17,18,12,gold,3,-.6+wave*.3)
+  shape(ivory,'M21 -5 L72 -9 C111 -54 152 23 86 17 L72 6 L21 9Z')
+  oval(99,-3,16,9,'#9cd7ea',0,-.07)
+  fx=-9;fy=-10
+ }else if(i===13){
+  // Arched back, paired hind flippers and whiskered muzzle.
+  c.save();c.translate(-67,26);c.rotate(wave*.18)
+  oval(-25,-13,31,12,base,4,.65);oval(-27,6,31,12,base,4,-.32)
+  c.restore()
+  shape(base,'M-81 24 Q-70 -12 1 -21 C-13 -109 107 -106 96 -25 Q86 50 33 59 Q-54 80 -81 24Z')
+  shape(ivory,'M-50 43 Q34 44 41 -7 L80 -2 Q62 79 -50 43Z',0)
+  oval(-10,42,16,34,base,4,.94+wave*.18);spots(-55,5,4,'#7293ad')
+  oval(48,-20,33,17,ivory,0);oval(48,-28,8,5,edge,0)
+  for(const side of sides)for(let j=0;j<3;j++)oval(48+side*38,-19+j*7,19,1.6,edge,0,side*(j-1)*.22)
+  fx=48;fy=-38
+ }else if(i===16){
+  c.save();c.translate(-56,0);c.rotate(.26*wave)
+  shape(ivory,'M8 -7 H-40 Q-39 -35 -27 -44 L-21 -33 L-12 -69 L-49 -60 L-37 -54 Q-84 0 -37 54 L-49 60 L-12 69 L-21 33 L-27 44 Q-39 35 -40 7 H8Z')
+  c.restore()
+  shape(base,'M-65 -13 Q-26 -37 -18 -68 L0 -54 L13 -72 L32 -50 Q93 -38 94 13 L65 16 L86 23 Q56 64 -10 38 L-65 12Z')
+  oval(25,20,39,17,ivory,0);oval(-33,11,19,12,gold,3,-.5+wave*.24)
+  spots(-23,-26,3,mint);fx=35;fy=-8
+ }else if(i===18){
+  shape(base,'M-68 -4 L-114 -40 L-104 0 L-114 40 L-56 17Z')
+  shape(edge,'M-80 -25 L-73 -42 L60 -96 Q85 -99 84 -77 L-28 -20Z')
+  stripe(50,-71,7,61,gold)
+  shape(base,'M-83 -27 Q-58 -54 -11 -29 Q13 -15 63 -29 Q106 -28 99 19 Q98 53 54 53 H-46 Q-83 41 -83 -27Z')
+  for(let j=0;j<6;j++)stripe(-72+j*15,-12,15,43,ivory)
+  for(const j of [1,2,4,5])stripe(-76+j*15,-11,8,23,edge)
+  fx=57;fy=8
+ }else{
+  const h=i===8?34:i===9?66:48+i%4*4
+  c.save();c.translate(-54,0);c.rotate(.27*wave)
+  shape(i===21?gold:base,i===8?'M14 -23 Q-37 -59 -67 -1 Q-74 23 -95 0 Q-84 63 -51 28 Q-29 -10 5 20Z':'M7 -6 Q-25 -48 -62 -49 Q-58 -6 -42 0 Q-60 17 -59 47 Q-19 45 7 9Z')
+  shape('#ffffff73','M-13 -3 L-48 -34 L-28 -6 L-50 27Z',0)
   c.restore()
   if(i===9)for(let j=0;j<14;j++){
    c.save();c.rotate(j*Math.PI/7);shape(gold,'M-12 -57 L1 -84 L13 -54Z');c.restore()
   }
-  if(i===11)stripe(-130,-8,106,17,ivory)
   if(i===21)for(let j=0;j<3;j++)oval(-95,-30+j*29,51-j*6,7,gold,3,-.16)
-  if(i===6){
-   stripe(-51,-84,10,57,edge);oval(-46,-84,20,20,red);stripe(-60,-88,28,8,ivory)
-  }else if(i===3){
-   shape(base,'M-55 -24 V-75 L-35 -60 L-17 -81 L2 -60 L20 -75 V-24Z')
-  }else if(i===18){
-   for(let j=0;j<4;j++)stripe(-55+19*j,-55-j*10,17,65,ivory)
-  }else if(i!==0&&i!==17)shape(base,'M-51 -23 Q-50 -89 26 -52 L14 -18Z')
+  if(i!==17)shape(base,'M-51 -23 Q-50 -89 26 -52 L14 -18Z')
   oval(1,0,75,h,base)
   oval(7,h*.44,58,h*.49,ivory,0)
   oval(-27,-h*.62,24,6,'#ffffff72',0,-.24)
-  oval(-54,13,24,14,i===0?red:gold,3,-.49+wave*.22)
-  if(i===0||i===14){stripe(-36,-37,12,49,ivory);stripe(-48,-30,7,32,ivory)}
-  if(i===3)for(let j=0;j<4;j++)stripe(-56+j*12,-32,10,59,j%2?gold:'#9d78de')
+  oval(-54,13,24,14,gold,3,-.49+wave*.22)
+  if(i===14){stripe(-36,-37,12,49,ivory);stripe(-48,-30,7,32,ivory)}
   if(i===5)for(const s of sides)oval(s*11-9,-72,7,21,mint,3,s*.66)
-  if(i===6){stripe(-55,-55,105,22,gold);for(let j=0;j<5;j++)stripe(-50+20*j,-52,15,16,'#5796ae')}
   if(i===7){shape(edge,'M-24 -44 Q-16 -112 56 -81 L55 -74 Q-5 -103 -13 -41Z');oval(60,-72,19,20,gold);oval(55,-79,6,6,ivory,0)}
   if(i===9)stripe(-26,-73,53,18,red)
-  if(i===13){for(const s of sides)oval(s*44,-46,14,12,base);oval(28,19,36,19,ivory,0)}
   if(i===14)shape(green,'M-5 -51 Q-59 -89 -47 -51 Q-27 -35 -5 -51 Q20 -90 37 -68 Q33 -48 -5 -51')
-  if(i===16){stripe(-38,-21,8,38,ivory);oval(-34,-24,7,7,ivory);shape(ivory,'M-53 4 Q-35 23 -17 4 Q-34 46 -53 4',2)}
   if(i===17){shape(gold,'M-62 -37 Q-54 -108 28 -78 L54 -37Z');stripe(-98,-46,196,15,gold)}
-  if(i===18)for(let j=0;j<5;j++){stripe(-61+j*10,-24,10,40,ivory);if(j!==2)stripe(-58+j*10,-24,6,20,edge)}
   if(i===23){stripe(-47,31,96,15,red);oval(-9,41,11,11,gold)}
   if(i===8)spots(-56,-12,4,ivory)
-  if(i===11)oval(-26,5,19,27,'#ffffff6b',0)
   fx=27;fy=i===17?1:-4
  }
  if(i===23||i===12){
