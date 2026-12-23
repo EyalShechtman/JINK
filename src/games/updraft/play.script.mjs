@@ -46,6 +46,25 @@ export default async function play({host,phones,n,sample,shot,tap,pair,command,w
       await shot('results')
       await tap(0,'again')
       await phones[0].waitForSelector('[data-id=flap]')
+      // Replay controller packets on a fresh rematch, steering only by the visible objective.
+      const end=await host.evaluate(()=>{
+        const s=window.arcade.session,p=s.ctx.players[0],f=s.game.planes[0]
+        for(let k=0;k<10800&&!f.done;k++){
+          const goal=s.game.goal,x=goal.x-f.x,z=f.z-goal.z
+          const delta=Math.atan2(x,z)-f.heading
+          const limit=(v,m)=>Math.min(m,Math.max(-m,v))
+          p.accept({type:'motion',seq:p.seq+1,roll:limit(Math.atan2(Math.sin(delta),Math.cos(delta))*2.7,.8),
+            pitch:limit((goal.y-f.y)/Math.max(12,Math.hypot(x,z))+.044-f.lift/f.v,.45)})
+          if(!k||!f.flap&&(f.v<13||f.y<goal.y-14))p.accept({type:'flick',direction:[0,0,1],power:.8})
+          s.advance(1/60,false)
+        }
+        return {mail:f.mail,landed:f.landed,ring:f.ring,done:f.done}
+      })
+      console.log('Route',end)
+      assert.ok(n===1?end.landed&&end.mail===7:end.ring===18)
+      await shot('finish')
+      await tap(0,'again')
+      await phones[0].waitForSelector('[data-id=flap]')
     }
   }
 }

@@ -126,7 +126,16 @@ export function city(scene:T.Scene,random:()=>number){
     box(red,0,-2,0,4.5,4,3,.6);box(cream,0,-.4,0,5,.4,3.3)
     box(ink,0,-1.36,1.49,3,.6,.2)
     envelope(cream)
-    const g=b.build(scene,false,false,matte);place(a,g);return g
+    const g=b.build(scene,false,false,matte);place(a,g)
+    const flag=texture(256,256,c=>{
+      c.fillStyle='#ff4c26';c.beginPath();c.arc(128,109,91,0,7);c.fill()
+      c.beginPath();c.moveTo(76,174);c.lineTo(128,250);c.lineTo(180,174);c.fill()
+      c.fillStyle='#fff7d8';c.fillRect(66,73,124,80)
+      c.strokeStyle='#ff4c26';c.lineWidth=9;c.beginPath();c.moveTo(65,74);c.lineTo(128,118);c.lineTo(191,74);c.stroke()
+    })
+    const pin=new T.Sprite(new T.SpriteMaterial({map:flag,transparent:true,depthWrite:false}))
+    pin.position.y=10;pin.scale.setScalar(13);g.add(pin)
+    return g
   })
   const secret=letters.map(a=>{envelope(gold);const g=b.build(scene,false,false,basic);place(a,g);return g})
   const hoop=new T.TorusGeometry(8,.55,8,48)
@@ -173,7 +182,7 @@ export function city(scene:T.Scene,random:()=>number){
       g.scale.y=Math.sin(t*7+i)
     })
     secret.forEach((g,i)=>{g.rotation.y=t+i})
-    ribbons.rotation.z=0
+    ribbons.position.z=1.4*Math.sin(t*2)
     thermals.forEach((p,i)=>{
       for(let j=0;j<56;j++){
         const a=j*2.4+t*2,y=(j*1.17+t*9)%65,r=j%4?5.6:2

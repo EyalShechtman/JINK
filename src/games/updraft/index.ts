@@ -57,6 +57,11 @@ export function mount(ctx:Context){
     for(const [i,f] of planes.entries()){
       const l=lanes[i],u=controls[i],p=players[i]
       l.quiet-=dt
+      if(mode===1&&rings[f.ring].z>f.z+4&&(kb.keys.has('KeyR')||p.events.some(e=>e.type==='control'&&e.id==='retry'&&e.down))){
+        const goal=rings[f.ring]
+        f.x=goal.x;f.y=goal.y+1.55;f.z=goal.z+34;f.heading=0;f.v=16
+        f.whoosh=1
+      }
       if(!started){f.bank=u.bank;f.nose=u.nose;continue}
       if(f.done)continue
       const {mail,ring,gold,flap,impact,lift}=f
@@ -94,12 +99,12 @@ export function mount(ctx:Context){
     diagram.hidden=started;diagram.style.rotate=(ctx.reduced?0:Math.sin(t*2.7)*32)+'deg'
     hint.hidden=time>5
     hint.textContent=!players[0].seat?ctx.meta.keys:!started?'Bank to practise   ·   Flick up to launch':
-      mode===1?'Fly through the hoops in order':mode===0?'Skim the letters in any order':'Land on the river pad to finish'
-    title.textContent=started?Math.floor((180-time)/60)+':'+String(Math.ceil((180-time)%60)).padStart(2,'0'):modes[mode]
+      mode===1?'Fly through the hoops in order':mode===0?'Skim the mailboxes in any order':'Land on the river pad to finish'
+    title.textContent=started?Math.floor(Math.ceil(180-time)/60)+':'+String(Math.ceil(180-time)%60).padStart(2,'0'):modes[mode]
     title.hidden=started&&mode===2
     planes.forEach((f,i)=>{
       lanes[i].glider.update(f,t,lanes[i].tuck,ctx.reduced)
-      if(t-send>=.12)players[i].face({alt:f.y,speed:started?f.v:0,cool:f.flap,waiting:!started,mode:modes[mode],solo:n===1})
+      if(t-send>=.12)players[i].face({alt:f.y,speed:started?f.v:0,cool:f.flap,waiting:!started,mode:modes[mode],solo:n===1,missed:mode===1&&rings[f.ring]?.z>f.z+4})
     })
     if(t-send>=.12)send=t
     lanes.forEach(({tag,speed,arrow,divider,notice,until},i)=>{
@@ -109,13 +114,13 @@ export function mount(ctx:Context){
       tag.style.left=speed.style.left=left+1.6+'%';tag.style.top=top+2+'%';speed.style.top=top+h-8+'%'
       arrow.style.left=left+width/2+'%';arrow.style.top=top+h*.29+'%'
       const goal=target(f,mode)??landing,delta=wrap(Math.atan2(goal.x-f.x,f.z-goal.z)-f.heading)
-      const direction=Math.abs(delta)<.13?'↑':delta>0?'→':'←'
+      const direction=Math.abs(delta)<.13?'↑':Math.abs(delta)>2.1?'Turn back':delta>0?'→':'←'
       const altitude=Math.round(goal.y-f.y)
-      arrow.textContent=t<until?notice:direction+' '+Math.round(distance(f,goal))+' m   '+(altitude>4?'Climb':altitude< -4?'Dive':'Level')
+      arrow.textContent=t<until?notice:mode===1&&goal.z>f.z+4&&!players[i].seat?'R to retry ring':(goal===landing?'Land  ':'')+direction+' '+Math.round(distance(f,goal))+' m   '+(altitude>4?'Climb':altitude< -4?'Dive':'Level')
       arrow.style.background=t<until?'#bb4328':'#173955df'
       arrow.hidden=!started
       tag.hidden=!started&&n===1
-      tag.textContent=(n>1?players[i].name+'  ':'')+(mode===1?f.ring+' / '+rings.length:mode===0?f.mail+' / '+boxes.length+' post':Math.round(f.points)+' pts')
+      tag.textContent=(n>1?players[i].name+'  ':'')+(mode===1?f.ring+' / '+rings.length:mode===0?f.mail+' / '+boxes.length+' letters':Math.round(f.points)+' pts')
       speed.hidden=time<5
       speed.textContent=Math.round(f.y)+' m   ·   '+Math.round(f.v*3.6)+' km/h   '+(f.stall?'Nose down':f.lift>0?'Lift!':'×'+f.whoosh.toFixed(1))
       const dx=Math.sin(f.heading),dz=-Math.cos(f.heading)
@@ -123,10 +128,14 @@ export function mount(ctx:Context){
       cam.position.set(f.x-dx*10,Math.max(2,f.y+3.6-pitch*.46),f.z-dz*10)
       cam.lookAt(f.x+dx*10,f.y+.5+pitch,f.z+dz*10)
       if(!ctx.reduced)cam.rotateZ(f.impact*.036*Math.sin(t*55))
+      lanes.forEach((other,j)=>{
+        const o=planes[j]
+        other.glider.root.visible=i===j||distance(f,o)>3&&distance(cam.position,o)>6
+      })
       cam.fov=aspect<1?70:55+(ctx.reduced?0:f.v*.16)
       world.show(f,mode,aspect,cam)
       screen.draw(scene,cam,i,n)
     })
   }
-  return {planes,step,render,pause(){},resume(){},dispose(){}}
+  return {planes,get goal(){return target(planes[0],mode)},step,render,pause(){},resume(){},dispose(){}}
 }

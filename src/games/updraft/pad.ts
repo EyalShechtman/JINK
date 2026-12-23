@@ -3,10 +3,10 @@ export function face(a:FaceAPI):Face{
   const style=document.createElement('style')
   style.textContent='main.bare section{display:none}'
   document.head.append(style)
-  let height=42,v=0,t=0,cool=0,waiting=true,reset=false,mode='Post Run',solo=true
+  let missed=false,height=42,v=0,t=0,cool=0,waiting=true,reset=false,mode='Post Run',solo=true
   const wind=a.loop('sine')
   return {
-    event(s){height=+s.alt;v=+s.speed;cool=+s.cool;waiting=!!s.waiting;mode=String(s.mode);solo=!!s.solo},
+    event(s){missed=!!s.missed;height=+s.alt;v=+s.speed;cool=+s.cool;waiting=!!s.waiting;mode=String(s.mode);solo=!!s.solo},
     frame(dt){
       t+=dt
       const {ctx:c,width:w,height:h,buttons:b,motion:m}=a
@@ -28,8 +28,8 @@ export function face(a:FaceAPI):Face{
       }
       c.save()
       c.translate(w*.5,h*(wide?.5:.435))
-      c.rotate(a.reduced?0:m.roll*.22+(waiting?.23*Math.sin(t*2.7):0))
-      c.scale(span*(wide?.47:.46),h*(wide?.4:.256)*(1-m.pitch*.15))
+      c.rotate(a.reduced?0:m.roll*.12+(waiting?.13*Math.sin(t*2.7):0))
+      c.scale(span*(wide?.45:.405),h*(wide?.4:.256)*(1-m.pitch*.15))
       function panel(col:string,...points:number[][]){
         c.fillStyle=col;c.beginPath()
         for(const [x,y] of points)c.lineTo(x,y)
@@ -48,7 +48,7 @@ export function face(a:FaceAPI):Face{
       c.restore()
       const ax=wide?.065:.085,ay=wide?.24:.196
       for(let j=-5;j<=5;j++){
-        const y=ay+j*.023
+        const y=ay+(j+(height%5)/5)*.023
         if(!wide&&j<0)continue
         c.fillStyle=ink;c.fillRect(ax*w,y*h,j%5?10:19,2)
       }
@@ -57,7 +57,12 @@ export function face(a:FaceAPI):Face{
       key('pauseGame','PAUSE',wide?.745:.66,.044,wide?.22:.305,wide?.142:.078,ink)
       const y=wide?.61:.75,bw=wide?.245:.45,bh=wide?.33:.185
       key('mode',waiting&&solo?mode:'TUCK',.03,y,bw,bh,'#6fdbcf')
-      key('flap',waiting?'LAUNCH':cool>0?cool.toFixed(1)+' s':'FLAP',.97-bw,y,bw,bh,red)
+      key('flap',waiting?'LAUNCH':cool>.05?cool.toFixed(1)+' s':'FLAP',.97-bw,y,bw,bh,red)
+      if(!missed) a.zone('retry',-200,-200,1,1)
+      if(missed){
+        const y=wide?.76:.605
+        key('retry','Retry ring',.365,y,.27,.12,ink)
+      }
       if(b.center?.down&&!reset){a.recentre();a.haptic(16)}
       reset=!!b.center?.down
       if(!a.reduced&&Math.floor(t*9)!==Math.floor((t-dt)*9))a.noise(.18,.003*v/10)
