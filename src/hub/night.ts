@@ -55,6 +55,10 @@ export class Season {
   }
   get over(){return this.played>=this.rounds}
 }
+export function scoreText(value:number|string,unit='pts'){
+  if(typeof value==='string')return value==='1 pts'?'1 pt':value
+  return value+' '+(value===1&&unit==='pts'?'pt':value===1&&unit==='points'?'point':unit)
+}
 export function winner(players:Player[],r:Result){
   if(r.score<=0)return []
   if(r.winnerSeats)return r.winnerSeats

@@ -1,7 +1,7 @@
 import './arcade.css'
 import QRCode from 'qrcode'
 import {site,list} from './hub/site'
-import {Season,card,winner} from './hub/night'
+import {Season,card,winner,scoreText} from './hub/night'
 import {meta} from './sdk/catalog'
 import {connect} from './sdk/link'
 import {Player} from './sdk/player'
@@ -235,10 +235,10 @@ function finish(result:Result,best:number){
     const wins=night?.wins.get(p.seat)
     const score=result.scores?.[p.seat]
     row.lastElementChild!.textContent=wins!==undefined?wins+(wins===1?' win':' wins'):
-      typeof score==='number'?score+' '+(result.unit||'pts'):score??(order.length===1?result.score+' '+(result.unit||'points'):'—')
+      score!==undefined?scoreText(score,result.unit):order.length===1?scoreText(result.score,result.unit||'points'):'—'
     overlay.querySelector('#standings')!.append(row)
   }
-  if(!night&&best>0)overlay.querySelector('small')!.textContent='Best · '+best+' '+(result.unit||'points')
+  if(!night&&best>0)overlay.querySelector('small')!.textContent='Best · '+scoreText(best,result.unit||'points')
   const button=overlay.querySelector('button')!
   if(night)overlay.querySelector('nav a')!.remove()
   button.textContent=night?night.over?'Save champion card':'Next round':'Rematch'

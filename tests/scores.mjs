@@ -11,7 +11,7 @@ test('every multiplayer finish supplies one result per controller seat',()=>{
   const cars=[{rank:1,finish:82},{rank:2,s:500}]
   const fixture={clears:5,closest:3,players,lanes,cars,clock:String,solo:false,party:false,hands:[{wins:3},{wins:1}],
     bestTimes:[330,450],miss:9000,moves:[4,2],crew:[{score:3},{score:8}],scores:[100,110],
-    planes:[{ring:3},{ring:4}],mode:1,duel:1,fighters:players.map(p=>({p,wins:1})),
+    planes:[{ring:1,points:400},{ring:1,points:300}],mode:1,duel:1,fighters:players.map(p=>({p,wins:1})),
     bows:players.map(p=>({p,score:20})),bag:false,vs:true,m:{cars:[{score:2},{score:3}],f:[{damage:2},{damage:3}]}}
   for(const slug of readdirSync('src/games')){
     const file='src/games/'+slug+'/index.ts'
@@ -34,6 +34,7 @@ test('every multiplayer finish supplies one result per controller seat',()=>{
       assert.ok(expr,slug+' missing scores')
       const rows=runInNewContext('('+source.slice(expr.start,expr.end)+')',fixture)
       assert.deepEqual(Object.keys(rows),single?['2']:['2','7'],slug)
+      if(slug==='updraft')assert.deepEqual(Object.values(rows),['1 ring · 400 pts','1 ring · 300 pts'])
       if(!single&&['kitearrow','nightlanes','skylinks'].includes(slug)){
         const tied=result.properties.find(p=>p.key?.name==='winnerSeats')?.value
         assert.ok(tied,slug+' must identify tied seats')

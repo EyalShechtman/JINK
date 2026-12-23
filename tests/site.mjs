@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Season,winner} from '../src/hub/night.ts'
+import {Season,winner,scoreText} from '../src/hub/night.ts'
 const players=[{seat:2,name:'Pip'},{seat:4,name:'Bun'}]
 const games=['a','b','c'].map(slug=>({slug,players:[1,2]}))
 test('a season waits for all votes, ignores spectators and deals eligible games once',()=>{
@@ -65,4 +65,12 @@ test('only tied leaders score, even when another player is called Tie',()=>{
     night.score(seats)
     assert.deepEqual([...night.wins.values()],[1,1,0])
   }
+})
+
+test('score rows use singular point units and preserve distances',()=>{
+  assert.equal(scoreText(1),'1 pt')
+  assert.equal(scoreText(1,'points'),'1 point')
+  assert.equal(scoreText('1 pts'),'1 pt')
+  assert.equal(scoreText(1,'cm'),'1 cm')
+  assert.equal(scoreText(12),'12 pts')
 })
