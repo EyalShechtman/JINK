@@ -126,3 +126,11 @@ summary{cursor:pointer;font-size:1.12em}
 .rail+#list .sign:nth-child(6n+6){transform:rotate(-.9deg)}
 #empty{background:var(--paper);padding:1em}
 @media(max-width:730px){.rail+#list .sign:before{min-height:5vw}.site .filters button{font-size:.83em}.scene:after{background:#171436bb}}
+#lobby #watch{position:absolute;right:6vw;top:3vw;display:flex;align-items:center;gap:.6em;background:#211d43;color:var(--paper);border:.13em solid var(--paper);font-size:1.05em}
+#watch span{color:var(--sun)}
+#lobby #watch:hover{background:#40346a}
+.cinema{width:min(94vw,145vh);padding:0;border:none;border-radius:1em;background:var(--ink);text-align:right}
+.cinema::backdrop{background:#0d0927e6}
+.cinema button{margin:.4em;font-size:1em}
+.cinema video{display:block;width:100%;max-height:78dvh;background:#090819}
+@media(max-width:730px){#lobby #watch{position:static;order:1}}

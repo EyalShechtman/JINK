@@ -5,7 +5,10 @@ import './site.css'
 declare const __MEDIA__:string[]
 export const list=listings(games)
 const poster=(g:Listing)=>__MEDIA__.includes(g.poster)?g.poster:'/art/'+g.slug+'.webp'
-const clip=(g:Listing)=>[g.video.replace('.mp4','-loop.mp4'),g.video].find(v=>__MEDIA__.includes(v))||(g.slug==='court'||g.slug==='table'?'/art/court.mp4':'')
+function clip(g:Listing){
+  const loop=g.video.replace('.mp4','-loop.mp4')
+  return __MEDIA__.includes(loop)?loop:g.slug==='court'||g.slug==='table'?'/art/court.mp4':''
+}
 const brand='<a href="/" class="brand" aria-label="Jink home">'+logo+'JINK</a>'
 const qr='<aside id="ticket"><img alt="Scan to pair"><div><h2>Scan to play</h2><span>Or enter at <a href="/pad/">/pad/</a></span><strong>····</strong></div></aside><div id="chips"></div>'
 const nav='<nav class="top">'+brand+'<a href="/#games">Games</a><a href="/#how">How to play</a><a class="night" href="/#night">Game Night</a></nav>'
@@ -55,7 +58,8 @@ export function site(root:HTMLElement,g:Listing|undefined,available:boolean,lead
     return stop
   }
   const game=g?`<section id="lobby" style="--bg:${g.colors[1]}">
-  <div class="scene" data-video="${clip(g)}"><img src="${poster(g)}" alt=""></div>
+  <div class="scene"><img src="${poster(g)}" alt=""></div>
+  ${__MEDIA__.includes(g.video)?'<button id="watch" aria-haspopup="dialog"><span aria-hidden="true">▶</span> Watch gameplay</button>':''}
   <article><a href="/#games">‹ All games</a><h1>${esc(g.name)}</h1><p>${esc(g.pitch)}</p><b>${g.players.join('–')} players &nbsp; · &nbsp; ${g.minutes} min &nbsp; · &nbsp; ${esc(g.tool)}</b><div id="gesture"></div>
   ${available?'<button class="primary" id="start">Play</button> <button id="try">Try with keyboard</button><p class="keys">'+esc(g.keys)+'</p>':''}</article><div class="pair">${qr}</div></section>
   <section id="how"><h2>How to play</h2><p>${esc(g.mode)}</p><ol>${[...g.steps.slice(0,2),g.goal].map(t=>'<li><b>'+esc(t)+'</b></li>').join('')}</ol></section>
@@ -64,7 +68,30 @@ export function site(root:HTMLElement,g:Listing|undefined,available:boolean,lead
     <div class="bill"><h1>Your phone is<br>the controller.</h1><p>Turn, swing and aim together on one big screen.</p>${qr}<a href="#games" class="browse">Explore the games ↓</a></div>
     <div id="live"></div><span class="prop">Steering wheel</span></header>
     ${wall()}<section id="night"><div><h2>Game Night</h2><p>Vote on your phones. Win rounds. Take the trophy.</p></div><div>${[3,5,7].map(n=>'<button data-rounds="'+n+'">'+n+' rounds</button>').join(' ')}</div><p id="nightHelp" role="status"></p></section>${help}`)+footer+'<i id="cursor" hidden></i>'
-  if(g)document.querySelector('#gesture')!.append(gesture(g.slug))
+  if(g){
+    document.querySelector('#gesture')!.append(gesture(g.slug))
+    const watch=root.querySelector<HTMLButtonElement>('#watch')
+    if(watch)watch.onclick=()=>{
+      const dialog=document.createElement('dialog')
+      dialog.className='cinema'
+      dialog.setAttribute('aria-label',g.name+' gameplay')
+      dialog.innerHTML='<button aria-label="Close video">Close ×</button><video controls playsinline></video>'
+      const video=dialog.querySelector('video')!
+      function close(){
+        video.pause();video.removeAttribute('src');video.load()
+        signal.removeEventListener('abort',close)
+        dialog.remove()
+      }
+      signal.addEventListener('abort',close)
+      dialog.onclose=close
+      dialog.onclick=e=>{if(e.target!==video)dialog.close()}
+      root.append(dialog)
+      dialog.showModal()
+      video.poster=poster(g)
+      video.src=g.video
+      void video.play().catch(()=>{})
+    }
+  }
   else{
     const el=document.querySelector<HTMLElement>('#live')!
     void import('./stage').then(({hero})=>{
@@ -116,7 +143,6 @@ export function site(root:HTMLElement,g:Listing|undefined,available:boolean,lead
     function pause(){video.pause();video.hidden=true}
     for(const e of ['mouseenter','focus','aim'])el.addEventListener(e,play)
     for(const e of ['mouseleave','blur','unaction'])el.addEventListener(e,pause)
-    if(el.classList.contains('scene'))play()
     signal.addEventListener('abort',()=>{video.pause();video.removeAttribute('src');video.load()})
   }
   return ()=>{abort.abort();stop()}
