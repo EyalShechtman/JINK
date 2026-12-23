@@ -14,10 +14,10 @@ export default {
     "#843455"
   ],
   "steps": [
-    "Start at your hip",
-    "Draw on the bell"
+    "Top edge down at your hip",
+    "Raise level and tap on cue"
   ],
-  "keys": "Mouse draws · Click fires",
+  "keys": "Hold Space to holster · Release and click on cue",
   "poster": "/media/standoff.jpg",
   "video": "/media/standoff.mp4"
 } satisfies Meta
