@@ -3,15 +3,16 @@ import {circle} from '../../sdk/motion'
 
 export function grip(ctx:Context,p:Player){
   const spin=circle()
-  let down=false,turn=0,last=-5,power=0,release=-5,fast=false,peak=0,armed=false
+  let fallback=0,down=false,turn=0,last=-5,power=0,release=-5,fast=false,peak=0,armed=false
   return ()=>{
     const {keys,mouse,axis}=ctx.keyboard,t=ctx.now(),v=p.input
-    const held=p.seat?!!p.buttons.reel?.down:mouse.down||keys.has('Space')
+    const held=p.seat?!!(p.buttons.substitute?.down||p.buttons.spool?.down):mouse.down||keys.has('Space')
     let lift=held&&!down,turns=0
     function point(x:number,y:number){
       const a=spin(x,y)
       turns+=Math.abs(a-turn);turn=a
     }
+    turns+=Math.min(.33,Math.abs(v.reel-fallback));fallback=v.reel
     if(!p.seat){
       point(mouse.down?mouse.x:0,mouse.down?mouse.y:0)
       if(keys.has('Space'))turns+=.018
@@ -25,12 +26,13 @@ export function grip(ctx:Context,p:Player){
     if(held||strike)peak=Math.max(peak,v.wind,v.jolt)
     for(const e of p.events){
       if(e.type==='control'){
-        if(e.id==='reel'){
+        if(e.id==='substitute'||e.id==='spool'){
           if(!e.down){release=t;point(0,0)}
-          else{armed=true;point(e.x,e.y)}
+          else{lift ||= !held;armed=true;point(e.x,e.y)}
         }
-      }else if(e.type!=='custom'){
+      }else{
         lift=true;power=e.power;last=t
+        if(!armed&&!held&&e.peak===14){release=t;armed=true}
       }
     }
     let cast=0,accuracy=0

@@ -14,10 +14,10 @@ export default {
     "#13365e"
   ],
   "steps": [
-    "Cast forward",
-    "Reel in circles"
+    "Hold reel, flick and release",
+    "Lift on a bite, then reel in circles"
   ],
-  "keys": "Click to cast · Drag circles",
+  "keys": "Space to cast and strike · Hold to reel · Arrows lean",
   "poster": "/media/nightcatch.jpg",
   "video": "/media/nightcatch.mp4"
 } satisfies Meta
