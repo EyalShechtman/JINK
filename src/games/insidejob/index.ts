@@ -42,6 +42,7 @@ export function mount(ctx:Context){
  const cleared:number[]=JSON.parse(localStorage.getItem(saved)||'[]')
  let s=create(),sent=0,prev='',lastClick=0,wait='',sync=true
  let flush:(()=>void)|undefined
+ const moves=players.map(()=>0)
  const controls=players.map(p=>{
   p.layout({slug:'insidejob',bare:true,modes:['dial','tilt','steady','shake','jolt'],gesture:'Turn, listen, then set',status:'Drag to turn and tilt',controls:[]})
   return control(p,ctx)
@@ -63,6 +64,7 @@ export function mount(ctx:Context){
    advance(s,hands,dt)
    const success=stage!==s.stage||s.count!==count
    if(success){
+    if(v<6&&!s.failed)moves[k]++
     audio.hit(.66);audio.tone(440,.39,.1,880);audio.tone(660,.6,.09,1320)
     if(stage!==s.stage)controls.forEach(c=>c.clear())
    }
@@ -93,6 +95,7 @@ export function mount(ctx:Context){
    if(verb(s)===7&&s.age>8){
     if(!s.failed&&!cleared.includes(s.job)){cleared.push(s.job);localStorage.setItem(saved,JSON.stringify(cleared))}
     ctx.finish({title:s.failed?'Hock caught you!':jobs[s.job].headline,
+     scores:Object.fromEntries(players.map((p,i)=>[p.seat,moves[i]+(moves[i]===1?' move':' moves')+' as lead'])),
      score:s.failed?0:Math.max(1,1500+250*s.job-Math.floor(s.total)-s.mistakes*41),
      stat:s.clean+' clean moves in a row · '+cleared.length+' / 5 returned'})
    }

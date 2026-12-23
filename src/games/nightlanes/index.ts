@@ -70,8 +70,9 @@ export function mount(ctx:Context){
     }
     if(done){
       const scores=rolls.slice(0,count).map(r=>card(r,frames()).total),score=Math.max(...scores),i=scores.indexOf(score)
-      ctx.finish(mode===2?{title:clears>=7?'Gold':clears>=4?'Silver':'Bronze',score:clears,stat:clears+' splits cleared'}:
+      ctx.finish(mode===2?{scores:{[players[0].seat]:clears+' / 10 splits'},title:clears>=7?'Gold':clears>=4?'Silver':'Bronze',score:clears,stat:clears+' splits cleared'}:
         {title:(count===1?'Final':scores.filter(s=>s===score).length>1?'Tie':name(i))+' · '+score,score,
+          scores:Object.fromEntries(players.map((p,j)=>[p.seat,scores[j]+' pts'])),
           winnerSeat:scores.filter(s=>s===score).length===1?players[i]?.seat:undefined,stat:strikes[i]+(strikes[i]===1?' strike  ·  ':' strikes  ·  ')+scores.map((s,j)=>name(j)+' '+s).join('  ')})
     }else reset()
   }

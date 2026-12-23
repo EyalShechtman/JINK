@@ -9,6 +9,7 @@ export function mount(ctx:Context){
     return {name:p.name,index,time:0,rate:17,ready:false,out:false,wins:0,color:p.color}
   })
   if(solo)hands.push({...hands[0],index:1,rate:1,color:'#44cabc'})
+  const bestTimes=players.map(()=>miss)
   const clocks=players.map(()=>({delta:0,latency:Infinity,count:0}))
   let round=0,id=0,rule=0,opponent=0,lives=3,fastest=miss,at=0,next=0,start=0,result=0,verdict='',winner=-1,ended=false
   let bells=0,bait=0,trick='',gap=0,now=0,mouse=false,reset=true
@@ -48,7 +49,10 @@ export function mount(ctx:Context){
     const shame=live.find(h=>h.time===foul)
     verdict=selected<0?'Too close to call. Again!':hands[selected].name+(party?' is out':' wins')
     if(shame)verdict=shame.name.slice(0,10)+' wins the itchy paw award!   /   '+verdict
-    for(const h of live)if(h.index<players.length)fastest=Math.min(fastest,h.time)
+    for(const h of live)if(h.index<players.length){
+      bestTimes[h.index]=Math.min(bestTimes[h.index],h.time)
+      fastest=Math.min(fastest,h.time)
+    }
     if(selected>=0){
       if(party){hands[selected].out=true;ended=active().length===1}
       else if(solo){
@@ -67,7 +71,9 @@ export function mount(ctx:Context){
       if(now-result<3000)return
       if(ended){
         const best=fastest<miss?fastest+' ms':'No hits'
-        ctx.finish({winnerSeat:players[winner]?.seat,title:solo?opponent===6?'Rooftop champion':opponent+' of 6 beaten':hands[winner].name+' wins!',
+        ctx.finish({winnerSeat:players[winner]?.seat??-1,
+          scores:Object.fromEntries(players.map((p,i)=>[p.seat,(solo||party?'':hands[i].wins+' / 3 · ')+(bestTimes[i]<miss?bestTimes[i]+' ms':'No hits')])),
+          title:solo?opponent===6?'Rooftop champion':opponent+' of 6 beaten':hands[winner].name+' wins!',
           stat:'Quickest draw   •   '+best+'   /   '+(round+1)+' rounds',
           score:(solo?opponent*3000:0)+Math.max(0,2500-fastest)})
       }else{round++;prepare()}

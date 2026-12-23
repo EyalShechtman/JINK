@@ -49,7 +49,7 @@ export function mount(ctx:Context){
   function finish(title:string,seat?:number){
     if(finished)return
     finished=true
-    ctx.finish({title,winnerSeat:seat,score,scores:mode===duel?Object.fromEntries(fighters.map(f=>[f.p.seat,f.wins+' / 3'])):undefined,stat:mode===duel?fighters.map(f=>f.wins).join(' : ')+' · '+perfect+' perfect parries':
+    ctx.finish({title,winnerSeat:seat,score,scores:Object.fromEntries(fighters.map(f=>[f.p.seat,mode===duel?f.wins+' / 3 wins':score+' pts'])),stat:mode===duel?fighters.map(f=>f.wins).join(' : ')+' · '+perfect+' perfect parries':
       mode===folds?level+' masters · '+perfect+' perfect parries':cuts+' cuts · '+best+' in a row · '+score+' pts'})
     const stats=document.querySelector('#overlay p')
     if(stats&&record){

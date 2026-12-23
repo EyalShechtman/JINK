@@ -101,6 +101,7 @@ export function mount(ctx:Context){
     if(started&&(planes.some(f=>f.done)||mode!==2&&time>=180)){
       const winner=planes.slice().sort((a,b)=>Number(!!b.done)-Number(!!a.done)||b.ring-a.ring||b.points-a.points)[0]
       ctx.finish({winnerSeat:players[planes.indexOf(winner)].seat,title:n>1?players[planes.indexOf(winner)].name+' wins':winner.landed?'Touchdown':winner.done?'Clear skies':'Time up',
+        scores:Object.fromEntries(players.map((p,i)=>[p.seat,mode===1?planes[i].ring+' rings':mode===0?planes[i].mail+' delivered':Math.round(planes[i].points)+' pts'])),
         stat:(mode===1?winner.ring+' rings':mode===0?winner.mail+' delivered':Math.round(time)+' s aloft')+
           ' · '+winner.gold+' gold · ×'+winner.peak.toFixed(1)+' whoosh',score:Math.round(winner.points)})
     }
