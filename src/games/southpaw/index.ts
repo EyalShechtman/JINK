@@ -103,6 +103,9 @@ export function mount(ctx:Context){
       guide.style.display=phase==='practice'?'flex':'none'
       if(vs)guide.lastChild!.textContent='Both jab to start'
       clock.textContent=(bag?'Bag':'R'+(level+1))+'   '+Math.ceil(left)
+      const elapsed=(bag?60:45)-left
+      const struggling=players.some((_,i)=>m.f[i].hp+25<m.f[1-i].hp)
+      tip.hidden=phase==='fight'&&elapsed>4&&!(struggling&&elapsed%12<3)
       tip.textContent=phase==='down'?(m.f[m.state.down].downs>1?'Out for the count':!vs&&m.state.down===1?'Back to your corner':'Four quick taps to stand'):phase==='break'?'Coach   /   '+coach:!players[0].seat?ctx.meta.keys:phase==='practice'?
         'Upright to guard   ·   Timing beats power'+(vs?'':'   ·   Tap Bag for rhythm'):bag?'Match the call before the next beat':vs?'Tilt to slip   ·   Dip to duck':hints[level]+'   /   Tilt to slip, dip to duck'
       if(phase==='done'){

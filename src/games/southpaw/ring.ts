@@ -84,7 +84,7 @@ export function ring(ctx:Context,i:number){
     return pet
   })
   const coach=art.cast(scene,'Mouse',0xe46520)
-  coach.root.position.set(-.97,0,.86);coach.root.scale.setScalar(.78)
+  coach.root.position.set(0,0,.86);coach.root.scale.setScalar(.78)
   const bag=new T.Group()
   scene.add(bag)
   b.box(red,0,1.4,0,1.17,2.55,1.13,.43)
@@ -121,9 +121,9 @@ export function ring(ctx:Context,i:number){
     hurt=o.hurt;damage=a.damage
     lamp.rotation.z=motion*.13*Math.sin(t*1.7)
     coach.root.visible=rest
-    if(rest)coach.pose(t,'cheer',.34)
+    if(rest)coach.pose(t,'cheer',0)
     bag.visible=work;bag.rotation.z=jolt*.46
-    pets.forEach(x=>x.root.visible=x===pet&&!work)
+    pets.forEach(x=>x.root.visible=x===pet&&!work&&!rest)
     pet.root.position.set(x-stagger*.29*a.hand,y,-jolt-.25*stagger)
     pet.root.scale.set(width*(1+jolt*.87),height*(1-jolt*1.12),1)
     pet.root.rotation.z=foe?.48*downTime:stagger*.23*a.hand+lean*.24
@@ -132,12 +132,14 @@ export function ring(ctx:Context,i:number){
     pet.head.rotation.z+=jolt*1.64*a.hand;pet.head.rotation.y-=pet.root.rotation.y
     const aspect=ctx.screen.view(i,ctx.players.length),z=Math.max(versus?4.05:3.7,2.37/aspect)
     camera.position.set(a.lean*.7,own?.52:a.duck?1.12:1.63,z+a.hurt*motion*1.55-stagger*.16)
-    camera.lookAt(0,versus?1.52:1.37,0);camera.rotation.z+=own?.59:motion*(a.lean*.12+a.hurt*.49+stagger*.047*a.hand)
+    camera.lookAt(0,foe?1.37-.48*downTime:versus?1.52:1.37,0);camera.rotation.z+=own?.59:motion*(a.lean*.12+a.hurt*.49+stagger*.047*a.hand)
     for(const [j,s] of sides.entries()){
       const reach=(f:Fighter,side:number)=>f.hand===side?Math.min(1,(.36-f.extend)*8,f.extend*5):0
       const ext=reach(a,s),hit=reach(o,-s),tell=o.hand===-s?o.wind:0
       const g=mine[j],h=theirs[j]
       g.position.set(camera.position.x*.6+s*(Math.min(.74,aspect*.65)*(1-ext)+.16*ext+(a.move===1?.31:0)*Math.sin(ext*Math.PI)),(versus?1.29:1.09)+bob+(a.move===3?-.24:.42)*ext-a.wind*.08-(a.duck?.39:0),z-1.65-ext*(z-2.65)-a.wind*.3)
+      g.visible=!rest&&!own&&downTime<1
+      g.position.y-=downTime*2.5
       g.rotation.set(-.38-ext*.63,.12*s,s*(.27+ext*(a.move===1?1:0)))
       h.visible=!work&&!rest
       const guard=style===1?s*.16:style===2?.065:0
