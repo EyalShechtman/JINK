@@ -7,9 +7,13 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
     await ready(0);await shot('fallback');return
   }
   const step=dt=>host.evaluate(t=>window.arcade.session.advance(t),dt)
-  if(n===1&&command==='check'){
+  if(n===1&&(command==='check'||process.env.SWING_VARIANT)){
     await tap(0,'mode')
     await host.waitForFunction(()=>window.arcade.session.game.mode===1)
+    if(process.env.SWING_VARIANT==='daily'){
+      await tap(0,'mode')
+      await host.waitForFunction(()=>window.arcade.session.game.mode===2)
+    }
   }
   await step(2)
   await shot('tutorial')
@@ -43,7 +47,7 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
     await phones[0].setViewportSize({width:390,height:844})
   }
   if(command!=='check'&&!process.env.SWING_FULL)return
-  if(n){
+  if(n&&process.env.SWING_VARIANT!=='daily'){
     await pair(0,true)
     await host.waitForSelector('#overlay');await tap(0,'pauseGame')
     await host.waitForSelector('#overlay',{state:'detached'})

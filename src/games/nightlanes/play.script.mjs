@@ -7,6 +7,11 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
     await touch(0,'substitute',.55,.95);await wait(120);await touch(0,'substitute',.55,.95,'pointerup')
     await ready();await shot('fallback');return
   }
+  if(n===1&&process.env.SWING_VARIANT){
+    const id=process.env.SWING_VARIANT==='pass'?'people':'mode'
+    for(let j=0;j<(id==='people'?3:2);j++){await tap(0,id);await wait(160)}
+    await shot('variant')
+  }
   await shot('tutorial')
   if(n){
     await touch(0,'aim',.54,.5);await touch(0,'aim',.54,.5,'pointerup')
@@ -41,7 +46,7 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
     const seat=await game(()=>{
       const s=window.arcade.session
       if(s.game.state!=='aim')s.advance(6,false)
-      return document.querySelector('#overlay')?-1:s.game.turn
+      return document.querySelector('#overlay')?-1:s.game.turn%s.ctx.players.length
     })
     if(seat<0)break
     await wait(180) // Keep accelerated haptic acknowledgements below the relay budget.
