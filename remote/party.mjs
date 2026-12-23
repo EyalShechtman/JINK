@@ -22,7 +22,7 @@ export class Room {
     this.timer.unref?.()
   }
   sweep(){
-    const now=Date.now()
+    const now=Date.now(),before=this.seats.size
     for(const [i,s] of this.seats){
       if(s.ws && now-s.last>20000) s.ws.close(4000)
       if(!s.ws && now>s.until) this.seats.delete(i)
@@ -33,7 +33,7 @@ export class Room {
       this.empty()
       for(const s of this.seats.values()) s.ws?.close(4004)
       this.seats.clear()
-    }
+    }else if(this.seats.size!==before)this.roster()
   }
   roster(){
     const seats=Array.from(this.seats,([seat,s])=>({seat,name:s.name,animal:s.animal,connected:!!s.ws}))

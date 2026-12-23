@@ -23,7 +23,11 @@ const link=connect({role:'host'},(roster,t)=>{
     url=location.origin+'/pad/#'+code+'.'+t.secret
     QRCode.toDataURL(url,{margin:2,width:360,color:{dark:'#191737',light:'#fff4d9'}}).then(data=>{qr=data;update()})
   }
-  for(const p of seats.values())if(!roster.some(s=>s.seat===p.seat))p.connected=false
+  let expired=false
+  for(const p of seats.values())if(!roster.some(s=>s.seat===p.seat)){
+    p.connected=false
+    if(night&&!night.over&&night.expire(p.seat))expired=true
+  }
   for(const s of roster)if(s.seat){
     let p=seats.get(s.seat)
     if(!p){p=new Player(s,e=>link.send(s.seat,e));seats.set(s.seat,p)}
@@ -32,19 +36,18 @@ const link=connect({role:'host'},(roster,t)=>{
     if(p.last)p.layout(p.last)
     else layout(p)
   }
+  if(expired&&night){
+    if(!night.roster.length){go('/');return}
+    // A running game has a fixed roster. Re-vote the unfinished round without scoring it.
+    if(!voting&&!ended){nextRound();return}
+  }
   update()
 },(from,e)=>{
   const p=seats.get(from)
   if(!p)return
   p.accept(e)
   if(voting&&night&&e.type==='control'&&e.down&&e.id.startsWith('vote')){
-    const pick=night.vote(p,Number(e.id.slice(4)))
-    if(pick){
-      voting=false
-      game=pick
-      main.querySelector('h1')!.textContent=pick.name
-      void start(false)
-    }else showVotes()
+    showVotes(night.vote(p,Number(e.id.slice(4))))
     return
   }
   if(!session&&!game&&!voting&&e.type==='motion'&&p===online()[0]){
@@ -192,8 +195,15 @@ function nextRound(){
     modes:[],controls:[...choices.map((g,i)=>({id:'vote'+i,label:g.name,kind:'button' as const})),{id:'home',kind:'button',label:'Leave'}]})
   showVotes()
 }
-function showVotes(){
+function showVotes(pick=night?.resolve()){
   if(!night||!voting)return
+  if(pick){
+    voting=false
+    game=pick
+    main.querySelector('h1')!.textContent=pick.name
+    void start(false)
+    return
+  }
   const waiting=night.roster.filter(p=>!p.connected||!night!.votes.has(p.seat))
   main.querySelector('p')!.textContent='Waiting for '+waiting.map(p=>p.name).join(', ')
   main.querySelectorAll('#options h2').forEach((o,i)=>{

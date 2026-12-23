@@ -71,7 +71,7 @@ try{
   }
   async function start(){
     if(n)await tap(0,'start');else await host.click('#try')
-    await host.waitForFunction(()=>window.arcade.session)
+    await host.waitForFunction(()=>!!window.arcade.session)
     await wait(350)
   }
   async function advance(frames=1){

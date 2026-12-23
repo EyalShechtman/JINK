@@ -47,9 +47,14 @@ export function site(root:HTMLElement,g:Listing|undefined,available:boolean,lead
   const abort=new AbortController()
   const signal=abort.signal
   root.className='site'
+  function fallback(){
+    const img=root.querySelector<HTMLImageElement>('.scene img,.handoff img')
+    if(g&&img)img.addEventListener('error',()=>{img.src='/art/'+g.slug+'.webp'},{once:true})
+  }
   const small=matchMedia('(pointer:coarse) and (max-width:700px), (pointer:coarse) and (max-height:500px)').matches
   if(small&&!location.search.includes('harness')){
     root.innerHTML=mobile(g)
+    fallback()
     const copy=document.querySelector<HTMLButtonElement>('#copy')!
     copy.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);copy.textContent='Copied'}catch{copy.textContent='Copy from address bar'}}
     const share=document.querySelector<HTMLButtonElement>('#share')!
@@ -69,6 +74,7 @@ export function site(root:HTMLElement,g:Listing|undefined,available:boolean,lead
     <div id="live"></div><span class="prop">Steering wheel</span></header>
     ${wall()}<section id="night"><div><h2>Game Night</h2><p>Vote on your phones. Win rounds. Take the trophy.</p></div><div>${[3,5,7].map(n=>'<button data-rounds="'+n+'">'+n+' rounds</button>').join(' ')}</div><p id="nightHelp" role="status"></p></section>${help}`)+footer+'<i id="cursor" hidden></i>'
   if(g){
+    fallback()
     document.querySelector('#gesture')!.append(gesture(g.slug))
     const watch=root.querySelector<HTMLButtonElement>('#watch')
     if(watch)watch.onclick=()=>{

@@ -30,3 +30,24 @@ test('empty rounds never award a win or name a champion',()=>{
   season.score(winner(players,{title:'Pip',score:0,winnerSeat:2}))
   assert.deepEqual(season.champions,[])
 })
+
+test('a held seat can resume voting, an expired seat cannot stall a season',()=>{
+  const [a,b]=players.map(p=>({...p,connected:true}))
+  const night=new Season(3,[a,b],games)
+  night.score(a.seat)
+  const choices=night.deal()
+  b.connected=false
+  assert.equal(night.vote(a,0),undefined)
+  assert.equal(night.resolve(),undefined)
+  b.connected=true
+  assert.equal(night.vote(b,0),choices[0])
+  const next=night.deal()
+  b.connected=false
+  night.vote(a,0)
+  assert.equal(night.expire(9),false)
+  assert.ok(night.expire(b.seat))
+  assert.equal(night.resolve(),next[0])
+  assert.deepEqual(night.order(),[a])
+  assert.equal(night.wins.get(a.seat),1)
+  assert.equal(night.played,1)
+})

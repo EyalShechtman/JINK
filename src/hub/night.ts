@@ -23,10 +23,19 @@ export class Season {
     while(deck.length&&this.choices.length<3)this.choices.push(...deck.splice(Math.floor(Math.random()*deck.length),1))
     return this.choices
   }
+  expire(seat:number){
+    if(!this.wins.delete(seat))return false
+    this.roster=this.roster.filter(p=>p.seat!==seat)
+    this.votes.delete(seat)
+    return true
+  }
   vote(p:Player,index:number){
     if(!this.roster.includes(p)||!this.choices[index])return
     this.votes.set(p.seat,index)
-    if(!this.roster.every(x=>this.votes.has(x.seat)))return
+    return this.resolve()
+  }
+  resolve(){
+    if(!this.choices.length||!this.roster.length||!this.roster.every(x=>x.connected!==false&&this.votes.has(x.seat)))return
     const totals=this.choices.map((_,i)=>[...this.votes.values()].filter(x=>x===i).length)
     const pick=this.choices[totals.indexOf(Math.max(...totals))]
     this.used.add(pick.slug)

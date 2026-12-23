@@ -77,3 +77,16 @@ test('a replacement updates the same Player and refreshes mounted name labels on
   p.updateSeat(seat)
   assert.deepEqual(labels,['New'])
 })
+
+test('the host hears about seat expiry even when no new phone joins',t=>{
+  const room=new Room('TEST',()=>{})
+  t.after(()=>clearInterval(room.timer))
+  const messages=[]
+  room.seats.set(0,{ws:{readyState:1,send:s=>messages.push(JSON.parse(s))},last:Date.now()})
+  room.seats.set(1,{until:Date.now()+60000})
+  room.sweep()
+  assert.equal(messages.length,0)
+  room.seats.get(1).until=Date.now()-1
+  room.sweep()
+  assert.deepEqual(messages[0].seats.map(s=>s.seat),[0])
+})
