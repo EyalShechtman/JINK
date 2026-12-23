@@ -1,4 +1,4 @@
-import {readdirSync,readFileSync} from 'node:fs'
+import {readdirSync,readFileSync,statSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 const loaded=new Set()
 function size(path){
@@ -19,3 +19,13 @@ for(const path of readdirSync('dist/assets').sort()) if(path.endsWith('.js')) co
 const total=[...loaded].reduce((n,p)=>n+size(p),0)
 console.log('Hub including 3D hero and fonts (bytes gzipped)',total)
 if(total>250000) throw Error('Hub exceeds 250 kB')
+
+let bytes=0,largest=0,asset=''
+for(const path of readdirSync('dist',{recursive:true})){
+  const file=statSync('dist/'+path)
+  if(!file.isFile())continue
+  bytes+=file.size
+  if(file.size>largest){largest=file.size;asset=path}
+}
+console.log('Static assets (bytes)',bytes,'largest',asset,largest)
+if(largest>=25*1024*1024)throw Error(asset+' must be under 25 MiB')
