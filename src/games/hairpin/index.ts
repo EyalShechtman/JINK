@@ -127,7 +127,7 @@ export function mount(ctx:Context){
       const rival=cars.filter(c=>c!==winner).sort((a,b)=>a.rank-b.rank)[0]
       const gap=trial?best?(time-best).toFixed(1)+' s vs ghost':'First run':
         Math.abs((winner.finish||time)-(rival.finish||time)+(winner.s-rival.s)/38).toFixed(1)+' s gap'
-      ctx.finish({title:!winner.finish?'Time up':trial?clock(time):players[cars.indexOf(winner)].name+'  ·  P'+winner.rank,
+      ctx.finish({winnerSeat:players[cars.indexOf(winner)].seat,title:!winner.finish?'Time up':trial?clock(time):players[cars.indexOf(winner)].name+'  ·  P'+winner.rank,
         stat:Math.round(winner.longest)+' m drift · '+km(winner.top)+' km/h · '+gap,
         score:Math.round(winner.points+winner.s+(winner.finish?(185-winner.finish)*40:0))})
     }

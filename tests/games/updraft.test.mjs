@@ -40,3 +40,17 @@ test('thermals, stall and wall skimming',()=>{
   p.v=6;fly(p,{...level,nose:.6},1/60);assert.ok(p.stall&&p.vertical<0)
   p.y=3;p.v=20;journey(p,level,1/60,0,2);assert.ok(p.whoosh>1)
 })
+test('both routes are flyable without relocating or replenishing the plane',async()=>{
+  const {target,wrap,clamp,distance}=await import('../../src/games/updraft/physics.ts')
+  for(const mode of [0,1]){
+    const f=plane()
+    for(let k=0;k<10800&&!f.done;k++){
+      const g=target(f,mode)
+      const bank=clamp(wrap(Math.atan2(g.x-f.x,f.z-g.z)-f.heading)*2.7,.8)
+      const nose=clamp((g.y-f.y)/Math.max(12,distance(f,g))+.044-f.lift/f.v,.45)
+      journey(f,{bank,nose,flap:!k||f.v<13||f.y<g.y-14,tuck:false},1/60,mode,(k+1)/60)
+    }
+    assert.ok(f.done>0&&f.done<180)
+    assert.equal(mode?f.ring:f.mail,mode?rings.length:boxes.length)
+  }
+})

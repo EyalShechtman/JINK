@@ -88,7 +88,7 @@ export function mount(ctx:Context){
     audio.intensity(.22+.13*peak)
     if(started&&(planes.some(f=>f.done)||mode!==2&&time>=180)){
       const winner=planes.slice().sort((a,b)=>Number(!!b.done)-Number(!!a.done)||b.ring-a.ring||b.points-a.points)[0]
-      ctx.finish({title:n>1?players[planes.indexOf(winner)].name+' wins':winner.landed?'Touchdown':winner.done?'Clear skies':'Time up',
+      ctx.finish({winnerSeat:players[planes.indexOf(winner)].seat,title:n>1?players[planes.indexOf(winner)].name+' wins':winner.landed?'Touchdown':winner.done?'Clear skies':'Time up',
         stat:(mode===1?winner.ring+' rings':mode===0?winner.mail+' delivered':Math.round(time)+' s aloft')+
           ' · '+winner.gold+' gold · ×'+winner.peak.toFixed(1)+' whoosh',score:Math.round(winner.points)})
     }
