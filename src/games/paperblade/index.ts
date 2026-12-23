@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Vector3 as V,Quaternion as Q} from 'three'
 import {disposeTree,type Context} from '../../sdk'
-import {pose,sweep,grip,split,phrase,crossing,direction,exchange} from './physics'
+import {describeCut,pose,sweep,grip,split,phrase,crossing,direction,exchange} from './physics'
 import {dojo,fighter,paper,washi,sword,setSword} from './art'
 const rush='Lantern Rush',folds='The Five Folds',duel='Blade Duel'
 const lessons=['Catch the blade upright','Lean against the slant','Follow the counter arrow','Parry just before impact','Read the changing guard']
@@ -54,13 +54,13 @@ export function mount(ctx:Context){
     const stats=document.querySelector('#overlay p')
     if(stats&&record){
       const diagram=document.createElement('canvas')
-      diagram.width=280;diagram.height=80;diagram.style.cssText='display:block;margin:.3em auto 0;height:8vmin'
+      diagram.width=355;diagram.height=80;diagram.style.cssText='display:block;margin:.3em auto 0;height:8vmin'
       const pen=diagram.getContext('2d')!
       pen.fillStyle=cream;pen.beginPath();pen.arc(41,40,36,0,7);pen.fill()
       pen.save();pen.translate(41,40);pen.rotate(-angle);pen.fillStyle='#eb321c';pen.fillRect(-40,-3,80,6)
       pen.fill(new Path2D('M41 0L25 -10V10Z'));pen.restore()
       pen.fillStyle=gold;pen.font='22px "Lilita One"';pen.fillText('Best cut',98,31)
-      pen.fillStyle=cream;pen.fillText(Math.round(angle*180/Math.PI)+'°  ·  '+velocity.toFixed(1)+' rad/s',98,60)
+      pen.fillStyle=cream;pen.fillText(describeCut(angle,velocity),98,60,252)
       stats.append(diagram)
     }
   }

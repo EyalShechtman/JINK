@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3 as V,Quaternion,Plane,BoxGeometry} from 'three'
-import {split,pose,sweep,exchange,phrase,direction} from '../../src/games/paperblade/physics.ts'
+import {describeCut,split,pose,sweep,exchange,phrase,direction} from '../../src/games/paperblade/physics.ts'
 const rotated=a=>pose(new Quaternion().setFromAxisAngle(new V(0,0,1),a))
 test('speed and sweep gate hits even when sensor samples skip the entire object',()=>{
  const a=rotated(.45),b=rotated(-.45),p=new V(0,1,0)
@@ -52,4 +52,11 @@ test('syncopated throws grow from three to seven across distinct lanes',()=>{
    assert.ok(notes.every((n,j)=>n.delay<interval&&(!j||n.delay>notes[j-1].delay)))
  }
  assert.deepEqual([...counts],[3,4,5,6,7])
+})
+
+test('best cut describes both directions of the same line in player language',()=>{
+ assert.equal(describeCut(0,10.3),'Level and lightning fast')
+ assert.equal(describeCut(Math.PI,10.3),describeCut(0,10.3))
+ assert.equal(describeCut(-Math.PI/2,5),'Upright and swift')
+ assert.equal(describeCut(Math.PI/4,2),'Diagonal and steady')
 })

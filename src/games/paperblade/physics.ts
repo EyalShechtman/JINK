@@ -85,3 +85,10 @@ export function crossing(a:V,b:V,c:V,d:V){
   const s=(w.x*v.y-w.y*v.x)/det,t=(w.x*u.y-w.y*u.x)/det
   return s>-.14&&s<1.17&&t>-.14&&t<1.17
 }
+
+export function describeCut(angle:number,speed:number){
+  const rise=Math.abs(Math.sin(angle))
+  const line=rise<.17?'Level':rise>.98?'Upright':'Diagonal'
+  const pace=speed>=8?'lightning fast':speed>=4?'swift':'steady'
+  return line+' and '+pace
+}
