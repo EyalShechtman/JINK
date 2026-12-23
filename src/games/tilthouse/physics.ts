@@ -5,7 +5,7 @@ export const rooms:{name:string,wood:number,tile:number,wall:number,rails:Rail[]
   {name:'Study',wood:0xd88248,tile:0xe39956,wall:0x4276b4,rails:[[-3,0,4,.5],[0,1.75,.55,2.6],[2,-1.7,3,.55],[3,1,.5,2]]},
   {name:'Bath',wood:0x83d7ee,tile:0xe0fffc,wall:0x7063b2,rails:[[-3,1.2,.5,3.8],[-.5,-1,.5,4],[1,2,2.6,.5],[3,-1.05,.5,3.9]]},
   {name:'Bedroom',wood:0xf49484,tile:0xffafa2,wall:0xffbf4c,rails:[[-4,-.5,2,.5],[-1.7,1,.55,4],[.5,-1.2,.5,3.6],[2,1.7,3.3,.55],[3.5,-.6,.5,2]]},
-  {name:'Attic',wood:0xe38c55,tile:0xffb762,wall:0x337877,rails:[[-3.1,1,.55,4],[-.8,-1,.55,4],[1.55,1,.55,4],[3.7,-.35,.45,2.8],[4.4,1.55,1.4,.45]]}
+  {name:'Workshop',wood:0x7097a2,tile:0x94b6ba,wall:0x256475,rails:[[-3.1,1,.55,4],[-.8,-1,.55,4],[1.55,1,.55,4],[3.7,-.35,.45,2.8],[4.4,1.55,1.4,.45]]}
 ]
 export const features=['Dodge the train','Ice by the freezer','Ride the record','Watch for ducks','Bounce off pillows','Mind the cat']
 export function moving(level:number,t:number){

@@ -87,12 +87,24 @@ export function house(level:number){
   box(wall,-6.19,1.13,-3.16,2.26,2.56,.35,.08)
   box(cream,-6.19,2.44,-3.16,2.31,.15,.45)
   pot(-6.9,.04,1.25)
-  if(level===0||level===5){
+  if(level===0){
     box(red,-6.19,.45,-2.14,1.6,.85,1.12,.1)
     box(gold,-6.19,.78,-2.14,1.73,.18,1.22,.04)
     for(let i=0;i<5;i++)oval([mint,pink,gold,blue,cream][i],-6.7+i*.25,.97,-2.15+i%2*.25,.27,.29,.27)
-    if(level===5)box(oak,-6.19,1.52,-2.61,1.64,1.1,.26,.09)
-    else for(let i=0;i<4;i++)box([blue,red,mint,gold][i],-6.96,.3+i*.48,-.92,.51,.5,.51,.05)
+    for(let i=0;i<4;i++)box([blue,red,mint,gold][i],-6.96,.3+i*.48,-.92,.51,.5,.51,.05)
+  }else if(level===5){
+    // Rolling tool chest, pegboard and a mallet on the bench.
+    box(ink,-6.22,.55,-2.11,1.92,1.08,1.32,.08)
+    for(let i=0;i<3;i++){
+      box(red,-6.22,.23+i*.33,-1.44,1.8,.29,.09,.035)
+      box(cream,-6.22,.27+i*.33,-1.38,.79,.055,.07)
+    }
+    box(0xffb563,-6.22,1.13,-2.1,2.05,.16,1.51,.05)
+    box(ink,-6.22,1.78,-2.87,1.96,1.01,.12)
+    for(let i=0;i<6;i++)for(let j=0;j<3;j++)b.dot(0x87aebb,-7+i*.31,1.51+j*.28,-2.81,.045)
+    box(red,-6.35,1.29,-2.06,1.08,.15,.17,.04)
+    box(ink,-5.8,1.35,-2.06,.35,.31,.79,.06)
+    for(const s of sides)box(gold,-5.8,1.35,-2.06+s*.38,.37,.32,.11,.03)
   }else if(level===1){
     box(cream,-6.28,.65,-2.1,1.64,1.29,1.59,.09)
     box(ink,-6.28,.55,-1.29,1.28,.76,.08,.04)
@@ -168,10 +180,13 @@ export function house(level:number){
         box([pink,cream,blue,gold][(i+j)%4],x+(w>d?w*t:0),.32,z+(w>d?0:d*t),w>d?w/Math.ceil(n/2):w,.53,w>d?d:d/Math.ceil(n/2),.19)
       }
     }else{
-      box(oak,x,.33,z,w,.49,d,.055)
+      box(ink,x,.33,z,w,.49,d,.055)
       for(let j=0;j<n;j++){
         const t=(j+.5)/n-.5
-        box(wood,x+(w>d?w*t:0),.59,z+(w>d?0:d*t),w>d?.4:w,.12,w>d?d:.4,.02)
+        const cap=j===0||j===n-1
+        const px=x+(w>d?w*t:0),pz=z+(w>d?0:d*t)
+        box(cap?gold:0xe68b44,px,.57,pz,w>d?w/n-.02:w,.18,w>d?d:d/n-.02,.022)
+        if(cap)b.dot(ink,px,.665,pz,.072,.015,.072)
       }
     }
   }
@@ -194,10 +209,15 @@ export function house(level:number){
     for(let i=0;i<7;i++)box(0xe5677a,-3.61,.03,.12+i*.4,2.38,.01,.14)
   }
   if(level===5){
+    // Brass safety goggles on the shop cat.
     oval(0x626076,.4,.62,-2.83,.66,.55,.52)
+    box(gold,.4,.72,-2.32,.46,.07,.065)
+    oval(pink,.4,.5,-2.31,.07,.045,.045)
     for(const s of sides){
       b.add(new T.ConeGeometry(.24,.54,6),ink,.4+s*.45,1.11,-2.83)
-      oval(gold,.4+s*.26,.68,-2.33,.095,.095,.06)
+      oval(gold,.4+s*.265,.74,-2.36,.25,.235,.1)
+      oval(ink,.4+s*.265,.74,-2.29,.195,.18,.094)
+      oval(cream,.36+s*.265,.79,-2.2,.05,.056,.024)
     }
   }
   b.build(root)
