@@ -89,6 +89,14 @@ export function course(ctx:Context,i:number){
     for(let k=0;k<6;k++)dot(cream,s*5.65,.03,-k,.085)
   }
   roof(cx,g+(i===4?-.86:0),-l+1.5,16,15)
+  if(i===4){
+    // The outer lip of the bowl is 1.548 m above the cup.
+    for(const side of [-1,1]){
+      box(teal,cx+7.95*side,-.19,1.5-l,.1,1.66,15)
+      box(teal,cx,-.19,1.5-l+7.45*side,16,1.66,.1)
+      box(gold,cx,.39,1.5-l+7.5*side,16,.11,.06)
+    }
+  }
   // Paint the same sloped surface that the ball rolls on.
   const turf=new T.PlaneGeometry(16,15,112,105)
   turf.rotateX(-Math.PI/2);turf.translate(cx,0,-l+1.5)
@@ -222,7 +230,10 @@ export function course(ctx:Context,i:number){
   return {scene,fade(near:boolean){if(glass)glass.opacity=near?.13:1},animate(t:number,wind:number,happy:boolean){
     if(i===3)moving.position.x=train(t)
     if(i===6)moving.rotation.y=-hand(t)
-    flag.rotation.y=(wind<0?Math.PI:0)+.31*Math.sin(8*t);flag.scale.x=.72+Math.abs(wind)*.24
+    flag.rotation.y=.31*Math.sin(8*t)
+    flag.scale.x=.72+Math.abs(wind)*.24
+    flag.position.x=cx-(wind<0?1.54*flag.scale.x*Math.cos(flag.rotation.y):0)
+    flag.position.z=-l+(wind<0?1.54*flag.scale.x*Math.sin(flag.rotation.y):0)
     caddy.pose(t,happy?'cheer':'idle');washer.pose(t+.7,happy?'cheer':'idle')
     if(happy)flag.rotation.z=Math.sin(t*13)*.24
     else flag.rotation.z=0
