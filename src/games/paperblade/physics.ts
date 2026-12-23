@@ -69,3 +69,12 @@ export function phrase(i:number){
   return {interval:[1.5,1.2,.94][phase]*(i%4===3?1.5:i%4===2?.5:1),
     crane:i>3&&i%7===4,mark:i>2&&i%3===0?(i%2?Math.PI:0):null}
 }
+
+// Segment intersection in the view plane, with a little room at either tip.
+export function crossing(a:V,b:V,c:V,d:V){
+  const u=b.clone().sub(a).setZ(0),v=d.clone().sub(c).setZ(0),w=c.clone().sub(a)
+  const det=u.x*v.y-u.y*v.x
+  if(Math.abs(det)<1e-5||!parry(u.clone().normalize(),v.clone().normalize()))return false
+  const s=(w.x*v.y-w.y*v.x)/det,t=(w.x*u.y-w.y*u.x)/det
+  return s>-.14&&s<1.17&&t>-.14&&t<1.17
+}

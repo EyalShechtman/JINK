@@ -1,0 +1,45 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Vector3 as V,Quaternion,Plane,BoxGeometry} from 'three'
+import {split,pose,sweep,exchange,phrase,direction} from '../../src/games/paperblade/physics.ts'
+const rotated=a=>pose(new Quaternion().setFromAxisAngle(new V(0,0,1),a))
+test('speed and sweep gate hits even when sensor samples skip the entire object',()=>{
+ const a=rotated(.45),b=rotated(-.45),p=new V(0,1,0)
+ for(const hz of [30,60,120])assert.ok(sweep(a,b,1/hz).contact(p,.74))
+ assert.equal(sweep(a,b,2).contact(p,.74),null)
+ assert.equal(sweep(a,b,.03).contact(new V(4,1,0),.74),null)
+ assert.equal(sweep({...a,edge:new V(0,1,0)},{...b,edge:new V(0,1,0)},.03).contact(p,.74),null)
+})
+test('cap vertices lie on the actual plane, with opposite winding and conserved volume',()=>{
+ const box=new BoxGeometry(2,2,2).toNonIndexed().attributes.position
+ const faces=Array.from({length:12},(_,i)=>({points:[0,1,2].map(j=>new V().fromBufferAttribute(box,3*i+j)),color:0}))
+ for(const normal of [new V(1,0,0),new V(.45,.21,.83),new V(1,1,0)]){
+   const plane=new Plane(normal.normalize(),normal.z?-.22:0)
+   const halves=split(faces,plane)
+   let volume=0
+   halves.forEach((h,i)=>{
+     const cap=h.find(f=>f.cap)
+     assert.ok(cap)
+     cap.points.forEach(p=>assert.ok(Math.abs(plane.distanceToPoint(p))<1e-6))
+     for(const {points} of h){
+       points.forEach(p=>assert.ok(plane.distanceToPoint(p)*(i?-1:1)>=-1e-6))
+       for(let j=2;j<points.length;j++)volume+=points[0].dot(points[j-1].clone().cross(points[j]))/6
+     }
+   })
+   assert.ok(Math.abs(volume-8)<1e-6)
+ }
+})
+test('guard timing, edge angle, direction marks and escalating tempo',()=>{
+ const a=new V(1,0,0),b=new V(0,1,0)
+ assert.equal(exchange(a,b,2,1,.2),'perfect');assert.equal(exchange(a,b,2,1,.6),'block')
+ assert.equal(exchange(a,a,2,1,.2),'strike');assert.equal(exchange(a,a,2,.1,.2),'miss')
+ assert.ok(direction(.2,0));assert.ok(!direction(Math.PI,0))
+ assert.ok(phrase(32).interval<phrase(0).interval);assert.ok(phrase(4).crane)
+})
+import {crossing} from '../../src/games/paperblade/physics.ts'
+test('crossing guards require an actual intersection on screen',()=>{
+ const a=new V(0,-2,0),b=new V(0,2,0)
+ assert.equal(crossing(a,b,new V(-1,1,1),new V(1,1,1)),true)
+ assert.equal(crossing(a,b,new V(2,1,1),new V(4,1,1)),false)
+ assert.equal(crossing(a,b,a,b),false)
+})

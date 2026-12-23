@@ -59,6 +59,23 @@ export function paper(kind:string,n=0){
     if(n===2)p.push(fold(ink,s*.61,.3,.53,.07,.32,.09,-s*.45))
     if(n===3)p.push(fold(cream,s*.32,.86,.2,.19,.87,.15,-s*.12))
   }
+  if(kind==='master'){
+    if(dragon){
+      for(let i=0;i<12;i++){
+        const x=Math.sin(i*.55)*1.7,y=-1-i*.27
+        p.push(fold(i%2?gold:red,x,y,-.55,.71,.53,.36,i*.36))
+      }
+    }else{
+      p.push(shell(new T.CylinderGeometry(.5,1.42,2.35,6),0x2b3051,0,-2,-.55))
+      p.push(fold(fur,0,-1.22,-.03,.92,.64,.14),fold(ink,0,-1.27,.1,.44,.48,.14))
+      for(const s of [-1,1]){
+        p.push(fold(fur,s*.97,-1.6,-.41,.58,1.45,.54,s*.65),
+          fold(red,s*1.12,-1.42,.04,.32,1.29,.2,s*.68),
+          fold(gold,s*.45,-2.22,.36,.72,.17,.13,s*.04),
+          fold(ink,s*.61,-3.24,-.56,.58,.29,.51))
+      }
+    }
+  }
   return p
 }
 export function sword(color:number){

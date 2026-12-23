@@ -22,6 +22,11 @@ export function face(a:FaceAPI):Face{
     }else still=0
     const gold='#fbb54e',cream='#fff2cf',ink='#14182e',x=w/2
     c.fillStyle=flash>0&&!a.reduced?'#96282a':ink;c.fillRect(0,0,w,h)
+    for(let i=0;i<28;i++){
+      const x=(i*137.7)%w,y=(i*83+(a.reduced?0:time*12))%h
+      c.save();c.translate(x,y);c.rotate(i*4);c.fillStyle=i%3?'#222743':'#472734'
+      c.fill(new Path2D('M0 -10L3 -4L12 -6L6 2L9 6L0 4L-9 6L-6 2L-12 -6L-3 -4Z'));c.restore()
+    }
     function rect(col:string,x:number,y:number,w:number,h:number,r=0){
       c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
     }
@@ -44,6 +49,8 @@ export function face(a:FaceAPI):Face{
       rect('#9e5228',x-l/2,h*y,l,u*.075,18);rect(gold,x-l/2,h*y,l,u*.046,18)
     }
     rect(ink,x-u*.306,h*.072,u*.612,u*.105,18);text(mode,x,h*.072+u*.052,.069,gold)
+    c.save();c.translate(x,h*.21+u*.03);c.rotate(Math.PI/4)
+    rect(ink,-u*.047,-u*.047,u*.094,u*.094,4);rect(a.color,-u*.03,-u*.03,u*.06,u*.06,3);c.restore()
     if(!active){
       const dx=Math.sin(time*4)*u*.27
       c.save();c.translate(x+dx,h*.47);c.rotate(dx/u*2)
@@ -51,7 +58,7 @@ export function face(a:FaceAPI):Face{
       rect(ink,x-u*.42,h*.59,u*.84,u*.091,10);text('Short cuts  ·  Hold tight',x,h*.59+u*.046,.056)
       if(mode==='Lantern Rush'){
         rect('#b42727',x-u*.34,h*.71,u*.68,u*.115,18);text('The Five Folds',x,h*.71+u*.057,.064)
-        a.zone('masters',x-u*.34,h*.71,u*.68,u*.115)
+        a.zone('folds',x-u*.34,h*.71,u*.68,u*.115)
       }
     }
     text('Recentre',w*.2,h*.92,.055);text('Pause',w*.8,h*.92,.055)
