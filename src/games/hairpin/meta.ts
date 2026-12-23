@@ -7,17 +7,17 @@ export default {
     1,
     4
   ],
-  "minutes": 3,
+  "minutes": 2,
   "role": "steering wheel",
   "colors": [
     "#f84736",
-    "#243464"
+    "#0c425b"
   ],
   "steps": [
-    "Hold sideways",
-    "Steer into the bend"
+    "Hold sideways with both hands",
+    "Hold Go. Turn and brake to drift"
   ],
-  "keys": "Arrows steer and drive",
+  "keys": "↑ Gas · ← → Steer · Space Drift · B Boost · C Course · T Trial",
   "poster": "/media/hairpin.jpg",
   "video": "/media/hairpin.mp4"
 } satisfies Meta
