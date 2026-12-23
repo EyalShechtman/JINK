@@ -52,6 +52,8 @@ function lane(ctx:Context,p:Player,index:number){
     roll=lerp(roll,p.seat?p.input.roll:keyboard.axis('ArrowLeft','ArrowRight')*.38)
     pitch=lerp(pitch,p.seat?p.input.pitch:keyboard.axis('ArrowUp','ArrowDown')*.38)
     pivot.rotation.set(-pitch,0,-roll)
+    // Keep the tower hanging below its front sill as the playable floor tips.
+    floor.getObjectByName('facade')!.rotation.x=Math.min(0,pitch)*.95
     if(fall){
       fall+=dt
       shadow.visible=false
@@ -59,7 +61,7 @@ function lane(ctx:Context,p:Player,index:number){
       marble.scale.setScalar(Math.max(0,1-fall*3))
       if(!ctx.reduced)pivot.position.y=Math.max(0,fall-.34)*17
       if(fall>.82){
-        if(++level===rooms.length)return true
+        if(++level===rooms.length){pivot.position.y=0;return true}
         pivot.remove(floor);disposeTree(floor)
         floor=house(level);pivot.add(floor);moveToy=toy(floor,level)
         physics=board(level);fall=0;entry=.4
@@ -95,8 +97,9 @@ function lane(ctx:Context,p:Player,index:number){
   }
   function render(){
     const aspect=screen.view(index,players.length)
-    const size=Math.max((players.length>2?6.38:6.04)+Math.abs(roll)*2.12+Math.abs(pitch)*.85,7.72/aspect)
-    camera.position.set(.65,16,10);camera.lookAt(-.85,.38,0)
+    const size=Math.max((players.length>2?6.38:6.04)+Math.abs(roll)*2.12+Math.abs(pitch)*.85,(players.length===2?6.61:7.72)/aspect)
+    const split=players.length===2
+    camera.position.set(split?-.84:.65,16,10);camera.lookAt(split?-.84:-.85,split?-.32:.38,0)
     camera.top=size;camera.bottom=-size;camera.left=-size*aspect;camera.right=size*aspect
     camera.updateProjectionMatrix()
     screen.draw(scene,camera,index,players.length)
@@ -129,10 +132,11 @@ export function mount(ctx:Context){
       timer.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
       ctx.audio.intensity(.36+.1*Math.max(...lanes.map(l=>l.level)))
       for(const l of lanes)if(l.step(dt)||!left){
-        const winner=left?l:[...lanes].sort((a,b)=>b.level-a.level)[0]
-        const medal=!left?'Time up':elapsed<55?'Gold':elapsed<95?'Silver':'Bronze'
-        ctx.finish({winnerSeat:winner.p.seat,unit:"points",title:(lanes.length>1?winner.p.name+' · ':'')+medal,
-          stat:winner.level+(winner.level===1?' floor · ':' floors · ')+elapsed.toFixed(1)+' s · '+winner.hits+(winner.hits===1?' bump':' bumps'),
+        const winner=left?l:[...lanes].sort((a,b)=>b.level-a.level||a.hits-b.hits)[0]
+        const medal=!left?lanes.length>1?'Takes the lead!':'Keep rolling!':elapsed<55?'Gold':elapsed<95?'Silver':'Bronze'
+        const scores=Object.fromEntries(lanes.map(l=>[l.p.seat,l.level?l.level+(l.level===1?' floor':' floors')+' · '+l.hits+(l.hits===1?' bump':' bumps'):'Playroom']))
+        ctx.finish({winnerSeat:winner.level&&(left||lanes.length>1)?winner.p.seat:-1,unit:'points',scores,title:(lanes.length>1?winner.p.name+' · ':'')+medal,
+          stat:!winner.level?'Sneak past the train. Brake on the turn!':left?'All 6 floors in '+elapsed.toFixed(1)+' s':features[winner.level],
           score:winner.level*1000+left})
         break
       }

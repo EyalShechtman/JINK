@@ -35,8 +35,8 @@ export function house(level:number){
   for(const s of sides){
     box(wall,s*5.16,.37,0,.34,.82,6.4,.08)
     box(cream,s*5.16,.8,0,.4,.13,6.42,.05)
-    box(wall,s*5.16,1,-2.33,.36,2.74,1.8,.07)
-    box(cream,s*5.16,2.39,-2.33,.43,.16,1.82,.06)
+    if(s<0)box(wall,s*5.16,1,-2.33,.36,2.74,1.8,.07)
+    if(s<0)box(cream,s*5.16,2.39,-2.33,.43,.16,1.82,.06)
     for(let i=0;i<4;i++)box(oak,s*5.19,-.58,-2.3+i*1.52,.45,.85,.34,.03)
   }
   box(wall,0,.12,3.14,10.6,.33,.27,.05)
@@ -52,26 +52,35 @@ export function house(level:number){
   oval(oak,-.47,1.56,-2.87,.47,.47,.16)
   oval(cream,-.47,1.56,-2.73,.405,.405,.06)
   b.rod(ink,.032,[-.47,1.85,-2.65],[-.47,1.56,-2.65],[-.24,1.48,-2.65])
-  pot(3.97,1.28,-2.8)
-  box(oak,4.03,1.21,-2.78,1.46,.15,.58,.04)
+  pot(2.91,1.28,-2.8)
+  box(oak,2.95,1.21,-2.78,1.46,.15,.58,.04)
   box(cream,-4.21,1.53,-2.91,1.16,1.48,.13,.05)
   box(blue,-4.21,1.53,-2.83,.98,1.26,.05)
   oval(gold,-4.21,1.66,-2.78,.33,.33,.05)
+  b.build(root)
+  const facade=new T.Group()
+  facade.name='facade'
+  facade.position.set(0,-.8,3.15)
+  root.add(facade)
   // Open facade beneath the current storey, with lamps in the windows.
-  for(let j=0;j<3;j++){
+  for(let j=0;j<6;j++){
     const y=-1.96-j*2.24
     box(j%2?0x852f46:0xad4650,0,y,0,10.23,2.23,6.2)
     box(oak,0,y-1.02,0,10.44,.17,6.42)
     box(0xe38b54,0,y-1.13,0,10.5,.13,6.49)
     for(let i=-2;i<=2;i++){
       const x=i*1.93
-      box(ink,x,y,3.13,1.42,1.57,.12,.04)
+      box(ink,x,y,3.13,1.42,1.57,.12)
       for(const s of sides)for(const q of sides)
         box((i+j+7)%3?0xffc056:0x634967,x+s*.3,y+q*.34,3.205,.53,.59,.06)
-      box(cream,x,y-.81,3.22,1.61,.1,.32,.02)
-      box(0xe6754e,x,y+.78,3.19,1.56,.17,.24,.03)
+      box(cream,x,y-.81,3.22,1.61,.1,.32)
+      box(0xe6754e,x,y+.78,3.19,1.56,.17,.24)
     }
   }
+  const windows=new T.Group()
+  windows.position.copy(facade.position).negate()
+  facade.add(windows)
+  b.build(windows,false)
   // Furniture lives just outside the playable floor, on the left landing.
   box(oak,-6.15,-.24,-.72,2.2,.48,4.96,.09)
   box(wood,-6.15,0,-.72,2.14,.08,4.88)
