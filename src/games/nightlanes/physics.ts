@@ -25,12 +25,11 @@ export function delivery(x:number,target:number,power:number,hook:number){
   const vz=12+power*10
   return {x,z:0,vx:(target-x)*vz/24,vz,hook,gutter:false}
 }
-type Body={x:number,z:number,vx:number,vz:number}
 export function simulate(ball:ReturnType<typeof delivery>,pins:Pin[],dt:number){
   let hit=0
   // Four substeps keep impact travel below half a pin radius.
   const h=dt/4
-  function collide(a:Body,b:Pin,ax:number,az:number,bx:number,bz:number,r:number,mass:number){
+  function collide(a:Pin|typeof ball,b:Pin,ax:number,az:number,bx:number,bz:number,r:number,mass:number){
     const x=bx-ax,z=bz-az,d=Math.hypot(x,z)
     if(d>=r||!d)return
     const nx=x/d,nz=z/d
@@ -39,6 +38,10 @@ export function simulate(ball:ReturnType<typeof delivery>,pins:Pin[],dt:number){
     const j=1.52*speed/(1+1/mass)
     hit=Math.max(hit,speed)
     a.vx-=nx*j/mass;a.vz-=nz*j/mass;b.vx+=nx*j;b.vz+=nz*j
+    // Either pin can arrive first, independent of rack iteration order.
+    if('angle' in a&&!a.down&&j>.65&&a.omega<.01){
+      a.omega=j*1.23;a.dx=-nx;a.dz=-nz
+    }
     if(!b.down&&j>.65){
       b.omega=Math.max(b.omega,j*1.23);b.dx=nx;b.dz=nz
     }

@@ -95,7 +95,7 @@ export function mount(ctx:Context){
     layouts()
   }
   function launch(a:Lane,power:number,face:number,tempo:number){
-    a.report=(tempo?'Tempo '+tempo.toFixed(1)+'∶1':'Smooth')+'   ·   '+(Math.abs(face)<.065?'Square':face<0?'Draw':'Fade')+'   ·   '+Math.round(power*100)+'%'
+    a.report=(tempo?'Tempo '+(tempo>5?'Quick':tempo<1?'Slow':tempo.toFixed(1)+'∶1'):'Smooth')+'   ·   '+(Math.abs(face)<.065?'Square':face<0?'Draw':'Fade')+'   ·   '+Math.round(power*100)+'%'
     a.released=!a.p.buttons.hold?.down;a.flying=true;a.age=0;a.held=false;a.shots++;a.total++;locked=true;fly=0
     strike(a.b,a.club,a.line,power,face)
     a.p.haptic([18,28,8]);a.p.face({hit:true})
@@ -221,7 +221,7 @@ export function mount(ctx:Context){
           const full=count===3&&other.i===2
           const x=full?50:(other.i%cols+.5)*100/cols,y=Math.floor(other.i/cols)*50
           other.badge.style.left=(x-100/(2*cols)+2)+'%';other.badge.style.top=(y+9)+'%'
-          other.card.style.left=x+'%';other.card.style.top=(y+39)+'%'
+          other.card.style.left=x+'%';other.card.style.top=(y+36)+'%'
         }
       }
       if(fly>0&&!reduced){

@@ -59,14 +59,17 @@ export function course(ctx:Context,i:number){
   }
   roof(cx,g+(i===4?-.86:0),-l+1.5,16,15)
   // Paint the same sloped surface that the ball rolls on.
-  const turf=new T.PlaneGeometry(16,15,48,45)
+  const turf=new T.PlaneGeometry(16,15,112,105)
   turf.rotateX(-Math.PI/2);turf.translate(cx,0,-l+1.5)
   const pos=turf.attributes.position,colors=[]
   for(let n=0;n<pos.count;n++){
     const x=pos.getX(n),z=-pos.getZ(n),r=Math.hypot(x-cx,z-l)
     const y=floor(i,cx+(x-cx)*.999, l+(z-l)*.999,0)
     pos.setY(n,y)
-    colors.push(...new T.Color(r<4?0xb0e55c:r<4.3?cream:Math.floor(z/2)%2?grass:0x4fbc69).toArray())
+    const color=new T.Color(Math.floor(z/2)%2?grass:0x4fbc69)
+    color.lerp(new T.Color(0xb0e55c),1-T.MathUtils.smoothstep(r,3.95,4.25))
+    color.lerp(new T.Color(cream),1-T.MathUtils.smoothstep(Math.abs(r-4.1),.02,.17))
+    colors.push(...color.toArray())
   }
   turf.setAttribute('color',new T.Float32BufferAttribute(colors,3));turf.computeVertexNormals()
   const lawn=new T.Mesh(turf,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}))
@@ -84,13 +87,16 @@ export function course(ctx:Context,i:number){
     for(const s of [-1,1]){
       for(let j=0;j<5;j++){
         const z=-mid-4+j*2
-        rod(cream,.095,[5*s,-3,z],[5*s,0,z],[3*s,2,z],[0,2.3,z])
+        rod(cream,.095,[5*s,-3,z],[5*s,0,z],[4*s,1.48,z],[3.72*s,1.55,z])
         pot(s*4.66,0,z)
       }
       box(0x69d5bb,4.95*s,-1.5,-mid,.16,3,8)
       rod(cream,.085,[5*s,0,-mid+4],[5*s,0,-mid-4])
     }
-    rod(cream,.11,[0,2.3,-mid+4],[0,2.3,-mid-4])
+    for(const s of [-1,1]){
+      rod(cream,.095,[3.72*s,1.55,-mid+4],[3.72*s,1.55,-mid-4])
+      b.add(new T.BoxGeometry(1.94,.07,8),0x79d9c5,s*4.42,.78,-mid,1,1,1,-s*.89)
+    }
   }else if(i===1){
     box(gold,-7,-4,-mid,1,20,1)
     box(gold,0,6,-mid,21,.51,.81)

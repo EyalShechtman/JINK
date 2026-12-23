@@ -33,3 +33,9 @@ test('short swings work from a non-neutral grip at different rates',()=>{
  assert.ok(s.release(m,.2).hook>.3)
  }
 })
+test('a chain can travel back toward an earlier row',()=>{
+ const pins=rack([1,2]),b=delivery(0,0,0,0)
+ pins[1].x=0;pins[1].vz=-8;pins[1].down=true
+ for(let i=0;i<32;i++)simulate(b,pins,1/60)
+ assert.ok(pins[0].down)
+})

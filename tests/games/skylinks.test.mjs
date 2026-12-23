@@ -43,3 +43,15 @@ test('wind and face curve flight, iron lands and stops, missed roof drops',()=>{
  assert.ok(shot(0,.5,1).x>shot(0,-.5,-1).x)
  assert.ok(shot(1,0,0).lost)
 })
+test('a bank shot clears the billboard and reaches the green',()=>{
+ const b=start()
+ strike(b,3,.36,.595,0)
+ let bank=false
+ for(let j=0;j<360;j++){
+   const r=move(b,2,j/60,1/60,Math.cos(2*7.3)*.66)
+   if(b.vx<0&&b.x>5)bank=true
+   if(r.stop)break
+ }
+ assert.ok(bank)
+ assert.ok(distance(b,2)<2)
+})
