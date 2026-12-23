@@ -1,0 +1,61 @@
+import {Vector3 as V,Quaternion,Plane} from 'three'
+export const grip=new V(0,-2.65,2.4)
+export function pose(q:Quaternion){
+  const axis=new V(0,.84,-.543).normalize().applyQuaternion(q)
+  return {axis,edge:new V(1,0,0).applyQuaternion(q),tip:grip.clone().addScaledVector(axis,5.55)}
+}
+export type Pose=ReturnType<typeof pose>
+export function sweep(a:Pose,b:Pose,dt:number){
+  const speed=a.axis.angleTo(b.axis)/Math.max(1/120,dt)
+  const travel=b.axis.clone().sub(a.axis).normalize()
+  const edge=Math.abs(travel.dot(b.edge))
+  const normal=a.axis.clone().cross(b.axis).normalize()
+  return {speed,edge,normal,travel,angle:Math.atan2(travel.y,travel.x),
+    contact(p:V,r:number){
+      const rel=p.clone().sub(grip)
+      const offset=rel.dot(normal)
+      if(Math.abs(offset)>r||speed<1.35||edge<.27)return null
+      const projected=rel.clone().addScaledVector(normal,-offset)
+      const along=Math.min(5.55,projected.length())
+      const span=a.axis.angleTo(b.axis)
+      const nearest=projected.angleTo(a.axis)+projected.angleTo(b.axis)<span+.0001?projected.normalize():
+        projected.dot(a.axis)>projected.dot(b.axis)?a.axis:b.axis
+      if(rel.distanceTo(nearest.clone().multiplyScalar(along))>r)return null
+      return new Plane().setFromNormalAndCoplanarPoint(normal,grip)
+    }}
+}
+export function parry(a:V,b:V){return Math.abs(a.dot(b))<.79}
+export function direction(angle:number,mark:number){return Math.cos(angle-mark)>.53}
+
+export type Facet={points:V[],color:number,cap?:boolean}
+// Clip each convex paper shell separately. Angular sorting is valid because
+// a section of a convex shell is itself convex.
+export function split(shell:Facet[],plane:Plane){
+  const halves:[Facet[],Facet[]]=[[],[]],ring:V[]=[]
+  for(const face of shell){
+    const polygons:[V[],V[]]=[[],[]]
+    face.points.forEach((a,i)=>{
+      const b=face.points[(i+1)%face.points.length]
+      const da=plane.distanceToPoint(a),db=plane.distanceToPoint(b)
+      if(da>=0)polygons[0].push(a)
+      if(da<=0)polygons[1].push(a)
+      if(!da)ring.push(a)
+      if(da*db<0){
+        const point=a.clone().lerp(b,da/(da-db))
+        ring.push(point)
+        polygons.forEach(p=>p.push(point))
+      }
+    })
+    polygons.forEach((points,i)=>{if(points.length>=3)halves[i].push({...face,points})})
+  }
+  const points=ring.filter((v,i)=>ring.findIndex(w=>v.distanceToSquared(w)<1e-10)===i)
+  if(points.length>=3&&halves.every(h=>h.length>1)){
+    const center=points.reduce((v,p)=>v.add(p),new V()).multiplyScalar(1/points.length)
+    const u=points[0].clone().sub(center).normalize(),v=plane.normal.clone().cross(u)
+    const theta=(p:V)=>{const r=p.clone().sub(center);return Math.atan2(r.dot(v),r.dot(u))}
+    points.sort((a,b)=>theta(a)-theta(b))
+    halves[1].push({points,cap:true,color:0xffdea0})
+    halves[0].push({points:points.slice().reverse(),cap:true,color:0xffdea0})
+  }
+  return halves
+}
