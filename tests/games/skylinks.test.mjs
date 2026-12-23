@@ -1,0 +1,45 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {sensor} from '../../src/sdk/motion.ts'
+import {address} from '../../src/games/skylinks/swing.ts'
+import {holes,start,move,distance,strike,floor,daily} from '../../src/games/skylinks/physics.ts'
+test('short calibrated swings across sensor rates',()=>{
+ for(const hz of [30,60,120]){
+ const phone=sensor()
+ let s
+ for(let i=0;i<hz;i++){
+ const t=i/hz,rad=t<.5?-1.6*t:4*(t-.7)
+ const {state,hit}=phone({q:[Math.sin(rad/2),0,0,Math.cos(rad/2)],a:[0,0,t>.5?11:0],g:[35,0,0],ms:t*1000})
+ s??=address(state);s.sample(1/hz,state,hit)
+ if(s.hit)break
+ }
+ assert.ok(s.hit)
+ assert.ok(Math.abs(s.read(.2).power-.77)<.02)
+ }
+})
+test('daily seed, train, bridge and stairs',()=>{
+ assert.deepEqual(daily('2026-12-23'),daily('2026-12-23'))
+ assert.notEqual(floor(3,0,19,0),floor(3,0,19,1))
+ assert.notEqual(floor(6,0,11,0),floor(6,0,11,1))
+ assert.ok(floor(8,0,30,0)<floor(8,0,10,0))
+})
+test('every cup takes a gentle putt and rejects a hot one',()=>{
+ for(const [i,{length:z,x}] of holes.entries()){
+ for(const v of [1.8,8]){
+ const b={...start(),x,z:z-.55,y:floor(i,x,z-.55,0),vz:v}
+ for(let n=0;n<15;n++)if(move(b,i,0,1/60,0).stop)break
+ assert.equal(b.sunk,v<2)
+ assert.equal(b.lip,v>2)
+ }
+ }
+})
+test('wind and face curve flight, iron lands and stops, missed roof drops',()=>{
+ const shot=(angle,face,wind)=>{
+ const b=start();strike(b,2,angle,.77,face)
+ for(let i=0;i<420;i++){const r=move(b,0,i/60,1/60,wind);if(r.stop)return {...b,lost:r.lost}}
+ assert.fail('shot did not settle')
+ }
+ assert.ok(distance(shot(.076,0,0),0)<2)
+ assert.ok(shot(0,.5,1).x>shot(0,-.5,-1).x)
+ assert.ok(shot(1,0,0).lost)
+})
