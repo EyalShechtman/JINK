@@ -147,7 +147,7 @@ export function mount(ctx:Context){
     }else if(time>(strike?2.06:1.03)){next();return}
     const aim=state==='aim',s=state==='sweep'?Math.max(0,time-(strike?1.03:0)):0
     scoreboard.hidden=!aim&&state!=='sweep'||strike
-    tip.hidden=strike
+    tip.hidden=!aim&&(state!=='roll'||time===0||time>.85)
     flash.intensity=strike&&!reduced?32+19*Math.sin(9*time):0
     if(strike&&!reduced&&time<1.1&&Math.floor(time*60)%6===0){
       for(const side of [-1,1])bits.burst(new T.Vector3(side*3,.85,-24),8,side<0?0x5cfcdc:artGold,7)

@@ -10,10 +10,10 @@ export async function film({host,phones,touch,sample,slug},i){
       document.body.append(img)
     })
   }
-  const starts=golf?[100,565,865]:[1,375,750]
-  const t=i-(starts.filter(s=>s<=i).at(-1)??starts[0])
+  const starts=golf?[100,565,865]:[1,385,710,1040]
+  const shot=Math.max(0,starts.findLastIndex(s=>s<=i)),t=i-starts[shot]
   if(t===0){
-    const u=golf?(i===100?.4842:.5):.56
+    const u=golf?(i===100?.4842:.5):[.56,.38,.53,.56][shot]
     await touch(0,'aim',u,.5);await touch(0,'aim',u,.5,'pointerup')
     await host.waitForFunction(()=>window.arcade.session.ctx.players[0].buttons.aim?.down===false)
   }
@@ -24,14 +24,15 @@ export async function film({host,phones,touch,sample,slug},i){
   const back=golf?60:39,down=golf&&i>=865?9:14
   const beta=t<=9?0:t<=46?-back*Math.sin((t-9)*Math.PI/74):-back+Math.min(1.5,(t-46)/down)*back
   if(t>=10&&t<=67){
-    await sample(0,{beta})
+    const gamma=!golf&&shot===2?35*Math.max(0,(t-46)/21):0
+    await sample(0,{beta,gamma})
     await host.waitForFunction(b=>Math.abs(window.arcade.session.ctx.players[0].input.pitch-Math.max(-1,b*Math.PI/180))<.003,beta)
   }
   if(t===67){
     await touch(0,button,.5,.5,'pointerup')
     await host.waitForFunction(id=>!window.arcade.session.ctx.players[0].buttons[id]?.down,button)
   }
-  if(t===76)await sample(0,{beta:0})
+  if(t===76)await sample(0,{beta:0,gamma:0})
   if(i===0||t>=0&&t<=79){
     const src=t>=0&&t<=77?await phones[0].evaluate(()=>document.querySelector('canvas.face')?.toDataURL('image/jpeg',.92)):null
     await host.evaluate(async({src,t,beta})=>{

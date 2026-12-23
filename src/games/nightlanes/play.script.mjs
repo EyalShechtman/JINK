@@ -33,6 +33,7 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
     while(s.game.depth<25.5&&s.game.state==='roll')s.advance(1/60,false)
     s.advance(1/60);s.pause(true)
   })
+  await host.getByText(/km\/h/).waitFor({state:'hidden'})
   await shot('peak');await host.evaluate(()=>window.arcade.session.pause(false))
   if(n){
     await phones[0].setViewportSize({width:844,height:390})
@@ -70,3 +71,5 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
   else await host.getByText('Rematch').click()
 }
 export {film as frame} from '../nightlanes/film.mjs'
+// Keep the four consecutive throws in scorecard order, skipping part of the resets.
+export const cuts=[[0,320],[433,688],[733,1015],[1093,1405]]
