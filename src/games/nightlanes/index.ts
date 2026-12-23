@@ -67,7 +67,7 @@ export function mount(ctx:Context){
       const scores=rolls.slice(0,count).map(r=>card(r,frames()).total),score=Math.max(...scores),i=scores.indexOf(score)
       ctx.finish(mode===2?{title:clears>=7?'Gold':clears>=4?'Silver':'Bronze',score:clears,stat:clears+' splits cleared'}:
         {title:(count===1?'Final':scores.filter(s=>s===score).length>1?'Tie':name(i))+' · '+score,score,
-          stat:strikes[i]+' strikes  ·  '+scores.map((s,j)=>name(j)+' '+s).join('  ')})
+          stat:strikes[i]+(strikes[i]===1?' strike  ·  ':' strikes  ·  ')+scores.map((s,j)=>name(j)+' '+s).join('  ')})
     }else reset()
   }
   function step(dt:number){
@@ -143,7 +143,7 @@ export function mount(ctx:Context){
     })
     fans.forEach((f,i)=>f.pose(t+i,s?'cheer':'idle',Math.sin(t+i)*.3))
     bowlers.forEach((pet,i)=>{
-      pet.root.visible=p===players[i]
+      pet.root.visible=aim&&p===players[i]
       pet.root.position.set(stance*1.9-.85,0,1.4);pet.root.rotation.y=Math.PI
       pet.pose(t,s?'cheer':'idle')
       pet.grips[0].parent!.rotation.x=held?(p.seat?-swing.arm*1.7:Math.sin(elapsed*4)*1.2):aim?-0.4+(locked||reduced?0:.46*Math.sin(3*t)):-1.45
