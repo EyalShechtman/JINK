@@ -1,3 +1,4 @@
+import {effects} from './post'
 import * as T from 'three'
 let renderer:T.WebGLRenderer
 export function disposeTree(root:T.Object3D){
@@ -26,6 +27,7 @@ export function display(container:HTMLElement){
   const canvas=gl.domElement
   container.prepend(canvas)
   const scenes=new Set<T.Scene>()
+  let pass:ReturnType<typeof effects>|undefined
   let scale=Math.min(devicePixelRatio,1.35),age=0,frames=0
   function resize(dt:number){
     age+=dt;frames++
@@ -42,21 +44,23 @@ export function display(container:HTMLElement){
     const cols=count===1?1:count===2&&canvas.height>canvas.width?1:2
     const rows=Math.ceil(count/cols),w=Math.ceil(canvas.width/cols),h=Math.ceil(canvas.height/rows)
     const x=index%cols*w,y=canvas.height-(Math.floor(index/cols)+1)*h
-    gl.setScissorTest(true);gl.setViewport(x,y,w,h);gl.setScissor(x,y,w,h)
-    return w/h
+    const width=count===3&&index===2?canvas.width:w
+    gl.setScissorTest(true);gl.setViewport(x,y,width,h);gl.setScissor(x,y,width,h)
+    return width/h
   }
   return {gl,view,resize,
     draw(scene:T.Scene,camera:T.Camera,index=0,count=1){
       scenes.add(scene)
       const aspect=view(index,count)
       if(camera instanceof T.PerspectiveCamera){camera.aspect=aspect;camera.updateProjectionMatrix()}
-      gl.render(scene,camera)
+      if(pass)pass.draw(gl,scene,camera);else gl.render(scene,camera)
     },
     post({vignette=0,bloom=0,outline=0}={}){
-      container.style.setProperty('--shade',String(vignette))
-      canvas.style.filter='brightness('+(1+bloom)+') contrast('+(1+outline)+')'
+      pass??=effects()
+      pass.set(bloom,outline,vignette)
     },
     dispose(){
+      pass?.dispose()
       scenes.forEach(disposeTree);scenes.clear();gl.renderLists.dispose()
       gl.setScissorTest(false);canvas.style.filter='';canvas.remove()
     }}

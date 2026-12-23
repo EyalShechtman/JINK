@@ -37,7 +37,7 @@ export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finis
     }}
   const game=mod.mount(ctx)
   const step=1/60
-  function advance(dt:number){
+  function advance(dt:number,render=true){
     if(paused||done)return
     screen.resize(dt)
     acc+=dt
@@ -47,7 +47,7 @@ export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finis
       players.forEach(p=>p.events.length=0)
       acc-=step
     }
-    game.render(acc/step)
+    if(render||done)game.render(acc/step)
   }
   function tick(){
     const t=clock()

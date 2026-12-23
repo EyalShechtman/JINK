@@ -2,7 +2,7 @@
 import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {spawn} from 'node:child_process'
-import {existsSync,mkdirSync,readdirSync} from 'node:fs'
+import {existsSync,mkdirSync,readdirSync,unlinkSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {homedir} from 'node:os'
 import {chromium} from 'playwright-core'
@@ -33,7 +33,7 @@ try{
     p.setDefaultTimeout(10000)
     p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
     p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon')){errors.push(m.text());console.error(m.location().url.split('#')[0],m.text().slice(0,200))}})
-    if(phone)await p.addInitScript(()=>{
+    if(phone&&!args.includes('--no-sensors'))await p.addInitScript(()=>{
       let current={alpha:0,beta:0,gamma:0}
       window.sample=(data={})=>{
         const {a=[0,0,0],g=[0,0,0],...pose}=data
@@ -71,21 +71,22 @@ try{
   async function start(){
     if(n)await tap(0,'start');else await host.click('#try')
     await host.waitForFunction(()=>window.arcade.session)
-    await wait(250)
+    await wait(350)
   }
   async function advance(frames=1){
     await host.evaluate(count=>{for(let i=0;i<count;i++)window.arcade.session.advance(1/60)},frames)
   }
-  const api={host,phones,shot,start,sample,tap,wait,pair,advance,command,slug,n,origin,suffix,out,
+  const api={host,phones,shot,start,sample,tap,wait,pair,advance,command,slug,n,origin,suffix,out,noSensors:args.includes('--no-sensors'),
     touch:async(i,id,x,y,phase='pointerdown',pointerId=1)=>phones[i].locator('[data-id="'+id+'"]').evaluate((b,{x,y,phase,pointerId})=>{
       const r=b.getBoundingClientRect()
       b.dispatchEvent(new PointerEvent(phase,{bubbles:true,pointerId,pointerType:'touch',clientX:r.x+x*r.width,clientY:r.y+y*r.height}))
     },{x,y,phase,pointerId})}
   const script=await import('../src/games/'+slug+'/play.script.mjs')
   if(video){
-    ff=spawn('ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','60','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','fast','-movflags','+faststart',out+'/play.mp4'],{stdio:['pipe','inherit','inherit']})
+    const frames=+opt('frames',480)
+    ff=spawn('ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','60','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','fast','-movflags','+faststart',out+'/picture.mp4'],{stdio:['pipe','inherit','inherit']})
     await start()
-    for(let frame=0;frame<+opt('frames',480);frame++){
+    for(let frame=0;frame<frames;frame++){
       await script.frame?.(api,frame)
       await advance()
       const buf=await host.screenshot({type:'jpeg',quality:94})
@@ -93,10 +94,25 @@ try{
     }
     ff.stdin.end()
     assert.equal((await once(ff,'exit'))[0],0)
+    const audio=await host.evaluate(seconds=>window.arcade.session.ctx.audio.soundtrack(seconds),frames/60)
+    const mux=spawn('ffmpeg',['-loglevel','error','-y','-i',out+'/picture.mp4','-f','s16le','-ar','44100','-ac','1','-i','-','-c:v','copy','-c:a','aac','-movflags','+faststart',out+'/play.mp4'],{stdio:['pipe','inherit','inherit']})
+    mux.stdin.end(Buffer.from(audio,'base64'))
+    assert.equal((await once(mux,'exit'))[0],0)
+    unlinkSync(out+'/picture.mp4')
     const loop=spawn('ffmpeg',['-loglevel','error','-y','-i',out+'/play.mp4','-t','4','-an','-vf','scale=720:-2','-movflags','+faststart',out+'/loop.mp4'])
     assert.equal((await once(loop,'exit'))[0],0)
   }else{
     if(args.includes('--hub')){
+      if(n&&!args.includes('--no-sensors')){
+        const aim=await host.locator('a[href="/'+slug+'/"]').evaluate(a=>{
+          const r=a.getBoundingClientRect()
+          return {alpha:-(2*(r.x+r.width/2)/innerWidth-1)*.59*180/Math.PI,
+            beta:-(2*(r.y+r.height/2)/innerHeight-1)*.44*180/Math.PI}
+        })
+        await sample(0,aim)
+        await host.waitForSelector('a.aim[href="/'+slug+'/"]')
+        await tap(0,'select')
+      }else
       await host.locator('a[href="/'+slug+'/"]').click()
       if(n)await phones[0].waitForSelector('[data-id=start]')
     }

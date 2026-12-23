@@ -28,3 +28,26 @@ for(const hz of [30,60,120]) for(const sign of [-1,1]) test('trace '+hz+' hand '
     assert.ok(Math.abs(reel(Math.cos(d),Math.sin(d))-d/(2*Math.PI))<.001)
   }
 })
+test('gravity tilt respects screen angle and a new calibrated pose',()=>{
+  const q=product(flat,[0,Math.sin(.2),0,Math.cos(.2)])
+  for(const degrees of [0,90,180,270]){
+    const read=sensor()
+    const sample=(q,ms)=>read({q,a:[0,0,0],g:[0,0,0],ms},degrees).state
+    sample(flat,0)
+    const {roll,pitch}=sample(q,16)
+    assert.ok(Math.abs(roll-.4*Math.cos(degrees*Math.PI/180))<.001)
+    assert.ok(Math.abs(pitch+.4*Math.sin(degrees*Math.PI/180))<.001)
+    const reset=sensor()({q,a:[0,0,0],g:[0,0,0],ms:32},degrees).state
+    assert.ok(Math.abs(reset.roll)+Math.abs(reset.pitch)<1e-6)
+  }
+})
+test('pointer yaw tracks both flat and vertical grips',()=>{
+  for(const ref of [flat,[0,0,0,1]]){
+    const read=sensor()
+    for(let i=0;i<=60;i++){
+      const q=product([0,-Math.sin(i*.15/60),0,Math.cos(i*.15/60)],ref)
+      const {state}=read({q,a:[0,0,0],g:[0,0,0],ms:i*1000/60})
+      if(i===60)assert.ok(state.x>.4&&state.x<.55&&Math.abs(state.y)<.01)
+    }
+  }
+})

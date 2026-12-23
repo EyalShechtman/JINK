@@ -17,7 +17,7 @@ name.value=localStorage.getItem('nickname')||''
 const tracker=createMotionTracker()
 let link:ReturnType<typeof connect>, audio:AudioContext, lock:WakeLockSentinel|undefined
 let layout:Layout|undefined, read=sensor(), orientation:DeviceOrientationEvent|undefined
-let last=0,seq=0,missing=false,enabled=false,flash=0,waiting=0
+let last=0,seq=0,missing=false,enabled=false,flash=0
 const send=(e:EventFrame)=>link.send(0,e)
 const has=(mode:Mode)=>layout?.modes.includes(mode)
 const rotated=()=>!!layout?.landscape&&innerHeight>innerWidth
@@ -49,6 +49,8 @@ addEventListener('devicemotion',e=>{
   }
   if(now-last<14) return
   last=now
+  const wheel=main.querySelector<HTMLElement>('.wheel')
+  if(wheel)wheel.style.transform='rotate('+(-s.wheel*78)+'deg)'
   const ball=main.querySelector<HTMLElement>('.level b')
   if(ball)ball.style.transform='translate('+Math.max(-15,Math.min(15,s.roll*40))+'vmin,'+Math.max(-15,Math.min(15,s.pitch*40))+'vmin)'
   const fields:Partial<Motion>={}
@@ -76,17 +78,22 @@ function control({id,label,kind,color}:Control){
   b.className=kind
   b.textContent=label
   if(color)b.style.background=color
+  else if(id==='home')b.style.background='var(--cream)'
   const knob=document.createElement('i')
-  const analog=!['button','hold','trigger'].includes(kind)
+  const analog=!['button','hold'].includes(kind)
   if(analog) b.append(knob)
   const reel=circle()
-  let pointer=-1,x=0,y=0,stamp=0,origin=0
+  let pointer=-1,x=0,y=0,stamp=0,origin=0,repeat=0
   function update(down:boolean){
     if(id==='substitute'){
       const turns=reel(x,y),d=turns*2*Math.PI,n=Math.hypot(x,y)||1
-      motion({roll:x*.48,pitch:y*.48,wheel:x,x,y,dial:d,detent:Math.round(turns*24),reel:turns,
+      motion({roll:down?x*.48:0,pitch:down?y*.48:0,wheel:down?x:0,x,y,dial:d,detent:Math.round(turns*24),reel:turns,
         wind:down?Math.min(1,n):0,q:[y*.5,x*.5,0,Math.sqrt(1-(x*x+y*y)*.25)],
         shake:+down,jolt:+down,steady:+!down})
+      if(!down&&layout){
+        const current=layout
+        window.setTimeout(()=>{if(layout===current&&pointer<0)motion({roll:0,pitch:0,wheel:0,wind:0,jolt:0,shake:0})},55)
+      }
       if(!down) for(const type of ['swing','flick'] as const) if(has(type))
         send({type,onset:origin,duration:Math.min(4999,performance.now()-origin),direction:[x/n,y/n,0],peak:14,power:Math.min(1,n),spin:x})
     }else send({type:'control',id,down,x,y})
@@ -100,16 +107,17 @@ function control({id,label,kind,color}:Control){
     y=clamp(2*(rotated()?1-u:v)-1)
     if(kind==='d-pad'){if(Math.abs(x)>Math.abs(y)){x=Math.sign(x);y=0}else{x=0;y=Math.sign(y)}}
     if(kind==='slider') y=0
+    if(kind==='trigger')y=(1-y)/2
     if(kind==='pull-string'){x=0;y=(y+1)/2}
     knob.style.left=(x+1)*50+'%'
-    knob.style.top=(kind==='pull-string'?y*100:(y+1)*50)+'%'
-    if(stamp===0||performance.now()-stamp>=24){stamp=performance.now();update(true)}
+    knob.style.top=(kind==='trigger'?(1-y)*100:kind==='pull-string'?y*100:(y+1)*50)+'%'
+    if(stamp===0||performance.now()-stamp>=32){stamp=performance.now();update(true)}
   }
   function release(){
     if(pointer<0)return
     pointer=-1
+    clearInterval(repeat)
     update(false)
-    if(id==='substitute'&&!has('pointer')) motion({roll:0,pitch:0,wheel:0})
     b.classList.remove('pressed')
     knob.style.left=knob.style.top='50%'
     releases.delete(release)
@@ -123,6 +131,7 @@ function control({id,label,kind,color}:Control){
     b.classList.add('pressed')
     releases.add(release)
     move(e)
+    if(id==='substitute')repeat=window.setInterval(()=>update(true),70)
   }
   b.onpointermove=e=>{if(analog)move(e)}
   b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{if(pointer===e.pointerId)release()}
@@ -139,11 +148,13 @@ function draw(){
   main.querySelector('span')!.textContent=game?.name||'Jink City'
   main.querySelector('b')!.textContent=layout.icon||pet.value
   const zone=main.querySelector('section')!
-  zone.before(gesture(layout.slug,layout.gesture))
+  if(!layout.controls.some(c=>c.id==='again'))zone.before(gesture(layout.slug,layout.gesture))
   if(missing&&layout.modes.length){
     zone.before('No motion. Allow sensors in site settings and reload, or drag below.')
     zone.append(control({kind:'stick',label:'Drag',id:'substitute'}))
   }
+  if(has('wheel')&&!missing)zone.insertAdjacentHTML('beforebegin','<div class="wheel">'+logo+'</div>')
+  main.classList.toggle('driving',!!has('wheel')&&!missing)
   const playing=layout.slug==='tilthouse'&&has('tilt')&&!missing
   main.classList.toggle('house',playing)
   if(playing)zone.insertAdjacentHTML('beforebegin','<div class="level"><b></b></div>')
@@ -192,7 +203,6 @@ form.onsubmit=e=>{
   link?.stop()
   main.textContent='Finding the TV…'
   link=connect({role:'phone',code:value,secret:value===room?secret:undefined,name:nickname,animal:pet.value},seats=>{
-    clearTimeout(waiting)
     if(!seats.some(s=>!s.seat&&s.connected)){layout=undefined;main.textContent='Waiting for the TV…'}
   },receive,expired=>{
     layout=undefined

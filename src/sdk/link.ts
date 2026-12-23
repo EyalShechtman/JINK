@@ -42,7 +42,7 @@ export function connect(hello:Hello, roster:(s:Seat[],ticket:Ticket)=>void, rece
       last=performance.now()
       const m=JSON.parse(data)
       if(m.resume){
-        if(!ticket) seen=0
+        if(!ticket){seen=0;sessionStorage.removeItem(key+'-seen')}
         ticket=m
         sessionStorage.setItem(key,data)
         sent=Math.max(sent,m.received)

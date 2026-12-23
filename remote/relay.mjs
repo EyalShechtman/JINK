@@ -116,7 +116,7 @@ function limit(max) {
   }
 }
 
-export function attachRelay(server, { pairingMs = 120_000, host, externalOrigin, log } = {}) {
+export function attachRelay(server, { pairingMs = 120_000, host, externalOrigin, log, vite = false } = {}) {
   let externalHost
   if (externalOrigin !== undefined) {
     if (host !== '127.0.0.1' && host !== '::1') {
@@ -140,6 +140,7 @@ export function attachRelay(server, { pairingMs = 120_000, host, externalOrigin,
   server.once('close',()=>clearInterval(cleanup))
   const invites = new Map()
   server.on('upgrade', (req, socket, head) => {
+    if (vite && !/^\/(party|racket|match)(?:\?|$)/.test(req.url)) return
     // Pin both values in proxy mode. Forwarding headers never select the origin.
     const { origin, host: requestHost } = req.headers
     const allowed = externalOrigin

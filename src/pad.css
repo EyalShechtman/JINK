@@ -28,3 +28,8 @@ main.flash{box-shadow:inset 0 0 0 3vmin #ffe97e}
 .level{margin:auto;display:grid;place-items:center;width:min(62vmin,32dvh);aspect-ratio:1;border-radius:50%;border:1.4vmin solid #ffe6a8;box-shadow:0 2vmin #132644,inset 0 2vmin #0f464a;background:linear-gradient(transparent 49.5%,#fff4da77 49.5% 50.5%,transparent 50.5%),linear-gradient(90deg,transparent 49.5%,#fff4da77 49.5% 50.5%,transparent 50.5%),repeating-radial-gradient(circle,#0c5858 0 7vmin,#5e9890 7vmin 7.6vmin)}
 .level b{width:14vmin;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 22%,white 2%,transparent 13%),linear-gradient(35deg,#ae0f35,#ff3644 45%,white 46% 53%,#ff563a 54%);box-shadow:0 2vmin 2vmin #112e44aa}
 @media(orientation:landscape){.house .level{position:absolute;right:12vmin;top:20vmin;width:54vmin}.house section{width:50%}}
+.wheel{pointer-events:none;position:absolute;inset:0;margin:auto;width:49vmin;height:49vmin;border:5vmin solid var(--accent);border-radius:50%;display:grid;place-items:center;background:linear-gradient(transparent 40%,var(--accent) 40% 60%,transparent 60%)}
+.wheel svg{background:var(--ink);padding:2vmin;width:18vmin;border-radius:50%}
+.driving section{display:flex;justify-content:space-between}
+.driving section button{width:27%;font-size:5vmin}
+.driving .gesture{display:none}
