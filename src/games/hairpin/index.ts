@@ -17,6 +17,7 @@ export function mount(ctx:Context){
   let route=0,trial=false,running=false,time=0,first=0,lastSend=-1,stepNo=0
   let course=pass(scene,route,ctx.random)
   const cars=Array.from({length:6},(_,i)=>car(i))
+  cars.forEach((c,i)=>{if(i<n)c.x=(i-(n-1)/2)*3.25;else c.s=14+(i-n)*10})
   const models=cars.map((_,i)=>coupe(scene,players[i]?new T.Color(players[i].color).getHex():
     [0xff572c,0x4ed8ff,0xffcf37,0x58df9c,0xff74a1,0x9972ff][i],players[i]?.animal??(['Fox','Rabbit','Bear','Mouse','Cat','Panda'] as const)[i]))
   const ghost=coupe(scene,0x74ffee,'Cat',true)
@@ -138,7 +139,7 @@ export function mount(ctx:Context){
     banner.hidden=running;diagram.hidden=running
     banner.textContent=routes[route]+'   /   '+(trial?'Time trial':'Race')
     diagram.style.rotate=(ctx.reduced?0:Math.sin(t*3)*31)+'deg'
-    hint.hidden=time>5||running&&n>1
+    hint.hidden=time>1.85||running&&(n>1||!!cars[0].slide||!!cars[0].boost)
     hint.textContent=!players[0].seat?ctx.meta.keys:running?'Turn + brake to slide   ·   Straighten for boost':'Turn to practise   ·   Hold GO to start'
     for(const [i,m] of models.entries()){
       const c=cars[i]
@@ -178,10 +179,10 @@ export function mount(ctx:Context){
       const intro=running||ctx.reduced?0:1
       models.forEach((model,j)=>{
         const other=cars[j]
-        model.root.visible=(!trial||!j)&&!!other&&(i===j||other.s>=c.s-2.1||Math.abs(other.x-c.x)>3.2)
+        model.root.visible=(!trial||!j)&&!!other&&(i===j||other.s>=c.s+(n>2?1.6:-1.45)||Math.abs(other.x-c.x)>3.2)
       })
-      camera.position.copy(course.point(c.s-7.25,c.x*.94+intro*(n>1?.45:1.45),3.02+Math.min(.8,c.v*.018)))
-      camera.lookAt(course.point(c.s+6,c.x*.88,1.35))
+      camera.position.copy(course.point(c.s-7.25,c.x*.94+intro*(n>1?.45:1.45),(n>2?4.14:3.02)+Math.min(.8,c.v*.018)))
+      camera.lookAt(course.point(c.s+6,c.x*.88,n>2?1.2:1.35))
       if(!ctx.reduced)camera.rotation.z+=c.impact*.045*Math.sin(t*86)-c.load*.028
       camera.fov=aspect<1?69:54+(ctx.reduced?0:c.boost?9:c.v*.09)
       screen.draw(scene,camera,i,n)

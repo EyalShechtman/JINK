@@ -69,21 +69,24 @@ export function pass(scene:T.Scene,route:number,random:()=>number){
         ids.push(k,k+1,k+2,k+1,k+3,k+2)
       }
       const tunnel=s%900>=490&&s%900<594
-      strip(tunnel?0x302847:0x304363,-7,0,7)
-      if(s%8<4)strip(0xffd778,-.085,.014,.085)
+      const asphalt=tunnel?0x302847:0x304363
+      // Share edges instead of painting markings over a differently triangulated camber.
+      strip(s%8<4?0xffd778:asphalt,-.085,0,.085)
       for(const side of sides){
         if(route===0&&s<distance-570){
           strip(0x12475a,side*7,-.38,side*23,-1.15)
           strip(0x102b46,side*23,-1.15,side*36,-29)
           strip(0x162642,side*7,-.36,side*7,-24)
         }
-        strip(0xbffff3,side*6.1,.016,side*6.23)
-        strip(s%4?red:cream,side*6.5,.02,side*7)
-        strip(night,side*7,-1.3,side*7,.85)
+        strip(asphalt,side*.085,0,side*6.1)
+        strip(0xbffff3,side*6.1,0,side*6.23)
+        strip(asphalt,side*6.23,0,side*6.5)
+        strip(s%4?red:cream,side*6.5,0,side*7)
+        strip(night,side*7,-.36,side*7,.45)
         strip(0x6694ac,side*7,.45,side*7,.8)
         strip(s%8?0x93d9da:gold,side*7,.8,side*7,.92)
         if(tunnel){
-          strip(0x1a2442,side*7,.9,side*7,8)
+          strip(0x1a2442,side*7,.92,side*7,8)
           strip(0xff9e45,side*6.98,3,side*6.98,3.18)
           strip(0x101a34,0,8,side*7)
           if(s%10===0)strip(cream,side*3,7.95,side*4)
@@ -116,8 +119,9 @@ export function pass(scene:T.Scene,route:number,random:()=>number){
     }
   }
   scenery(()=>{
-    box(night,0,3.4,0,.16,7,.16);box(night,-.93,6.92,0,2,.18,.25)
-    box(cream,-1.56,6.74,0,1.12,.26,.42);box(gold,-1.52,6.6,0,.92,.06,.46)
+    box(night,0,2.92,0,.24,6,.24);box(night,-.43,5.83,0,1.1,.24,.3)
+    b.rod(night,.11,[0,5.14,0],[-.68,5.84,0])
+    box(cream,-.67,5.67,0,.8,.24,.42);box(gold,-.67,5.54,0,.74,.06,.46)
     box(night,0,.6,0,.36,1.2,.36)
     box(ice,-.17,.42,.22,.19,.23,.15)
   },16,(s,d)=>s%900>=490&&s%900<594?0:7.22)
