@@ -9,7 +9,7 @@ export function mount(ctx:Context){
   const {players,keyboard:k,ui,audio,reduced}=ctx
   const day=daily(new Date().toISOString().slice(0,10))
   const modes=players.length===1?['3 holes','9 holes','Daily pin']:['3 holes','9 holes','Scramble Rush']
-  let mode=0,index=0,hole=0,wind=.43,turn=0,locked=false,fly=reduced?0:1.8,done=false,mKey=false,cKey=false
+  let mode=0,index=0,hole=0,wind=.66,turn=0,locked=false,fly=reduced?0:1.8,done=false,mKey=false,cKey=false
   let world=course(ctx,0)
   const scene=new T.Scene(),props=new T.Group()
   scene.add(props,world.scene);scene.background=world.scene.background;scene.fog=world.scene.fog
@@ -229,15 +229,15 @@ export function mount(ctx:Context){
         c.position.set(6*f,3.26+f*9,5.6-f*h.length);c.lookAt(0,1,-8-f*(h.length-8))
       }else if(a.flying&&!reduced){
         if(a.landed||a.wait){
-          const high=distance(b,hole)>7
-          c.position.set(b.x+(high?1.85:3.1),b.y+(high?6.8:3.18),-b.z+4.5)
+          const high=distance(b,hole)>5
+          c.position.set(b.x+(high?.82:2.82),b.y+(high?6.8:3.18),-b.z+4.5)
           c.lookAt(b.x,b.y+.12,-b.z-.88)
         }
         else{c.position.set(b.x-1,Math.max(b.y+2.75,hole===8?b.y+3.5:4.3),5.3-b.z);c.lookAt(b.x,b.y-.46,-b.z-2)}
       }else{
-        const putt=a.club===0,high=b.z>7&&distance(b,hole)>7
-        c.position.set(b.x-5.6*Math.sin(line),b.y+(high?5:putt?1.42:3.27),-b.z+5.6*Math.cos(line))
-        c.lookAt(b.x+5*Math.sin(line),b.y+(high?-.5:putt?.4:1),-b.z-5*Math.cos(line))
+        const putt=a.club===0,high=b.z>7&&distance(b,hole)>5,stairs=hole===8&&b.z<38
+        c.position.set(b.x-5.6*Math.sin(line),b.y+(stairs?8.5:high?5:putt?1.42:3.27),-b.z+5.6*Math.cos(line))
+        c.lookAt(b.x+5*Math.sin(line),b.y+(stairs?1.4:high?-.5:putt?.4:1),-b.z-5*Math.cos(line))
       }
       ctx.screen.draw(scene,c,j,count)
     }

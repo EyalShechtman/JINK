@@ -112,7 +112,7 @@ export function course(ctx:Context,i:number){
   }else if(i===3){
     for(const s of [-1,1])box(ink,0,-1.3,-mid+s*3,43,.3,.42)
   }else if(i===4){
-    b.add(new T.CylinderGeometry(5,5,6,24),red,0,-3,-mid)
+    b.add(new T.CylinderGeometry(5,5,6,24),red,0,-3.15,-mid)
     for(let j=0;j<4;j++)b.add(new T.CylinderGeometry(5.1,5.1,.24,24),cream,0,-.22-j*1.55,-mid)
     box(grass,0,-.1,-mid,10,.2,8)
     for(const s of [-1,1])rod(ink,.24,[s*3,-16,-mid],[s*3,-5,-mid])
