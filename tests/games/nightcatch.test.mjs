@@ -24,3 +24,23 @@ test('crossed leaders can steal but heavy reeling breaks line',()=>{
  step(a,{...blank,turns:4},1/60,tide(1,1),0,false)
  assert.equal(a.state,'lost')
 })
+test('same cast is repeatable, a missed bite releases the line',()=>{
+ const a=fisher(400),b=fisher(400)
+ for(const f of [a,b]){
+  step(f,{...blank,cast:.85},1/60,tide(921,0),0,false)
+  assert.ok(f.y<500)
+  for(let i=0;i<660;i++)step(f,blank,1/60,tide(921,0),0,false)
+  assert.equal(f.state,'ready')
+  assert.equal(f.count,0)
+ }
+ assert.deepEqual(a,b)
+})
+test('bracing against a run makes more progress with less tension',()=>{
+ const attempt=roll=>{
+  const f=Object.assign(fisher(800),{age:1,state:'fight',left:1,roll})
+  step(f,{...blank,turns:.4,roll},1/60,tide(1,2),2,true)
+  return f
+ }
+ const a=attempt(-.5),b=attempt(.5)
+ assert.ok(a.left<b.left&&a.stress<b.stress)
+})

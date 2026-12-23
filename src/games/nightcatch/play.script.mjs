@@ -7,7 +7,7 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
    if((await read())[0].state===state)return
    await skip(.14)
   }
-  throw Error(state+JSON.stringify(await read()))
+  throw Error(state+' missed, now '+(await read())[0].state)
  }
  await shot('tutorial')
  const id=noSensors?'substitute':'spool'
@@ -25,7 +25,7 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
  await until('bite')
  if(n){
   if(!noSensors)for(let j=0;j<4;j++){await Promise.all(phones.map((_,i)=>sample(i,{a:[0,11,4]})));await wait(15)}
-  else await hand('pointerdown')
+  await hand('pointerdown')
  }else await host.keyboard.down('Space')
  await until('fight');await wait(170);await shot('fight')
  if(n){
@@ -34,9 +34,9 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
    await hand('pointermove',.5+.37*Math.cos(j*.39),.5+.37*Math.sin(j*.39))
    await wait(39)
    if(j%4===0){
-    const f=(await read())[0]
-    if(f.state!=='fight')break
-    if(f.stress>.58)await skip(1.8)
+    const list=await read()
+    if(!list.some(x=>x.state==='fight'))break
+    if(list.some(x=>x.state==='fight'&&x.stress>.58))await skip(1.8)
    }
   }
   await hand('pointerup')
@@ -49,5 +49,23 @@ export default async function play({host,phones,n,shot,touch,wait,pair,sample,co
   await phones[0].tap('[data-id=contest]')
  }else if(n>1)await skip(181)
  else {await host.keyboard.down('KeyF');await skip(.04);await host.keyboard.up('KeyF')}
- await host.waitForSelector('#overlay');await shot('results')
+ await host.waitForSelector('#overlay');await Promise.all(phones.map(p=>p.waitForSelector('[data-id=again]')));await shot('results')
+}
+
+export async function frame({host,sample,touch,n,wait},i){
+ const fish=await host.evaluate(()=>window.arcade.session.game.probe())
+ for(let j=0;j<n;j++){
+  const f=fish[j]
+  if(i===2)await touch(j,'spool',.8,.5)
+  if(i===16||f.state==='bite'){
+   for(let k=0;k<5;k++){await sample(j,{a:[1,10,4]});await wait(15)}
+   if(i===16)await touch(j,'spool',.8,.5,'pointerup')
+  }
+  if(f.state==='fight'&&i%3===0){
+   await sample(j,{gamma:-f.run*27})
+   const a=f.age*8
+   await touch(j,'spool',.5+.36*Math.cos(a),.5+.36*Math.sin(a),f.age<.08?'pointerdown':'pointermove')
+  }
+  if(f.state==='landed'&&f.age<.03)await touch(j,'spool',.8,.5,'pointerup')
+ }
 }

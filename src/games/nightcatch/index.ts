@@ -4,16 +4,24 @@ import {harbor,pier} from './harbor'
 import {painter,sticker,ink,gold,mint,red,ivory} from './paint'
 import {bait,modes,phases,fisher,cross,line,step,names,tide,signature} from './rules'
 
+const quirks=[
+ 'Smells like breakfast','Opens up in the rain','Still looking for its left foot','Wheezes in B flat',
+ 'Leaves a trail of crumbs','Small enough for the bus','Always two stops late','Reads under the covers',
+ 'Ties its own knots','Full of unsent letters','Writes in blue ink','Comes back for seconds',
+ 'Refuses to bow','Runs the ferry queue','Sticks to the net','Chases the lighthouse',
+ 'Sleeps on the bottom','Never gets wet','Has perfect pitch','Knows the way home',
+ 'Wants its boot back','Makes a wish on you','Meter still running','Declares tomorrow a holiday'
+]
 export function mount(ctx:Context){
  const {players,audio,keyboard}=ctx,n=players.length,world=harbor(ctx),c=world.c
  const day=Math.floor(Date.now()/86400000),key='nightcatch-stickers'
  const log:number[]=JSON.parse(localStorage.getItem(key)||'[]')
  let mode=n>1?1:0,elapsed=0,started=false,book=false,phase=0,rain=false,ending=0
  const lanes=players.map((p,i)=>{
-  const f=fisher(n===1?800:309+i*982/(n-1)),rope=line(f.home),read=grip(ctx,p),sing=audio.loop()
+  const f=fisher(n===1?800:353+i*894/(n-1)),rope=line(f.home),read=grip(ctx,p),sing=audio.loop()
   p.layout({slug:'nightcatch',bare:true,modes:['tilt','swing','jolt'],gesture:'Hold reel, flick and release',status:'Tap to strike, circle to reel',
    controls:[]})
-  return {p,f,rope,read,sing,send:0,keys:new Set<string>(),pressed:new Set<string>(),ticks:0}
+  return {p,f,rope,read,sing,send:0,sent:"",keys:new Set<string>(),pressed:new Set<string>(),ticks:0}
  })
  audio.theme([45,52,59,64,68,71,76,64],74)
  const probe=()=>lanes.map(({f})=>({...f}))
@@ -65,7 +73,9 @@ export function mount(ctx:Context){
     for(const other of lanes.slice(i+1))cross(f,other.f)
    }
    sing(240+f.stress*710,f.state==='fight'?f.stress**2*.07:0)
-   if(t>=l.send||before!==f.state){
+   const tag=[f.state,f.lure,mode,book,started].join()
+   if(tag!==l.sent||t>=l.send&&f.state==="fight"){
+    l.sent=tag
     l.send=t+.13
     p.face({state:f.state,id:f.id,bite:f.state==='bite'&&before!=='bite',stress:f.stress,left:f.left,run:f.run,lure:f.lure,mode,book,started,solo:n===1,finish:!!f.count&&mode===0})
    }
@@ -74,7 +84,7 @@ export function mount(ctx:Context){
   const win=lanes.reduce((a,b)=>a.f.score>=b.f.score?a:b)
   if(ending||mode===1&&elapsed>=180||mode===2&&win.f.casts>=5&&win.f.state==='ready'||mode===0&&win.f.count>=6&&win.f.state==='ready'){
    const {p,f}=win
-   ctx.finish({title:n>1?p.name+' wins':f.count+' on deck',score:f.score,stat:f.best?names[f.record]+' · '+f.best+' cm · '+f.score+' cm total':'No bites landed'})
+   ctx.finish({winnerSeat:p.seat,unit:'cm',title:n>1?p.name+' wins':f.count+' on deck',score:f.score,stat:f.best?names[f.record]+' · '+f.best+' cm · '+f.score+' cm total':'No bites landed'})
   }
  },
  render(){
@@ -115,8 +125,9 @@ export function mount(ctx:Context){
    }
    dot(x,y-49,36,ink);dot(x,y-49,27,gold);dot(x,y-49,19,ink);dot(x+14,y-53,8,color)
    if(f.state==='landed'){
-    dot(sx,450,139,ink);dot(sx,450,127,gold);sticker(c,f.id,sx,450,1.11)
-    box(sx-182,564,364,55,ink,23);text(names[f.id]+' · '+f.size+' cm',sx,592,31,ivory,344)
+    dot(sx,420,139,ink);dot(sx,420,127,gold);sticker(c,f.id,sx,420,1.11)
+    box(sx-182,527,364,55,ink,23);text(names[f.id]+' · '+f.size+' cm',sx,555,31,ivory,344)
+    if(n===1){box(sx-250,590,500,51,ink,20);text(quirks[f.id],sx,615,28,mint,477)}
    }
    if(bite||fish){
     const help=bite?'Lift!':f.stress>.72?'Ease off!':f.snag?f.note:'Circle + lean '+(f.run>0?'left':'right')
@@ -129,7 +140,7 @@ export function mount(ctx:Context){
    text((n>1?p.name+'   ':'')+f.score+' cm   /   '+bait[f.lure],sx,813,26,color,width-26)
    text(msg,sx,853,34,ivory,width-23)
   }
-  if(!players[0].seat&&started){
+  if(!players[0].seat&&started&&!book){
    box(390,112,820,49,ink,21);text('Space to strike · Hold to reel · Arrows to lean · F to finish',800,137,26)
   }
   if(!started){
@@ -141,8 +152,8 @@ export function mount(ctx:Context){
    box(124,102,1352,660,ivory,35);text('Pier log   /   '+log.filter(Boolean).length+' of 24',800,147,46,ink)
    names.forEach((name,i)=>{
     const x=249+i%6*220,y=246+Math.floor(i/6)*140
-    sticker(c,i,x,y,.51,!log[i]);text(name,x,y+54,24,ink);if(log[i])text(log[i]+' cm',x+74,y-29,20,red)
+    sticker(c,i,x,y,.51,!log[i]);text(name,x,y+42,23,ink);text(i===23?'Squid near the beacon':bait[i%3]+' / '+(i%2?'Rain':'Clear'),x,y+66,19,'#75434c');if(log[i])text(log[i]+' cm',x+74,y-29,20,red)
    })
   }
- },pause(){},resume(){for(const l of lanes)l.send=0},dispose(){world.dispose()}}
+ },pause(){},resume(){for(const l of lanes)l.sent=""},dispose(){world.dispose()}}
 }

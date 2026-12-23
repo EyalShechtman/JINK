@@ -3,7 +3,7 @@ import {circle} from '../../sdk/motion'
 
 export function grip(ctx:Context,p:Player){
   const spin=circle()
-  let fallback=0,down=false,turn=0,last=-5,power=0,release=-5,fast=false,peak=0,armed=false
+  let lastPitch=0,fallback=0,down=false,turn=0,last=-5,power=0,release=-5,fast=false,peak=0,armed=false
   return ()=>{
     const {keys,mouse,axis}=ctx.keyboard,t=ctx.now(),v=p.input
     const held=p.seat?!!(p.buttons.substitute?.down||p.buttons.spool?.down):mouse.down||keys.has('Space')
@@ -21,7 +21,8 @@ export function grip(ctx:Context,p:Player){
     if(!held&&down)release=t
     down=held
     const strike=v.jolt>.34
-    lift ||= strike&&!fast
+    lift ||= strike&&!fast || v.pitch-lastPitch>.17
+    lastPitch=v.pitch
     fast=strike
     if(held||strike)peak=Math.max(peak,v.wind,v.jolt)
     for(const e of p.events){
@@ -32,7 +33,7 @@ export function grip(ctx:Context,p:Player){
         }
       }else{
         lift=true;power=e.power;last=t
-        if(!armed&&!held&&e.peak===14){release=t;armed=true}
+        if(!armed&&!held&&e.direction[2]===0&&e.peak===14){release=t;armed=true}
       }
     }
     let cast=0,accuracy=0

@@ -13,7 +13,6 @@ export function painter(c:CanvasRenderingContext2D){
   c.fill()
  }
  function text(s:string,x:number,y:number,size:number,color=ivory,max=1600){
-  c.font=size+'px var(--title)'
   c.font=size+'px "Lilita One",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(s,x,y,max)
  }
  function phone(x:number,y:number,t:number,k=1){
@@ -51,6 +50,16 @@ export function sticker(c:CanvasRenderingContext2D,i:number,x:number,y:number,k:
   if(i===17||i===13)box(-32,-h-6,100,17,light,9)
   for(let j=0;j<i%5+1;j++)dot(-46+j*14,-5,4,light,h*.28)
  }
+ if(i===1)poly(color,-101,-14,0,-9,-78,66,-68,10,82,-34,103,-12,91,25)
+ if(i===5){for(let j=-1;j<=1;j++)dot(8+j*12,-64+Math.abs(j)*12,5,mint,12)}
+ if(i===6){box(-44,-41,78,29,gold,5);for(let j=0;j<4;j++)box(-39+18*j,-36,13,17,ink,3)}
+ if(i===9)for(let j=0;j<14;j++){c.rotate(Math.PI/7);poly(color,-9,48,0,74,9,48)}
+ if(i===13)for(let j=0;j<2;j++)box(36,j*7,52,3,light)
+ if(i===14)box(-21,-75,49,25,mint,12)
+ if(i===16){box(-42,-36,6,66,ink);box(-56,-23,34,7,ink);box(-61,22,44,8,ink)}
+ if(i===18)for(let j=0;j<6;j++){box(-49+j*11,-25,10,31,light);box(-50+j*11,-25,4,15,ink)}
+ if(i===21)for(let j=0;j<3;j++)poly(gold,-56,0,-146+j*23,-53+j*43,-58,24)
+ if(i===22)box(-28,-69,55,25,gold,5)
  if(!shadow){
   const ex=i===2||i===20?1:33
   dot(ex,-10,16,ivory);dot(ex+4,-10,10,ink);dot(ex+7,-14,3,ivory)
