@@ -211,7 +211,7 @@ function mats(scene:T.Scene,random:()=>number){
     }
   })
   const floor=new T.Mesh(new T.PlaneGeometry(16,1.26),new T.MeshStandardMaterial({map}))
-  floor.position.set(0,-3.88,-.9);floor.receiveShadow=true;scene.add(floor)
+  floor.position.set(0,-3.88,-.16);floor.receiveShadow=true;scene.add(floor)
   const cushions=new art.Batch()
   for(const s of [-1,1])for(let i=0;i<3;i++){
     const x=s*(5.77+.58*i),y=-3.48+.145*i

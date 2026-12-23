@@ -49,7 +49,7 @@ export function mount(ctx:Context){
   function finish(title:string,seat?:number){
     if(finished)return
     finished=true
-    ctx.finish({title,winnerSeat:seat,score,stat:mode===duel?fighters.map(f=>f.wins).join(' : ')+' · '+perfect+' perfect parries':
+    ctx.finish({title,winnerSeat:seat,score,scores:mode===duel?Object.fromEntries(fighters.map(f=>[f.p.seat,f.wins+' / 3'])):undefined,stat:mode===duel?fighters.map(f=>f.wins).join(' : ')+' · '+perfect+' perfect parries':
       mode===folds?level+' masters · '+perfect+' perfect parries':cuts+' cuts · '+best+' in a row · '+score+' pts'})
     const stats=document.querySelector('#overlay p')
     if(stats&&record){
@@ -83,7 +83,7 @@ export function mount(ctx:Context){
       const faces=fragments.flatMap(pair=>pair[i])
       if(!faces.length)continue
       const mesh=washi(faces),side=i?1:-1
-      mesh.position.copy(obj.position);mesh.quaternion.copy(obj.quaternion)
+      mesh.position.copy(obj.position);mesh.quaternion.copy(obj.quaternion);mesh.scale.copy(obj.scale)
       scene.add(mesh)
       const v=plane.normal.clone().multiplyScalar(-side*3.2)
       v.x+=side*1.55;v.y+=2.7
@@ -192,9 +192,9 @@ export function mount(ctx:Context){
       if(k.y>0&&k.age<1.68)continue
       const t=k.y>0?k.age-1.68:k.age
       k.obj.position.y=k.y>0?k.y-5*t*t:k.y+k.lift*t-4.15*t*t
-      k.obj.position.x=k.x*(1.16-t*.21)
+      k.obj.position.x=k.x*(1.1-t*.15)
       k.obj.rotation.z=.21*Math.sin(k.age*4)
-      if(k.obj.position.y< -5){
+      if(k.obj.position.y< -5.4){
         remove(k.obj);targets.splice(targets.indexOf(k),1)
         if(k.kind!=='crane')combo=0
       }
@@ -294,8 +294,14 @@ export function mount(ctx:Context){
         c.arc(b.x+Math.sin(i*73)*b.t*360,b.y+Math.cos(i*73)*b.t*340,b.r*(1-b.t),0,7);c.fill()
       })
       for(const k of targets){
-        if(k.mark!==null)tag(k.mark?'←':'→',800+k.obj.position.x*100,353-k.obj.position.y*100,30,gold)
-        if(k.kind==='crane')tag('Spare',800+k.obj.position.x*100,536-k.obj.position.y*100,24)
+        if(!k.obj.visible||k.obj.position.y< -3.2)continue
+        const x=800+k.obj.position.x*100,y=450-k.obj.position.y*100
+        const clearAt=(dy:number)=>!targets.some(o=>o!==k&&o.obj.visible&&Math.abs(x-800-o.obj.position.x*100)<121&&Math.abs(y+dy-450+o.obj.position.y*100)<115)
+        if(k.mark!==null){
+          const above=y>218&&clearAt(-110)
+          if(above||clearAt(102))tag(k.mark?'←':'→',x,y+(above?-110:102),30,gold)
+        }
+        if(k.kind==='crane'&&clearAt(86))tag('Spare',x,y+86,24)
       }
       if(mode===rush){
         tag(mode+'    '+Math.max(0,Math.ceil(90-clock))+'s',240,61,36)
@@ -316,6 +322,6 @@ export function mount(ctx:Context){
         c.fillStyle=ink;c.fillRect(-14,-30,28,52);c.restore()
         tag(!players[0].seat?ctx.meta.keys:mode===duel?'Cut inward  ·  Cross blades to parry':'Hold upright  ·  Slice across',800,746,41,gold)
         tag(mode===rush?'Spare the cranes  ·  Follow the arrows':mode===duel?'First to three  ·  Break their guard':'Meet the blade at an angle',800,821,29)
-      }else if(ctx.now()<until)tag(message,800,829,36,gold)
+      }else if(ctx.now()<until)tag(message,800,mode===rush?54:839,32,gold)
     },pause(){},resume(){fighters.forEach(f=>f.init=false);ready=0},dispose(){}}
 }

@@ -23,7 +23,8 @@ export function mount(ctx:Context){
   function spawn(i:number){
     const kind:Kind=range?'target':i===0&&round===2&&!dragon?'dragon':i===7?'paint':i===2?'whale':i%3===0?'box':'fish'
     const k=kite(kind,i,round,bows.length)
-    if(round===2&&!dragon&&i)k.homeX=i===1||i===5?195:1405
+    if(i===5||i===6)k.homeX=i===5?215:1385
+    if(round===2&&!dragon&&i)k.homeX=i===1||i===5?212:1358
     return k
   }
   function launch(){
@@ -150,7 +151,7 @@ export function mount(ctx:Context){
         paintKite(c,k,t)
         c.save();c.translate(k.x,k.y);c.rotate((k.cut?-.25:k.fall*3)+.13*Math.sin(t*2+k.i))
         for(const p of k.pins){
-          if(k.kind!=='target')tear(c,p.x,p.y,k.fall)
+          if(k.kind!=='target'&&(k.kind!=='dragon'||k.fall||k.flash))tear(c,p.x,p.y,k.fall)
           shaft(p.x,p.y,p.color,k.kind==='dragon'?.7:1)
         }
         c.restore()
@@ -161,15 +162,15 @@ export function mount(ctx:Context){
         const at=(u:number)=>arc(a.b.origin,x,y,dx,dy,u),tip=at(t),prev=at(t-.02)
         c.save()
         for(let i=0;i<15;i++){
-          const u=t-i*.023
+          const u=t-i*.041
           if(u<=0)break
-          const v=at(u),w=at(Math.max(0,u-.023))
-          c.globalAlpha=(1-i/15)*.9
+          const v=at(u),w=at(Math.max(0,u-.041))
+          c.globalAlpha=(1-i/19)*.9
           const line='M'+v.x+' '+v.y+'L'+w.x+' '+w.y
           path(a.b.p.color,line,18-i);path(cream,line,8-i*.45)
         }
         c.globalAlpha=1;c.translate(tip.x,tip.y);c.rotate(Math.atan2(tip.y-prev.y,tip.x-prev.x)+Math.PI/2-.37)
-        dot(gold,0,0,13);shaft(0,0,a.b.p.color,2.2-t);c.restore()
+        dot(gold,0,0,13);shaft(0,0,a.b.p.color,1.8-t*.8);c.restore()
       }
       for(const b of bows){
         const {p,x,y,power}=b,r=42-power*21
@@ -195,13 +196,13 @@ export function mount(ctx:Context){
         c.strokeText(v.msg,labelX,labelY);text(v.msg,labelX,labelY,39,gold);c.globalAlpha=1
       }
       if(!started&&!bows.some(b=>b.power)){
-        c.save();c.translate(0,-131)
+        c.save();c.translate(0,-109)
         chip(players[0].seat?'Aim upright  ·  Pull down and release':ctx.meta.keys,800,787,640,gold)
         text(!range&&bows.length===1?(players[0].seat?'Or tap Range on your bow':'R for Range'):'Keep a firm grip and clear some space',800,850,28)
         const pull=(t%1.8)/1.8
         c.strokeStyle=cream;c.lineWidth=5;c.strokeRect(419,750,40,76)
         dot(gold,439,763+46*pull,10);c.restore()
-      }else if(started&&elapsed<6)chip(range?'Hit the gold for 100':'Cut a tail for 125   ·   Burst the pink paint',800,662,645,gold)
+      }else if(started&&elapsed<6)chip(range?'Hit the gold for 100':'Cut a tail for 125   ·   Burst the pink paint',800,685,645,gold)
       c.restore()
     },pause(){bows.forEach(b=>{b.held=b.power=0;b.hum(80,0)})},resume(){next=0},dispose(){world.dispose()}}
 }
