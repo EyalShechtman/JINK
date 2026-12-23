@@ -72,13 +72,42 @@ export default async function play({host,phones,n,shot,sample,tap,wait,pair,touc
   }
   throw Error('No winner')
 }
-export async function frame({host,n,sample,tap},i){
-  const left=await host.evaluate(()=>{const s=window.arcade.session;return s.game.at?s.game.at-s.ctx.now()*1000:1e6})
+// Keep phone performance.now on the same 60 Hz film timeline as the TV.
+export async function frame({host,phones,n,sample,touch},i){
   if(!i){
-    if(n)await sample(0,{beta:-74})
-    else await host.keyboard.down('Space')
+    await host.addStyleTag({content:'#filmPad{width:11vw!important;bottom:17vh!important;right:2.5vw!important}'})
+    await Promise.all(phones.map(async phone=>{
+      const start=new Date('2026-01-01T00:00:00Z')
+      await phone.clock.install({time:start})
+      await phone.clock.pauseAt(new Date(start.getTime()+500))
+    }))
   }
-  if(left< -120&&left>=-137){if(n)await sample(0,{beta:0});else await host.keyboard.up('Space')}
-  if(left< -270&&left>=-287){if(n)await tap(0,'fire');else await host.mouse.down()}
-  if(left< -360&&left>=-377&&!n)await host.mouse.up()
+  const {left,round,result,rule,out}=await host.evaluate(()=>{
+    const s=window.arcade.session,g=s.game
+    return {left:g.at?g.at-s.ctx.now()*1000:1e6,round:g.round,result:g.result,rule:g.rule,out:g.hands.map(h=>h.out)}
+  })
+  if(!n){
+    if(left>500)await host.keyboard.down('Space')
+    if(left< -120&&left>=-137)await host.keyboard.up('Space')
+    if(left< -270&&left>=-287)await host.mouse.down()
+    if(left< -360&&left>=-377)await host.mouse.up()
+    return
+  }
+  const step=Math.floor((i+1)*1000/60)-Math.floor(i*1000/60)
+  await Promise.all(phones.map(async(phone,j)=>{
+    await phone.clock.runFor(step)
+    if(out[j]||result)return
+    const ms=-left-246*j
+    const beta=ms<0?-76:Math.min(0,-76+Math.max(0,ms-80)*.47)
+    if(i<28)await sample(j,{beta:-76*i/27})
+    else if(i===28||left>100000||ms>=0&&ms<320)await sample(j,{beta})
+    const key=rule===3?'bottle':'fire'
+    if(ms>=315&&ms<332)await touch(j,key,.5,.5)
+    if(ms>=405&&ms<422)await touch(j,key,.5,.5,'pointerup')
+  }))
+  await host.evaluate(({left,result,round})=>{
+    const pad=document.querySelector('#filmPad')
+    if(pad)pad.style.opacity=result||left>1050&&left<2700||round>0?'0':'1'
+  },{left,result,round})
+  if(i%60===0)console.log(i,round,left,result)
 }

@@ -149,7 +149,7 @@ export function roof(ctx:Context){
       pet.root.position.set(x,0,live.length===4&&Math.abs(x)<2?1.24:0)
       pet.root.rotation.y=x<0?.83:-.83
       pet.pose(t,shot?i===winner?'cheer':'sulk':'idle',x<0?.22:-.22,.02)
-      gun.visible=!shot||i!==winner||progress<.09;gun.rotation.x=shot?-.1:.97;gun.rotation.y=x<0?.35:-.35
+      gun.visible=!shot||i!==winner;gun.rotation.x=shot?-.1:.97;gun.rotation.y=x<0?.35:-.35
       hat.position.set(0,.41,0);hat.rotation.set(0,0,0)
       if(lose){
         // Move in world space so the bowed head cannot swing the brim through the face.
@@ -165,12 +165,13 @@ export function roof(ctx:Context){
     bits.step(shot?Math.max(0,elapsed-Math.max(0,last)):.05)
     last=shot?elapsed:-1
     board.rotation.z=soft?0:.12*Math.sin(3*t)
+    weed.visible=!close;sky.position.x=close?Math.sign(x)*(eyes?52:33):7
     weed.position.set(soft?-4:age*2%15-7.5,.37+.08*Math.abs(Math.sin(t*6)),1.9)
     weed.rotation.z=soft?0:-age*5
     flag.visible=rule===2&&bells>0;cloth.material.color.setHex(bells===1?0x2786ee:0xf72319)
     bottle.visible=rule===3;bottle.rotation.z=shot&&winner>=0?progress*1.54:0
     const x=focus?pets[focus.index].pet.root.position.x:0
-    camera.position.set(close?x-Math.sign(x)*(eyes?1.36:1.65):soft?0:Math.sin(age*.5)*.52,close?eyes?1.75:.86:1.86,close?eyes?1.37:2.68:Math.max(8.6,(live.length>2?15:13)/aspect)-(soft?0:progress*.83))
+    camera.position.set(close?x-Math.sign(x)*(eyes?1.36:1.65):soft?0:Math.sin(age*.5)*.52,close?eyes?1.75:.86:1.86,close?eyes?1.37:2.92:Math.max(8.6,(live.length>2?15:13)/aspect)-(soft?0:progress*.83))
     camera.lookAt(close?x:0,close?eyes?1.73:.62:1.38,0)
     ctx.screen.draw(scene,camera)
   }

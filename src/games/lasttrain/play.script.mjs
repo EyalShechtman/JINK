@@ -116,19 +116,67 @@ export default async function play({host,phones,n,shot,sample,tap,pair,wait,noSe
     await phones[0].waitForSelector('[data-id=fire]')
   }
 }
-export async function frame({host,phones,n,sample,tap},i){
-  if(!i)await host.evaluate(()=>window.arcade.session.advance(20,false))
-  const a=await host.evaluate(()=>window.arcade.session.game.targets[0])
-  if(!a)return
-  if(n){
-    if(i%5===0)await sample(0,{alpha:-34*a.x,beta:-25*a.y})
-    if(i%36===25)await tap(0,i%324===313?'reload':'fire')
-  }else{
-    const {width,height}=host.viewportSize()
-    await host.mouse.move((1+a.x)*width/2,(1+a.y)*height/2)
-    if(i%324===313)await host.keyboard.down('KeyR')
-    else if(i%36===25)await host.mouse.down()
-    if(i%324===315)await host.keyboard.up('KeyR')
-    if(i%36===27)await host.mouse.up()
+// Play the parts between highlight shots off camera. Keep the offline mixer
+// on the film timeline and avoid flooding the pad with the skipped rolls.
+async function leadIn(host,until){
+  await host.evaluate(until=>{
+    const {game,ctx}=window.arcade.session,p=ctx.players[0],a=game.crew[0]
+    const {tone,hit}=ctx.audio,send=p.send
+    ctx.audio.tone=ctx.audio.hit=p.send=()=>{}
+    const control=(id,down)=>p.accept({type:'control',id,down,x:0,y:0})
+    try{
+      let frame=0
+      while(game.time<until){
+        const boss=game.targets.find(b=>b.k===3)
+        const target=boss&&boss.hp>22?boss:!boss?game.targets[0]:null
+        if(target){
+          p.input.x=target.x;p.input.y=target.y-.1
+          if(!a.ammo){control('reload',true);control('reload',false)}
+          else if(frame%48===0)control('fire',true)
+          else if(frame%48===39)control('fire',false)
+        }
+        if(game.time>69.5&&game.time<70.5){
+          p.input.x=.35;p.input.y=0
+          if(frame%25===0)control('fire',true)
+          if(frame%25===9)control('fire',false)
+        }
+        p.input.pitch=game.targets.some(b=>b.attack-game.time<.25)?.85:0
+        if(until-game.time<1){
+          control('fire',false);control('reload',true);control('reload',false)
+        }
+        game.step(1/60);p.events.length=p.custom.length=0;frame++
+      }
+    }finally{ctx.audio.tone=tone;ctx.audio.hit=hit;p.send=send}
+    p.face({ammo:a.ammo,practice:false,down:false,warn:false,leader:true,hard:false})
+    console.log('Next stop',game.time)
+  },until)
+}
+export async function frame({host,n,sample,touch},i){
+  if(i===0){
+    await host.addStyleTag({content:'#filmPad{width:10.5vw!important;bottom:12vh!important;right:1.8vw!important}'})
+    await leadIn(host,9.15)
   }
+  if(i===330)await leadIn(host,309.4)
+  const boss=i>=330,local=boss?i-330:i,period=boss?55:41
+  const state=await host.evaluate(()=>{
+    const g=window.arcade.session.game
+    return {t:g.time,a:g.targets.find(b=>b.k===3)||g.targets.find(b=>b.k===0)||g.targets[0],ammo:g.crew[0].ammo}
+  })
+  if(i%120===0)console.log('Highlight',i,state.t,state.a?.hp,state.ammo)
+  if(!n)return
+  if(i===2||i===164||i===330||i===455||i===904)await host.evaluate(show=>{
+    const pad=document.querySelector('#filmPad')
+    if(pad)pad.style.opacity=show?'1':'0'
+  },i===2||i===330)
+  if(state.t>=320)return
+  if(i%2===0&&state.a){
+    const b=state.a
+    await sample(0,{alpha:-33.8*b.x,beta:-25.2*(b.y-(b.k===3?.08:0))})
+  }
+  if(!state.ammo){
+    await touch(0,'reload',.5,.5)
+    await touch(0,'reload',.5,.5,'pointerup')
+  }
+  if(local%period===3)await touch(0,'fire',.5,.5)
+  if(local%period===(boss?44:18))await touch(0,'fire',.5,.5,'pointerup')
 }
