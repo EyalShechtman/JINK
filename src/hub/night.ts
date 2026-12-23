@@ -42,9 +42,9 @@ export class Season {
     this.choices=[]
     return pick
   }
-  score(winner?:number){
+  score(winners:number[]){
     this.played++
-    for(const [seat,n] of this.wins)if(winner==null||seat===winner)this.wins.set(seat,n+1)
+    for(const [seat,n] of this.wins)if(winners.includes(seat))this.wins.set(seat,n+1)
   }
   order(){
     return this.roster.slice().sort((a,b)=>this.wins.get(b.seat)!-this.wins.get(a.seat)!)
@@ -56,11 +56,16 @@ export class Season {
   get over(){return this.played>=this.rounds}
 }
 export function winner(players:Player[],r:Result){
-  if(r.score<=0)return -1
-  if(r.winnerSeat!==undefined)return r.winnerSeat
-  if(players.length===1)return players[0].seat
-  const matches=players.filter(p=>r.title.toLowerCase().includes(p.name.toLowerCase()))
-  if(matches.length===1)return matches[0].seat
+  if(r.score<=0)return []
+  if(r.winnerSeats)return r.winnerSeats
+  if(r.winnerSeat!==undefined)return [r.winnerSeat]
+  // Legacy numeric results use high score. Team results and formatted units are never parsed.
+  if(!r.cooperative&&players.every(p=>typeof r.scores?.[p.seat]==='number')){
+    const best=Math.max(...players.map(p=>Number(r.scores![p.seat])))
+    if(best<=0)return []
+    return players.filter(p=>r.scores![p.seat]===best).map(p=>p.seat)
+  }
+  return players.map(p=>p.seat)
 }
 export function card(season:Season,el:HTMLElement){
   const c=document.createElement('canvas')

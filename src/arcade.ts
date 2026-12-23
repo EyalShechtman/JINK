@@ -212,13 +212,13 @@ function showVotes(pick=night?.resolve()){
 }
 function finish(result:Result,best:number){
   ended=true
-  const seat=winner(playing,result)
-  night?.score(seat)
+  const winning=winner(playing,result)
+  night?.score(winning)
   seats.forEach(layout)
   const overlay=document.createElement('div')
   overlay.id='overlay';overlay.className='results'
-  const order=night?.order()??playing.slice().sort((a,b)=>Number(b.seat===seat)-Number(a.seat===seat))
-  const winners=night?.over?night.champions:order.filter(p=>seat===undefined||p.seat===seat)
+  const order=night?.order()??playing.slice().sort((a,b)=>Number(winning.includes(b.seat))-Number(winning.includes(a.seat)))
+  const winners=night?.over?night.champions:order.filter(p=>winning.includes(p.seat))
   const names=winners.map(p=>p.name).join(' + ')
   const title=night?.over?(names?names+(winners.length>1?' win':' wins')+' Game Night':'One more night?'):
     result.score<=0?'One more go?':result.title

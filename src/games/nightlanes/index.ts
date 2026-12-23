@@ -75,7 +75,7 @@ export function mount(ctx:Context){
       ctx.finish(mode===2?{scores:{[players[0].seat]:clears+' / 10 splits'},title:clears>=7?'Gold':clears>=4?'Silver':'Bronze',score:clears,stat:clears+' splits cleared'}:
         {title:(count===1?'Final':scores.filter(s=>s===score).length>1?'Tie':name(i))+' · '+score,score,
           scores:Object.fromEntries(players.map((p,j)=>[p.seat,scores[j]+' pts'])),
-          winnerSeat:scores.filter(s=>s===score).length===1?players[i]?.seat:undefined,stat:strikes[i]+(strikes[i]===1?' strike  ·  ':' strikes  ·  ')+scores.map((s,j)=>name(j)+' '+s).join('  ')})
+          winnerSeats:players.filter((_,j)=>players.length===1||scores[j]===score).map(p=>p.seat),stat:strikes[i]+(strikes[i]===1?' strike  ·  ':' strikes  ·  ')+scores.map((s,j)=>name(j)+' '+s).join('  ')})
     }else reset()
   }
   function step(dt:number){

@@ -12,17 +12,17 @@ test('a season waits for all votes, ignores spectators and deals eligible games 
     assert.equal(night.vote(players[1],9),undefined)
     assert.equal(night.vote(players[0],0),undefined)
     assert.equal(night.vote(players[1],0),options[0])
-    night.score(i?4:2)
+    night.score([i?4:2])
   }
   assert.deepEqual(new Set(games.map(g=>g.slug)),night.used)
   assert.ok(night.over)
   assert.deepEqual(night.champions,[players[1]])
 })
 test('explicit seats take priority and shared rounds preserve ties',()=>{
-  assert.equal(winner(players,{winnerSeat:4,title:'Pip'}),4)
-  assert.equal(winner(players,{title:'Pip wins'}),2)
+  assert.deepEqual(winner(players,{winnerSeat:4,title:'Pip',score:1}),[4])
+  assert.deepEqual(winner(players,{cooperative:true,title:'Pip wins',scores:{2:3,4:1},score:4}),[2,4])
   const night=new Season(3,players,games)
-  night.score(winner(players,{title:'Draw'}))
+  night.score(winner(players,{title:'Draw',score:1,winnerSeats:[2,4]}))
   assert.deepEqual(night.champions,players)
 })
 test('empty rounds never award a win or name a champion',()=>{
@@ -34,7 +34,7 @@ test('empty rounds never award a win or name a champion',()=>{
 test('a held seat can resume voting, an expired seat cannot stall a season',()=>{
   const [a,b]=players.map(p=>({...p,connected:true}))
   const night=new Season(3,[a,b],games)
-  night.score(a.seat)
+  night.score([a.seat])
   const choices=night.deal()
   b.connected=false
   assert.equal(night.vote(a,0),undefined)
@@ -50,4 +50,19 @@ test('a held seat can resume voting, an expired seat cannot stall a season',()=>
   assert.deepEqual(night.order(),[a])
   assert.equal(night.wins.get(a.seat),1)
   assert.equal(night.played,1)
+})
+
+test('only tied leaders score, even when another player is called Tie',()=>{
+  const roster=[...players,{seat:7,name:'Tie'}]
+  for(const result of [
+    {score:100,title:'Tie game',scores:{2:100,4:100,7:0}},
+    {score:97,title:'Tie',scores:{2:'3 shots',4:'3 shots',7:'7 shots'},winnerSeats:[2,4]},
+    {score:100,title:'Tie',scores:{2:'100 pts',4:'100 pts',7:'0 pts'},winnerSeats:[2,4]}
+  ]){
+    const night=new Season(3,roster,games)
+    const seats=winner(roster,result)
+    assert.deepEqual(seats,[2,4])
+    night.score(seats)
+    assert.deepEqual([...night.wins.values()],[1,1,0])
+  }
 })

@@ -94,7 +94,7 @@ export function mount(ctx:Context){
    }
    if(verb(s)===7&&s.age>8){
     if(!s.failed&&!cleared.includes(s.job)){cleared.push(s.job);localStorage.setItem(saved,JSON.stringify(cleared))}
-    ctx.finish({title:s.failed?'Hock caught you!':jobs[s.job].headline,
+    ctx.finish({cooperative:true,title:s.failed?'Hock caught you!':jobs[s.job].headline,
      scores:Object.fromEntries(players.map((p,i)=>[p.seat,moves[i]+(moves[i]===1?' move':' moves')+' as lead'])),
      score:s.failed?0:Math.max(1,1500+250*s.job-Math.floor(s.total)-s.mistakes*41),
      stat:s.clean+' clean moves in a row · '+cleared.length+' / 5 returned'})
