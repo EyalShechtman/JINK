@@ -166,3 +166,6 @@ export function face(a:FaceAPI):Face {
 - a.tone(hz,seconds,gain,endHz), a.noise(seconds,gain), a.loop(wave) returning (hz,gain)=>void, a.haptic(msOrPattern). All loop sources stop automatically. Optional dispose handles custom resources.
 
 Results accept optional `scores: Record<number,string|number>` keyed by seat. Supply each player's own display value including units, e.g. `scores:{1:'3 goals',2:'1 goal'}`. Keep score numeric for bests. Set winnerSeat to -1 for a loss. Scores of zero never crown a winner.
+
+For a motion benchmark, export async busy({phones,measure}) in your play script. Start continuous inputs on the pads, call await measure(10), then stop inputs. Run check with --busy --width 1920 --height 1080 and max phones. The first 120 frames run before busy. The reported low1 is the inverse of p99 frame time.
+For video, --show-pad adds the first live pad in the bottom right. --highlights uses exported cuts (source frame pairs, end exclusive) with matching audio. Supply --frames covering the last cut. --loop sets silent loop seconds, default 6.

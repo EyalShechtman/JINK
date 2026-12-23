@@ -76,7 +76,21 @@ try{
   async function advance(frames=1){
     await host.evaluate(count=>{for(let i=0;i<count;i++)window.arcade.session.advance(1/60)},frames)
   }
-  const api={host,phones,shot,start,sample,tap,wait,pair,advance,command,slug,n,origin,suffix,out,noSensors:args.includes('--no-sensors'),
+  async function measure(seconds=10){
+    const stats=await host.evaluate(async seconds=>{
+      const raf=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+      let prev=await raf(),start=prev
+      const gaps=[]
+      while(prev-start<seconds*1000){
+        const now=await raf()
+        gaps.push(now-prev);prev=now
+      }
+      gaps.sort((a,b)=>a-b)
+      return {frames:gaps.length,seconds:(prev-start)/1000,median:1000/gaps[Math.floor(gaps.length*.5)],low1:1000/gaps[Math.ceil(gaps.length*.99)-1]}
+    },seconds)
+    console.log('Play FPS (median and 1st percentile)',stats)
+  }
+  const api={measure,host,phones,shot,start,sample,tap,wait,pair,advance,command,slug,n,origin,suffix,out,noSensors:args.includes('--no-sensors'),
     touch:async(i,id,x,y,phase='pointerdown',pointerId=1)=>phones[i].locator('[data-id="'+id+'"]').evaluate((b,{x,y,phase,pointerId})=>{
       const r=b.getBoundingClientRect()
       b.dispatchEvent(new PointerEvent(phase,{bubbles:true,pointerId,pointerType:'touch',clientX:r.x+x*r.width,clientY:r.y+y*r.height}))
@@ -84,11 +98,27 @@ try{
   const script=await import('../src/games/'+slug+'/play.script.mjs')
   if(video){
     const frames=+opt('frames',480)
+    const cuts=args.includes('--highlights')?script.cuts:[[0,frames]]
+    assert.ok(cuts.at(-1)[1]<=frames)
     ff=spawn('ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','60','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','fast','-movflags','+faststart',out+'/picture.mp4'],{stdio:['pipe','inherit','inherit']})
     await start()
     for(let frame=0;frame<frames;frame++){
       await script.frame?.(api,frame)
       await advance()
+      if(!cuts.some(([a,b])=>frame>=a&&frame<b))continue
+      if(args.includes('--show-pad')&&frame%6===0){
+        const src=await phones[0].screenshot({type:'jpeg',quality:88})
+        await host.evaluate(async data=>{
+          let pad=document.querySelector('#filmPad')
+          if(!pad){
+            pad=document.createElement('img');pad.id='filmPad'
+            pad.style.cssText='position:fixed;right:1.5vw;bottom:7vh;width:14vw;border:.55vw solid #211d43;border-radius:2vw;box-shadow:0 1vh 2vh #17113080;z-index:4'
+            document.body.append(pad)
+          }
+          pad.src='data:image/jpeg;base64,'+data
+          await pad.decode()
+        },src.toString('base64'))
+      }
       const buf=await host.screenshot({type:'jpeg',quality:94})
       if(!ff.stdin.write(buf))await once(ff.stdin,'drain')
     }
@@ -96,10 +126,11 @@ try{
     assert.equal((await once(ff,'exit'))[0],0)
     const audio=await host.evaluate(seconds=>window.arcade.session.ctx.audio.soundtrack(seconds),frames/60)
     const mux=spawn('ffmpeg',['-loglevel','error','-y','-i',out+'/picture.mp4','-f','s16le','-ar','44100','-ac','1','-i','-','-c:v','copy','-c:a','aac','-movflags','+faststart',out+'/play.mp4'],{stdio:['pipe','inherit','inherit']})
-    mux.stdin.end(Buffer.from(audio,'base64'))
+    const pcm=Buffer.from(audio,'base64'),stride=44100*2/60
+    mux.stdin.end(Buffer.concat(cuts.map(([a,b])=>pcm.subarray(a*stride,b*stride))))
     assert.equal((await once(mux,'exit'))[0],0)
     unlinkSync(out+'/picture.mp4')
-    const loop=spawn('ffmpeg',['-loglevel','error','-y','-i',out+'/play.mp4','-t','4','-an','-vf','scale=720:-2','-movflags','+faststart',out+'/loop.mp4'])
+    const loop=spawn('ffmpeg',['-loglevel','error','-y','-i',out+'/play.mp4','-t',opt('loop','6'),'-an','-vf','scale=720:-2','-movflags','+faststart',out+'/loop.mp4'])
     assert.equal((await once(loop,'exit'))[0],0)
   }else{
     if(args.includes('--hub')){
@@ -128,6 +159,7 @@ try{
       })
       console.log(stats)
     }
+    if(args.includes('--busy'))await script.busy(api)
     await script.default(api)
     if(command==='check'){
       const memory=[]
