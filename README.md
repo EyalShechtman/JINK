@@ -1,14 +1,20 @@
-# Jink Court
+# Jink Motion Arcade
+
+Open `/` on the TV or laptop. Scan the QR or enter the four letters at `/pad/`. In **Tilt House**, tilt your phone to roll a marble through six rooms, or choose keyboard mode. Court has a separate racket QR. Leave the arcade pad tab open to return to the same room.
+
+For local setup use Node 24, `npm ci`, then `npm run dev`. For motion on a real phone, follow the [HTTPS instructions](docs/phone.md). See the [game SDK guide](docs/sdk.md) to add a game or run the browser harness.
+
+## Jink Court
 
 [![Court checks](https://github.com/EyalShechtman/JINK/actions/workflows/court.yml/badge.svg?branch=main)](https://github.com/EyalShechtman/JINK/actions/workflows/court.yml)
 
-**[Play JINK Court](https://jink-court.eyal-shechtman.workers.dev/)** · Open on a laptop, then use your phone as the racket. No app or camera required.
+**[Play JINK Court](https://jink-court.eyal-shechtman.workers.dev/court/)** · Open on a laptop, then use your phone as the racket. No app or camera required.
 
 | Mode | Tennis | Table tennis | What you need |
 |---|---|---|---|
-| Solo | [Rally challenge](https://jink-court.eyal-shechtman.workers.dev/) | [Play the computer](https://jink-court.eyal-shechtman.workers.dev/?play=solo&sport=table) | One laptop and one phone |
-| Same screen | [Play tennis](https://jink-court.eyal-shechtman.workers.dev/?play=local&sport=tennis) | [Play table tennis](https://jink-court.eyal-shechtman.workers.dev/?play=local&sport=table) | One laptop and two phones |
-| Online | [Host tennis](https://jink-court.eyal-shechtman.workers.dev/?play=online&sport=tennis) | [Host table tennis](https://jink-court.eyal-shechtman.workers.dev/?play=online&sport=table) | One laptop and one phone per player |
+| Solo | [Rally challenge](https://jink-court.eyal-shechtman.workers.dev/court/) | [Play the computer](https://jink-court.eyal-shechtman.workers.dev/court/?play=solo&sport=table) | One laptop and one phone |
+| Same screen | [Play tennis](https://jink-court.eyal-shechtman.workers.dev/court/?play=local&sport=tennis) | [Play table tennis](https://jink-court.eyal-shechtman.workers.dev/court/?play=local&sport=table) | One laptop and two phones |
+| Online | [Host tennis](https://jink-court.eyal-shechtman.workers.dev/court/?play=online&sport=tennis) | [Host table tennis](https://jink-court.eyal-shechtman.workers.dev/court/?play=online&sport=table) | One laptop and one phone per player |
 
 ## Start a game
 
@@ -36,7 +42,7 @@ npm run build
 npm run remote
 ```
 
-Open http://127.0.0.1:4174 on the computer to check the court. Stop the server before switching to Wi-Fi. The default loopback address only works on the computer. Vite dev and preview omit the phone relay.
+Open http://127.0.0.1:4174/court/ on the computer to check the court. Stop the server before switching to Wi-Fi. The default loopback address only works on the computer. Vite dev and preview also include the relay.
 
 Use the [Cloudflare guide](docs/cloudflare.md) to configure a separate deployment. Keep production credentials and database IDs out of Git.
 

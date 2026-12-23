@@ -1,6 +1,6 @@
 # Phone racket
 
-[Open the live game on your laptop](https://jink-court.eyal-shechtman.workers.dev/). Choose **Pair phone** for the solo tennis challenge, **Table tennis** to play the computer, or **Two players** for a shared screen or private online match.
+[Open the live game on your laptop](https://jink-court.eyal-shechtman.workers.dev/court/). Choose **Pair phone** for the solo tennis challenge, **Table tennis** to play the computer, or **Two players** for a shared screen or private online match.
 
 On one screen, scan P1 and P2 with different phones. Online, send the link from **Copy invite link** to the other laptop. Each player scans their own laptop's code. Use the regular phone browser, choose your playing hand and allow motion and orientation. Join within two minutes.
 
@@ -8,7 +8,7 @@ On one screen, scan P1 and P2 with different phones. Online, send the link from 
 
 ## Local check
 
-Run `npm ci`, `npm test` and `npm run build`. For a local QR check, run `npm run remote`, visit http://127.0.0.1:4174 on the computer and choose **Pair phone**. This default server only accepts connections from that computer. Stop it before starting the Wi-Fi server below. Vite dev and preview lack the relay.
+Run `npm ci`, `npm test` and `npm run build`. For a local QR check, run `npm run remote`, visit http://127.0.0.1:4174/court/ on the computer and choose **Pair phone**. This default server only accepts connections from that computer. Stop it before starting the Wi-Fi server below. Vite dev and preview also include the relay.
 
 ## Local HTTPS on private Wi-Fi
 
