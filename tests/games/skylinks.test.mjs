@@ -55,3 +55,17 @@ test('a bank shot clears the billboard and reaches the green',()=>{
  assert.ok(bank)
  assert.ok(distance(b,2)<2)
 })
+test('a timed drive bounces on the moving flatcar and carries to the green',()=>{
+ const b=start()
+ strike(b,3,Math.atan2(3,38)+.032*.85,.764,0)
+ let car=false,green=false
+ for(let j=1;j<=300;j++){
+   const t=(1347+j)/60
+   const r=move(b,3,t,1/60,Math.cos(3*7.3)*.66)
+   if(r.bounce&&b.z>13&&b.z<25&&floor(3,b.x,b.z,t)===0)car=true
+   if(car&&b.z>29&&b.y>=-.2)green=true
+   if(r.stop)break
+ }
+ assert.ok(car&&green)
+ assert.ok(distance(b,3)<3)
+})

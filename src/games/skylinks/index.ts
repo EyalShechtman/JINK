@@ -2,6 +2,7 @@ import * as T from 'three'
 import {art,disposeTree,type Context} from '../../sdk'
 import {gesture} from '../../sdk/catalog'
 import {course,feet} from './course'
+import {warm} from '../nightlanes/warm'
 import {ribbon} from '../nightlanes/ribbon'
 import {choose,clubs,daily,distance,floor,holes,move,ranges,start,strike} from './physics'
 import {address,angle,clamp} from './swing'
@@ -11,7 +12,19 @@ export function mount(ctx:Context){
   const day=daily(new Date().toISOString().slice(0,10))
   const modes=players.length===1?['3 holes','9 holes','Daily pin']:['3 holes','9 holes','Scramble Rush']
   let mode=0,index=0,hole=0,wind=.66,turn=0,locked=false,fly=reduced?0:2.5,done=false,mKey=false,cKey=false
-  let world=course(ctx,0)
+  // Build the short route before the first flyover. Switching modes or holes
+  // then reuses the same geometry, flags and contact textures.
+  const route=[0,3,8],courses=new Map<number,ReturnType<typeof course>>()
+  function prepare(i:number){
+    let roof=courses.get(i)
+    if(!roof){
+      roof=course(ctx,i)
+      courses.set(i,roof)
+    }
+    return roof
+  }
+  route.forEach(prepare)
+  let world=prepare(0)
   const scene=new T.Scene(),props=new T.Group()
   scene.add(props,world.scene);scene.background=world.scene.background;scene.fog=world.scene.fog
   const bits=art.pool(props,ctx.random,180)
@@ -48,6 +61,7 @@ export function mount(ctx:Context){
       aim:0,line:0,offset:0,held:false,swing:address(p.input),age:0,clock:0,shots:0,total:0,released:true,
       flying:false,done:false,landed:false,wait:0,best:Infinity,report:'',practice:0}
   })
+  warm(ctx.screen.gl,scene,lanes[0].camera)
   type Lane=typeof lanes[number]
   const active=(a:Lane)=>!a.done&&(rush()||turn===a.i)
   function setup(a:Lane){
@@ -65,10 +79,10 @@ export function mount(ctx:Context){
   }
   layouts()
   function holeStart(){
-    hole=dailyPin()?day.hole:mode===1?index:[0,3,8][index]
+    hole=dailyPin()?day.hole:mode===1?index:route[index]
     wind=dailyPin()?day.wind:Math.cos(hole*7.3)*.66
-    scene.remove(world.scene);disposeTree(world.scene)
-    world=course(ctx,hole);scene.add(world.scene);scene.background=world.scene.background;scene.fog=world.scene.fog
+    scene.remove(world.scene)
+    world=prepare(hole);scene.add(world.scene);scene.background=world.scene.background;scene.fog=world.scene.fog
     fly=reduced?0:2.5;turn=0
     for(const a of lanes){a.b=start();a.shots=0;a.done=false;a.report='';setup(a)}
     layouts()
@@ -98,7 +112,9 @@ export function mount(ctx:Context){
     layouts()
   }
   function launch(a:Lane,power:number,face:number,tempo:number){
-    a.report=(tempo?'Tempo '+(tempo>5?'Quick':tempo<1?'Slow':tempo.toFixed(1)+'∶1'):'Smooth')+'   ·   '+(Math.abs(face)<.065?'Square':face<0?'Draw':'Fade')+'   ·   '+Math.round(power*100)+'%'
+    const pace=tempo>4?'Quick':tempo>0&&tempo<1.5?'Slow':'Smooth'
+    const shape=Math.abs(face)<.065?' and square':face<0?' draw':' fade'
+    a.report=pace+shape+'  ·  '+Math.round(power*100)+'%'
     a.released=!a.p.buttons.hold?.down;a.flying=true;a.age=0;a.held=false;a.shots++;a.total++;locked=true;fly=0
     strike(a.b,a.club,a.line,power,face)
     a.p.haptic([18,28,8]);a.p.face({hit:true})
@@ -207,7 +223,9 @@ export function mount(ctx:Context){
     const t=ctx.now(),mk=k.keys.has('KeyM'),ck=k.keys.has('KeyC')
     fly=Math.max(0,fly-dt);bits.step(dt,9)
     if(!locked&&(mk&&!mKey||players[0].events.some(e=>e.type==='control'&&e.id==='mode'&&!e.down))){
-      mode=(mode+1)%3;holeStart()
+      mode=(mode+1)%3
+      if(mode===1)holes.forEach((_,i)=>prepare(i))
+      holeStart()
     }
     const current=turn,prior=index
     mKey=mk
@@ -287,5 +305,10 @@ export function mount(ctx:Context){
   }
   return {step,render,get turn(){return turn},get hole(){return hole},get mode(){return mode},
     get status(){return lanes.map(a=>({flying:a.flying,shots:a.shots,total:a.total,done:a.done,club:a.club,practice:a.practice,distance:distance(a.b,hole)}))},
-    pause(){lanes.forEach(a=>a.held=false)},resume:layouts,dispose(){lanes.forEach(a=>{a.card.remove();a.badge.remove()});title.remove();hint.remove();demo.remove()}}
+    pause(){lanes.forEach(a=>a.held=false)},resume:layouts,dispose(){
+      scene.remove(world.scene);scene.background=null
+      courses.forEach(roof=>disposeTree(roof.scene))
+      courses.clear()
+      lanes.forEach(a=>{a.card.remove();a.badge.remove()});title.remove();hint.remove();demo.remove()
+    }}
 }

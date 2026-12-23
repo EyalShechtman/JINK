@@ -4,12 +4,14 @@ import {gesture} from '../../sdk/catalog'
 import {pendulum,clamp} from './swing'
 import {card,delivery,rack,simulate,splits} from './physics'
 import {board} from './board'
+import {warm} from './warm'
 import {ribbon} from './ribbon'
 import {alley} from './alley'
 export function mount(ctx:Context){
   const {players,keyboard:k,ui,audio,reduced}=ctx
   const {scene,camera,flash,ball,pins,guide,sweep,crank,fans,bowlers,bits}=alley(ctx)
   const wake=ribbon(scene,0x72ffdc,.116,14)
+  warm(ctx.screen.gl,scene,camera)
   const streak=new T.Vector3()
   let strike=false
   const rumble=audio.loop()
