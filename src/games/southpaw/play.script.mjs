@@ -6,6 +6,7 @@ export async function strike(phone,a){
  }),a)
 }
 export default async function play({host,n,phones,wait,shot,tap,noSensors,pair,command,measure,out}){
+  if(process.argv.includes("--tour"))return tour({host,tap,phones,out})
   const state=()=>host.evaluate(()=>window.arcade.session.game.state)
   await shot('tutorial')
   if(!n){await host.keyboard.down('Space');await wait(100);await host.keyboard.up('Space')}
@@ -80,4 +81,24 @@ export async function frame({host,phones,sample,tap,out},i){
     console.log(i,state.phase,stats[1].hp)
   }
   if(i<192&&i%4===0)await phones[0].screenshot({path:out+'/hand'+i/4+'.png'})
+}
+async function tour({host,tap,phones,out}){
+  let frame=0
+  for(let k=0;k<210;k++){
+    const {state:s,stats:[a]}=await host.evaluate(()=>{const {state,stats}=window.arcade.session.game;return {state,stats}})
+    if(s.phase==='done')break
+    if(s.phase==='practice'||s.phase==='fight'||s.down===0&&s.phase==='down'){
+      if(s.phase==='fight'&&s.level===1&&k%2===0&&a.stars<3)await strike(phones[0],[1,-8,0])
+      else await tap(0,a.stars===3||s.phase==='fight'&&s.level===2&&k%2?'star':'cross')
+      if(!await host.evaluate(()=>window.arcade.session.ctx.players[0].events.length))await tap(0,"cross")
+      await host.waitForFunction(()=>window.arcade.session.ctx.players[0].events.length)
+    }
+    await host.evaluate(()=>window.arcade.session.advance(.72))
+    if(k%5===0){
+      console.log(k,s.level,s.phase)
+      await host.screenshot({path:out+'/tour'+frame+++'.jpg',quality:90})
+    }
+  }
+  await host.waitForSelector('#overlay')
+  await host.screenshot({path:out+'/ending.jpg'})
 }

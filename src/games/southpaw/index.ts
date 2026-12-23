@@ -68,7 +68,7 @@ export function mount(ctx:Context){
         count.style.scale=ctx.reduced?'1':String(1+.16*(m.state.clock%1)**4)
       }
       cue.textContent=msg;cue.hidden=!msg||falling&&down!==i
-      cue.style.top=falling?'80%':'73%' 
+      cue.style.top=falling?'80%':'73%'
       bars.forEach((el,j)=>{
         const f=j?o:a
         el.firstElementChild!.textContent=j?bag?'Bag · '+a.lands:vs?players[1-i].name:rivals[level]:p.name+'  '+'★'.repeat(f.stars)
@@ -108,9 +108,9 @@ export function mount(ctx:Context){
       if(phase==='done'){
         const a=m.f[0],b=m.f[1]
         const win=vs?Math.sign(a.damage-b.damage):winner===0?1:-1
-        ctx.finish({scores:Object.fromEntries(players.map((p,i)=>[p.seat,bag?m.f[i].lands:m.f[i].damage])),winnerSeat:bag?players[0].seat:vs?win===0?undefined:players[win>0?0:1].seat:wins===3?players[0].seat:-1,title:bag?'Bag complete':vs?win===0?'Draw':players[win>0?0:1].name+' wins':wins===3?'Barge champion':rivals[level]+' holds the ring',
+        ctx.finish({scores:Object.fromEntries(players.map((p,i)=>[p.seat,bag?m.f[i].lands*8+m.f[i].best:m.f[i].damage+(vs?0:wins*50)])),winnerSeat:bag?players[0].seat:vs?win===0?undefined:players[win>0?0:1].seat:wins===3?players[0].seat:-1,title:bag?'Bag complete':vs?win===0?'Draw':players[win>0?0:1].name+' wins':wins===3?'Barge champion':rivals[level]+' holds the ring',
           stat:bag?a.lands+' beats · '+a.best+' streak':(vs?a.damage+' : '+b.damage:wins+' wins · '+a.perfect+' perfect slips')+' · '+Math.max(a.best,vs?b.best:0)+' combo',
-          score:bag?a.lands*8+a.best:Math.max(a.damage,vs?b.damage:0)+wins*50})
+          score:bag?a.lands*8+a.best:Math.max(a.damage,vs?b.damage:0)+(vs?0:wins*50)})
       }
     },
     render(){delivered=false;const {level,phase,bag,down}=m.state;views.forEach((v,i)=>v.draw(m.f[i],m.f[1-i],level,bag,phase==='down'?down:-1,phase==='break',m.state.freeze>0))},

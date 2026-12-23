@@ -75,6 +75,8 @@ export function match(versus:boolean){
       return
     }
     if(phase==='down'){
+      freeze=Math.max(0,freeze-dt)
+      for(const x of f)x.hurt=Math.max(0,x.hurt-dt)
       pending.forEach(q=>q.ttl=0)
       if(inputs[down]?.move>=0||(!versus&&down===1))rise+=down===1&&!versus?dt*1.6:1
       if(rise>=4&&f[down].downs<2){

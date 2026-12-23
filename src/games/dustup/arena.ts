@@ -41,6 +41,10 @@ export function arena(humans:number,random:()=>number){
     const predicted=tile(t.x+t.vx*.38,t.z+t.vz*.38)
     const edge=predicted<0||panels[predicted].fall||panels[predicted].warn
     let goal=targets.sort((a,b)=>dist(a)-dist(b))[0] as {x:number,z:number}|undefined
+    if(!mode&&goal&&dist(goal)<1.8){
+      const angle=t.i*1.6+time*.75
+      goal={x:Math.cos(angle)*6,z:Math.sin(angle)*4}
+    }
     if(mode===1)goal=hat<0?spots[31]:hat===t.i?spots[31+Math.round(2*Math.sin(time))]:cars[hat]
     if(mode===2)goal=spots.filter((_,i)=>panels[i].paint!==t.i&&!panels[i].fall).sort((a,b)=>dist(a)-dist(b))[0]
     if(!goal||edge)goal=spots[31]
@@ -54,7 +58,7 @@ export function arena(humans:number,random:()=>number){
     const item=t.item;t.item=-1;t.flash=.3
     if(item===2)t.heavy=5
     if(item===4)t.vy=11
-    if(item===5){paint(t,5);for(const b of cars)if(b!==t&&Math.hypot(b.x-t.x,b.z-t.z)<5)b.slip=.85}
+    if(item===5){if(mode===2)paint(t,5);for(const b of cars)if(b!==t&&Math.hypot(b.x-t.x,b.z-t.z)<5)b.slip=.85}
     if(item===1)drops.push({x:t.x,z:t.z,by:t.i,time:7})
     if(item===0||item===3)for(const b of cars){
       const dx=b.x-t.x,dz=b.z-t.z,d=Math.hypot(dx,dz)

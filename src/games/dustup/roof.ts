@@ -168,7 +168,7 @@ export function roof(ctx:Context,m:Arena,names:string[]){
     const aspect=ctx.screen.view(),t=ctx.now(),dt=Math.min(.1,t-last),motion=+!ctx.reduced
     last=t;bits.step(dt,12);rubble.step(dt,19);track(t)
     const shrink=m.panels.filter(p=>p.fall).length/63
-    const spread=Math.max(0,...m.cars.filter(c=>!c.fall&&!c.bird).map(c=>Math.max((Math.abs(c.x)+1.85)/aspect,Math.abs(c.z)*.76+2.28)))
+    const spread=Math.max(0,...m.cars.filter(c=>!c.fall&&!c.bird).map(c=>Math.max((Math.abs(c.x)+1.85)/aspect,Math.abs(c.z)*.76+2.28+Math.max(0,-Math.sign(c.z))*(c.y*.67+(owner===c.i?1.32:0)))))
     zoom+=(Math.max(Math.max(8.45,12.35/aspect)*(1-shrink*.57),Math.min(9.5,spread))-zoom)*(1-Math.exp(-dt*4))
     const h=zoom+kick*.64*motion
     camera.position.set(0,30,29+motion*kick);camera.lookAt(0,0,0)
@@ -203,13 +203,15 @@ export function roof(ctx:Context,m:Arena,names:string[]){
     hat.visible=mode===1
     for(const c of m.cars){
       const {g,body,wings,pet}=trucks[c.i]
-      const fall=c.fall?1.15-c.fall:0
+      const rest=m.state.phase==='break',champ=rest&&c.i===m.state.winner
+      const fall=c.fall?1.15-c.fall+(rest?4-time:0):0
       g.position.set(c.x,c.y-fall*fall*13,c.z)
-      body.visible=!c.bird;wings.visible=c.bird
+      body.visible=!c.bird&&fall<1.32;wings.visible=c.bird
       wings.rotation.z=.54*Math.sin(t*14)*motion
       body.rotation.set(fall*3*motion,c.yaw,c.tilt*motion,'YXZ')
       body.scale.setScalar(c.heavy>0?1.19:1);body.scale.y*=1-c.flash*.56
-      pet.pose(t,c.flash?'cheer':'idle')
+      pet.pose(t,c.flash||champ?'cheer':'idle')
+      if(champ&&motion)g.position.y+=Math.abs(Math.sin(t*6))*.47
       if(motion&&c.flash>trucks[c.i].prev)bits.burst(g.position,17,gold,6)
       if(motion&&c.boost)bits.burst(g.position,3,cream,2)
       if(motion&&!c.bird&&!c.fall&&!c.y&&Math.hypot(c.vx,c.vz)>5){
@@ -218,10 +220,10 @@ export function roof(ctx:Context,m:Arena,names:string[]){
       }
       if(motion&&c.fall&&fall<dt)rubble.burst(g.position,28,0xe69d5d,7)
       trucks[c.i].prev=c.flash
-      if(owner===c.i)hat.position.copy(g.position).y+=2.12
+      if(owner===c.i)hat.position.copy(g.position).y+=2.94
     }
     positionTags(m.cars,camera,mode,owner)
-    hat.rotation.y=t*motion
+    hat.rotation.y=t*motion;hat.rotation.x=-.33;hat.scale.setScalar(owner<0?1.16:.82)
     if(owner<0)hat.position.set(0,1.23,0)
     ctx.screen.draw(scene,camera)
   }

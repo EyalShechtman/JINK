@@ -84,7 +84,7 @@ export function ring(ctx:Context,i:number){
     return pet
   })
   const coach=art.cast(scene,'Mouse',0xe46520)
-  coach.root.position.set(-.87,0,1.05)
+  coach.root.position.set(-.97,0,.86);coach.root.scale.setScalar(.78)
   const bag=new T.Group()
   scene.add(bag)
   b.box(red,0,1.4,0,1.17,2.55,1.13,.43)
@@ -99,7 +99,7 @@ export function ring(ctx:Context,i:number){
   const bits=art.pool(scene,ctx.random),impact=new T.Vector3(0,1.65,.62)
   let hurt=0,last=0,damage=0,downTime=0,ringTime=0
   return function draw(a:Fighter,o:Fighter,level:number,work:boolean,fall:number,rest:boolean,frozen:boolean){
-    const dt=Math.min(.06,ctx.now()-last)
+    const dt=ctx.now()-last
     last=ctx.now()
     if(!frozen)ringTime+=dt
     const t=ringTime,pet=pets[versus?0:level],motion=+!ctx.reduced
@@ -110,14 +110,14 @@ export function ring(ctx:Context,i:number){
     key.color.setHex([0xffdfaa,0xffb59b,0xe9deff][style])
     scene.backgroundIntensity=[1,.71,.36][style]
     const jolt=o.hurt*motion,bob=Math.sin(t*speed*2)*.046*motion
-    const bash=a.damage>damage||o.hurt>hurt
+    const bash=o.hurt>hurt||a.damage>damage&&o.hurt>0
     const lean=Math.sin(t*speed)*[.12,.4,.07][style]*motion
     const x=-o.lean*.65+lean
     downTime=foe?Math.min(1,downTime+dt*3.6):0
-    const y=foe?-.86*downTime:o.duck?-.42:bob
+    const y=foe?-.72*downTime:o.duck?-.42:bob
     const stagger=react(t,frozen?0:dt,bash,x,y,foe,motion)*motion
     if(!frozen)bits.step(dt)
-    if(bash&&motion)bits.burst(impact.set(x,1.58,.74),22,a.move===4?gold:0xc8fbff,4)
+    if(bash&&motion)bits.burst(impact.set(x-a.hand*.56,1.69,.74),6,a.move===4?gold:0xc8fbff,4)
     hurt=o.hurt;damage=a.damage
     lamp.rotation.z=motion*.13*Math.sin(t*1.7)
     coach.root.visible=rest
@@ -128,7 +128,7 @@ export function ring(ctx:Context,i:number){
     pet.root.scale.set(width*(1+jolt*.87),height*(1-jolt*1.12),1)
     pet.root.rotation.z=foe?.48*downTime:stagger*.23*a.hand+lean*.24
     pet.root.rotation.y=style===1?.41+lean*.4:style===2?-.29:0
-    pet.pose(t,foe||jolt?'sulk':rest?'cheer':'idle',-x*.3,0)
+    pet.pose(t,foe||jolt||rest?'sulk':'idle',-x*.3,0)
     pet.head.rotation.z+=jolt*1.64*a.hand;pet.head.rotation.y-=pet.root.rotation.y
     const aspect=ctx.screen.view(i,ctx.players.length),z=Math.max(versus?4.05:3.7,2.37/aspect)
     camera.position.set(a.lean*.7,own?.52:a.duck?1.12:1.63,z+a.hurt*motion*1.55-stagger*.16)
@@ -139,10 +139,10 @@ export function ring(ctx:Context,i:number){
       const g=mine[j],h=theirs[j]
       g.position.set(camera.position.x*.6+s*(Math.min(.74,aspect*.65)*(1-ext)+.16*ext+(a.move===1?.31:0)*Math.sin(ext*Math.PI)),(versus?1.29:1.09)+bob+(a.move===3?-.24:.42)*ext-a.wind*.08-(a.duck?.39:0),z-1.65-ext*(z-2.65)-a.wind*.3)
       g.rotation.set(-.38-ext*.63,.12*s,s*(.27+ext*(a.move===1?1:0)))
-      h.visible=!work
-      const guard=style===1?s*.24:style===2?.19:0
+      h.visible=!work&&!rest
+      const guard=style===1?s*.16:style===2?.065:0
       const drawBack=style===1?-.46:style===2?.19:.39
-      h.position.set(x+s*(width*.61+tell*(style===2?.5:.31)-hit*.55),y+1.29+guard-bob+hit*(o.move===3?-.28:.37)+tell*drawBack,.52+hit*1.57-tell*.27)
+      h.position.set(x+s*(width*.61+tell*(style===2?.5:.31)-hit*.55),y+1.29+guard-bob-(foe?.43:0)+hit*(o.move===3?-.28:.37)+tell*drawBack,.52+hit*1.57-tell*.27)
       h.scale.setScalar(width+tell*.22)
       g.scale.set(1+ext*jolt*.8,1-ext*jolt*.82,1)
       h.rotation.set(.34+hit,.25*s,-s*(.21+tell*.64))

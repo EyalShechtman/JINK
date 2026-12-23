@@ -66,11 +66,11 @@ export function tags(labels:HTMLDivElement[],names:string[]){
       const off=v.x<0||v.x>innerWidth||v.y<0||v.y>innerHeight
       const caption=(off?(v.y>innerHeight?'↓':v.x<0?'←':v.x>innerWidth?'→':'↑'):'')+names[c.i]+(mode?' '+Math.floor(c.points):c.bird?' · Fly':'')
       if(label.textContent!==caption)label.textContent=caption
-      const w=(.022+.007*caption.length)*unit,r=(owner===c.i?.103:.075)*unit
+      const w=(.022+.007*caption.length)*unit,r=(owner===c.i?.141:.088)*unit
       for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1],[0,-1.65],[0,1.65]]){
         const x=Math.max(w,Math.min(innerWidth-w,v.x+dx*(w+r*.78)))
         const y=Math.max(.13*innerHeight,Math.min(.875*innerHeight,v.y+dy*r))
-        if(centers.some((p,j)=>!cars[j].fall&&Math.abs(x-p.x)<w+unit*.048&&Math.abs(y-p.y)<unit*(j===owner?.089:.061)))continue
+        if(centers.some((p,j)=>!cars[j].fall&&Math.abs(x-p.x)<w+unit*.048&&Math.abs(y-p.y)<unit*(j===owner?.117:.073)))continue
         if(boxes.some(p=>Math.abs(p.x-x)<p.w+w&&Math.abs(p.y-y)<unit*.042))continue
         boxes.push({x,y,w});label.hidden=false
         label.style.left=Math.round(x)+'px';label.style.top=Math.round(y)+'px'
