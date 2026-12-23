@@ -102,7 +102,7 @@ export function mount(ctx:Context){
       if(elapsed>=duration){
         const winner=[...bows].sort((a,b)=>b.score-a.score)[0],tie=bows.some(b=>b!==winner&&b.score===winner.score)
         ctx.finish({title:range?medal(winner.score):tie?'Tie game':bows.length>1?winner.p.name+' wins':dragon?'Dragon down!':'Festival over',
-          score:winner.score,stat:winner.score+' pts · '+winner.best+' in a row · '+winner.hits+'/'+winner.shots+' hits'})
+          winnerSeat:tie?undefined:winner.p.seat,score:winner.score,stat:winner.score+' pts · '+winner.best+' in a row · '+winner.hits+'/'+winner.shots+' hits'})
         return
       }
       if(elapsed>=(round+1)*60){round++;launch();ctx.ui.banner(round===1?'Evening gusts':'Break the dragon!')}
