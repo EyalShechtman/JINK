@@ -100,8 +100,8 @@ export function match(versus:boolean){
         next-=dt
         const tell=[.98,.78,.59][level]
         x.wind=Math.max(0,1-next/tell)
-        x.move=[[0,0,1],[1,3,0],[2,1,3,0,1]][level][pattern%[3,3,5][level]]
-        x.hand=pattern%2?1:-1
+        if(!x.extend)x.move=[[ 0,0,1],[1,3,0],[2,1,3,0,1]][level][pattern%[3,3,5][level]]
+        if(!x.extend)x.hand=pattern%2?1:-1
         if(next<=0){
           strike(x,x.move,x.hand);pattern++;next=[2.7,1.94,pattern%3?1.16:2.2][level]
           x.wind=0
