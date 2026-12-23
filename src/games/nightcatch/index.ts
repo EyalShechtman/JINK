@@ -165,7 +165,14 @@ export function mount(ctx:Context){
    box(124,102,1352,660,ivory,35);text('Pier log   /   '+log.filter(Boolean).length+' of 24',800,147,46,ink)
    names.forEach((name,i)=>{
     const x=249+i%6*220,y=246+Math.floor(i/6)*140
-    sticker(c,i,x,y-7,.41,!log[i]);text(name,x,y+46,23,ink);text(i===23?'Squid near the beacon':bait[i%3]+' / '+(i%2?'Rain':'Clear'),x,y+70,19,'#75434c');if(log[i])text(log[i]+' cm',x+74,y-29,20,red)
+    // Common 120 × 82 art box. Reserve the right margin for the record.
+    const top=y-47
+    c.save();c.beginPath();c.rect(x-60,top,120,82);c.clip()
+    sticker(c,i,x,top+43,.37,!log[i])
+    c.restore()
+    text(name,x,y+51,23,ink)
+    text(i===23?'Squid near the beacon':bait[i%3]+' / '+(i%2?'Rain':'Clear'),x,y+73,19,'#75434c')
+    if(log[i])text(log[i]+' cm',x+74,y-29,20,red)
    })
   }
  },pause(){},resume(){sensorDeadline=ctx.now()+2.3;for(const l of lanes)l.sent=""},dispose(){world.dispose()}}

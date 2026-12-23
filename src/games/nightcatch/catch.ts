@@ -99,17 +99,30 @@ export function sticker(c:Pen,i:number,x:number,y:number,k:number,shadow=false,t
   oval(0,0,i===19?46:59,43,base,i===19?0:4)
   spots(-39,19,3,gold);spots(19,19,3,gold)
  }else{
-  const h=i===8?34:i===9?66:48+i%4*4
+  // Keep the identifying props readable even as solid Pier Log silhouettes.
+  const h=i===8?34:i===9?66:i===0?61:48+i%4*4
   c.save();c.translate(-54,0);c.rotate(.27*wave)
-  shape(i===21?gold:base,i===8?'M14 -23 Q-37 -59 -67 -1 Q-74 23 -95 0 Q-84 63 -51 28 Q-29 -10 5 20Z':'M7 -6 Q-25 -48 -62 -49 Q-58 -6 -42 0 Q-60 17 -59 47 Q-19 45 7 9Z')
-  shape('#ffffff73','M-13 -3 L-48 -34 L-28 -6 L-50 27Z',0)
+  if(i===16){
+   shape(ivory,'M12 -9 H-50 V-35 L-39 -30 L-55 -54 L-72 -30 L-61 -35 V35 L-72 30 L-55 54 L-39 30 L-50 35 V9 H12Z')
+  }else if(i===0){
+   oval(-33,-20,26,16,base,4,.55);oval(-33,20,26,16,base,4,-.55)
+  }else{
+   shape(i===21?gold:base,i===8?'M14 -23 Q-37 -59 -67 -1 Q-74 23 -95 0 Q-84 63 -51 28 Q-29 -10 5 20Z':'M7 -6 Q-25 -48 -62 -49 Q-58 -6 -42 0 Q-60 17 -59 47 Q-19 45 7 9Z')
+   shape('#ffffff73','M-13 -3 L-48 -34 L-28 -6 L-50 27Z',0)
+  }
   c.restore()
   if(i===9)for(let j=0;j<14;j++){
    c.save();c.rotate(j*Math.PI/7);shape(gold,'M-12 -57 L1 -84 L13 -54Z');c.restore()
   }
   if(i===11)stripe(-130,-8,106,17,ivory)
   if(i===21)for(let j=0;j<3;j++)oval(-95,-30+j*29,51-j*6,7,gold,3,-.16)
-  shape(base,'M-51 -23 Q-50 -89 26 -52 L14 -18Z')
+  if(i===6){
+   stripe(-51,-84,10,57,edge);oval(-46,-84,20,20,red);stripe(-60,-88,28,8,ivory)
+  }else if(i===3){
+   shape(base,'M-55 -24 V-75 L-35 -60 L-17 -81 L2 -60 L20 -75 V-24Z')
+  }else if(i===18){
+   for(let j=0;j<4;j++)stripe(-55+19*j,-55-j*10,17,65,ivory)
+  }else if(i!==0&&i!==17)shape(base,'M-51 -23 Q-50 -89 26 -52 L14 -18Z')
   oval(1,0,75,h,base)
   oval(7,h*.44,58,h*.49,ivory,0)
   oval(-27,-h*.62,24,6,'#ffffff72',0,-.24)
@@ -123,7 +136,7 @@ export function sticker(c:Pen,i:number,x:number,y:number,k:number,shadow=false,t
   if(i===13){for(const s of sides)oval(s*44,-46,14,12,base);oval(28,19,36,19,ivory,0)}
   if(i===14)shape(green,'M-5 -51 Q-59 -89 -47 -51 Q-27 -35 -5 -51 Q20 -90 37 -68 Q33 -48 -5 -51')
   if(i===16){stripe(-38,-21,8,38,ivory);oval(-34,-24,7,7,ivory);shape(ivory,'M-53 4 Q-35 23 -17 4 Q-34 46 -53 4',2)}
-  if(i===17){shape(gold,'M-62 -29 Q-55 -87 30 -60 L52 -34Z');stripe(-75,-39,153,13,gold)}
+  if(i===17){shape(gold,'M-62 -37 Q-54 -108 28 -78 L54 -37Z');stripe(-98,-46,196,15,gold)}
   if(i===18)for(let j=0;j<5;j++){stripe(-61+j*10,-24,10,40,ivory);if(j!==2)stripe(-58+j*10,-24,6,20,edge)}
   if(i===23){stripe(-47,31,96,15,red);oval(-9,41,11,11,gold)}
   if(i===8)spots(-56,-12,4,ivory)
