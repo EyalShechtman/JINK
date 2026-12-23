@@ -44,7 +44,11 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
       return document.querySelector('#overlay')?-1:s.game.turn
     })
     if(seat<0)break
-    if(n)await tap(seat,'grip')
+    if(n){
+      await touch(seat,'grip',.5,.5)
+      await host.waitForFunction(i=>window.arcade.session.ctx.players[i].buttons.grip?.down,seat)
+      await touch(seat,'grip',.5,.5,'pointerup')
+    }
     else await host.keyboard.press('Space',{delay:65})
     await ready()
   }
