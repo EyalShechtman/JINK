@@ -8,6 +8,7 @@ import {homedir} from 'node:os'
 import {chromium} from 'playwright-core'
 import sirv from 'sirv'
 import assert from 'node:assert/strict'
+import {normalize} from './loudness.mjs'
 import {attachRelay} from '../remote/relay.mjs'
 const [command='shot',slug='tilthouse',...args]=process.argv.slice(2)
 const opt=(key,fallback)=>args.includes('--'+key)?args[args.indexOf('--'+key)+1]:fallback
@@ -100,7 +101,7 @@ try{
     const frames=+opt('frames',480)
     const cuts=args.includes('--highlights')?script.cuts:[[0,frames]]
     assert.ok(cuts.at(-1)[1]<=frames)
-    ff=spawn('ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','60','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','fast','-movflags','+faststart',out+'/picture.mp4'],{stdio:['pipe','inherit','inherit']})
+    ff=spawn('ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','60','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','fast','-crf',opt('crf','23'),'-movflags','+faststart',out+'/picture.mp4'],{stdio:['pipe','inherit','inherit']})
     await start()
     for(let frame=0;frame<frames;frame++){
       await script.frame?.(api,frame)
@@ -125,10 +126,8 @@ try{
     ff.stdin.end()
     assert.equal((await once(ff,'exit'))[0],0)
     const audio=await host.evaluate(seconds=>window.arcade.session.ctx.audio.soundtrack(seconds),frames/60)
-    const mux=spawn('ffmpeg',['-loglevel','error','-y','-i',out+'/picture.mp4','-f','s16le','-ar','44100','-ac','1','-i','-','-c:v','copy','-c:a','aac','-movflags','+faststart',out+'/play.mp4'],{stdio:['pipe','inherit','inherit']})
     const pcm=Buffer.from(audio,'base64'),stride=44100*2/60
-    mux.stdin.end(Buffer.concat(cuts.map(([a,b])=>pcm.subarray(a*stride,b*stride))))
-    assert.equal((await once(mux,'exit'))[0],0)
+    normalize(out+'/picture.mp4',out+'/play.mp4',Buffer.concat(cuts.map(([a,b])=>pcm.subarray(a*stride,b*stride))))
     unlinkSync(out+'/picture.mp4')
     const loop=spawn('ffmpeg',['-loglevel','error','-y','-i',out+'/play.mp4','-t',opt('loop','6'),'-an','-vf','scale=720:-2','-movflags','+faststart',out+'/loop.mp4'])
     assert.equal((await once(loop,'exit'))[0],0)
