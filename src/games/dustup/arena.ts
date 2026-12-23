@@ -20,10 +20,10 @@ export function arena(humans:number,random:()=>number){
   const crates=[11,15,47,51].map(id=>({id,wait:0}))
   const drops:{x:number,z:number,time:number,by:number}[]=[]
   let phase='practice',mode=0,time=0,wear=0,hat=-1,hold=0,winner=0,kick=0
-  let ramps=[21,41],spray=13,tanker=49
+  let ramps=[21,41],spray=10,tanker=52
   function reset(){
     time=65;phase='race';wear=5;hat=-1;hold=0
-    ramps=[[21,41],[29,33],[12,50]][mode];spray=[13,22,19][mode];tanker=[49,40,43][mode]
+    ramps=[[21,41],[29,33],[12,50]][mode];spray=[10,16,46][mode];tanker=[52,46,16][mode]
     drops.length=0
     panels.forEach(p=>Object.assign(p,{paint:-1,fall:0,warn:0}))
     crates.forEach(c=>c.wait=0)
@@ -69,8 +69,7 @@ export function arena(humans:number,random:()=>number){
     if(phase==='done')return
     if(phase==='break'){if((time-=dt)<=0){mode++;reset()}return}
     if(phase==='practice'){
-      if(inputs.some(c=>c.dash||c.hop||Math.hypot(c.x,c.z)>.25))time+=dt
-      if(time>.01)time+=dt
+      if(time>0||inputs.some(c=>c.dash||c.hop||Math.hypot(c.x,c.z)>.25))time+=dt
       if(time>2.6)reset()
     }else{
       time-=dt
@@ -89,7 +88,7 @@ export function arena(humans:number,random:()=>number){
     crates.forEach(c=>c.wait=Math.max(0,c.wait-dt))
     for(let i=drops.length-1;i>=0;i--)if((drops[i].time-=dt)<=0)drops.splice(i,1)
     for(const t of cars){
-      const c=inputs[t.i]||ai(t)
+      const c=inputs[t.i]||(phase==='practice'?{x:0,z:0,dash:false,hop:false,brake:false}:ai(t))
       if(t.fall){
         if((t.fall-=dt)<=0){
           Object.assign(t,truck(t.i,n),{fall:0,bird:mode===0&&phase==='race',x:0,z:0,y:3,tag:0,flash:.6})
@@ -112,7 +111,7 @@ export function arena(humans:number,random:()=>number){
       const id=tile(t.x,t.z)
       if(id<0||panels[id].fall){
         if(!t.y){
-          t.fall=1.15;t.falls++;t.item=-1
+          t.fall=1.15;t.falls++;t.flash=.34;t.item=-1
           if(t.tag>0&&t.hit!==-1)cars[t.hit].points+=mode===0?2:0
           if(hat===t.i)hat=-1
         }
@@ -121,7 +120,7 @@ export function arena(humans:number,random:()=>number){
       if(!t.y){
         if(ramps.includes(id)&&Math.hypot(t.vx,t.vz)>4)t.vy=6.4
         if(id===spray&&Math.sin(time*2)>.35)t.slip=.23
-        if(id===tanker)paint(t,3)
+        if(id===tanker){if(mode===2)paint(t,3);else t.cool=0}
         if(mode===2)panels[id].paint=t.i
         if(mode===1&&hat<0&&id===31)hat=t.i
         for(const box of crates)if(!box.wait&&box.id===id&&t.item<0){

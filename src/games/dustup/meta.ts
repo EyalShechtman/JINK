@@ -11,13 +11,13 @@ export default {
   "role": "gamepad",
   "colors": [
     "#ff9d29",
-    "#344872"
+    "#8b453a"
   ],
   "steps": [
     "Hold sideways",
     "Steer and boost"
   ],
-  "keys": "Arrows drive · Space boosts",
+  "keys": "Arrows drive · Space dash · X hop or hold to spin",
   "poster": "/media/dustup.jpg",
   "video": "/media/dustup.mp4"
 } satisfies Meta
