@@ -62,3 +62,13 @@ test('versus requires both ready and concludes after three bells',()=>{
   assert.equal(m.state.phase,'done')
   assert.equal(m.state.winner,-1)
 })
+test('hit stop releases while the referee counts',()=>{
+  const m=match(true)
+  m.start(false);m.f[1].hp=1
+  for(let i=0;i<10;i++)m.step(1/60,[input(i?-1:3),input()])
+  assert.ok(m.state.freeze>0)
+  for(let i=0;i<60;i++)m.step(1/60,[input(),input()])
+  assert.equal(m.state.phase,'down')
+  assert.equal(m.state.freeze,0)
+  assert.equal(m.f[1].hurt,0)
+})

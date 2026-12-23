@@ -62,3 +62,11 @@ test('a crate stays held until dash',()=>{
   m.step(dt,[rest]);assert.ok(a.item>=0)
   m.step(dt,[{...rest,dash:true}]);assert.equal(a.item,-1)
 })
+test('paint bomb disrupts rivals without leaving territory in survival',()=>{
+  const m=start(),[a,b]=m.cars
+  a.item=5
+  b.x=a.x+3;b.z=a.z
+  m.step(dt,[{...rest,dash:true},rest,rest,rest])
+  assert.ok(b.slip>0)
+  assert.ok(m.panels.every(p=>p.paint===-1))
+})
