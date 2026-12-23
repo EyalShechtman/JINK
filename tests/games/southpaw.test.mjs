@@ -44,3 +44,21 @@ test('four taps revive once',()=>{
   for(let i=0;i<4;i++)m.step(1/60,[input(),input(0)])
   assert.equal(m.f[1].hp,32)
 })
+test('hook catches a lean, uppercut catches a duck',()=>{
+  const a=boxer(),b=boxer()
+  b.dodge=.1;b.lean=.4;a.move=1
+  assert.ok(resolve(a,b,0,false,false)>0)
+  b.duck=true
+  assert.equal(resolve(a,b,0,false,false),0)
+  a.move=2
+  assert.ok(resolve(a,b,0,false,false)>0)
+})
+test('versus requires both ready and concludes after three bells',()=>{
+  const m=match(true)
+  for(let i=0;i<30;i++)m.step(1/60,[input(i===0?0:-1),input()])
+  assert.equal(m.state.phase,'practice')
+  for(let i=0;i<9100;i++)m.step(1/60,[input(),input(i===0?1:-1)])
+  assert.equal(m.state.level,2)
+  assert.equal(m.state.phase,'done')
+  assert.equal(m.state.winner,-1)
+})
