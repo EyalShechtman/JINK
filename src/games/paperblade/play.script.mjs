@@ -1,10 +1,24 @@
 import assert from 'node:assert/strict'
-export default async function play({host,n,sample,wait,shot,phones,command,pair,tap,noSensors,touch}){
+let meter
+export async function busy({measure}){meter=measure}
+export default async function play({out,host,n,sample,wait,shot,phones,command,pair,tap,noSensors,touch}){
  const skip=s=>host.evaluate(t=>window.arcade.session.advance(t),s)
  const cut=()=>host.waitForFunction(()=>window.arcade.session.game.cuts>0)
  const swing=async alpha=>{
    await sample(0,{alpha})
    await host.waitForFunction(a=>window.arcade.session.game.tip.x*Math.sign(a)<-1,alpha)
+ }
+ if(command==='review'){
+   await host.addStyleTag({content:'#pause{display:none}'})
+   await skip(.2)
+   for(let i=0;i<19;i++){
+     await sample(0,{alpha:34});await wait(72);await skip(.21)
+     await sample(0,{alpha:-34});await wait(72);await skip(.25)
+     await host.screenshot({path:out+'/review'+i+'.jpg'})
+     await skip(4.6)
+   }
+   await skip(5);await host.waitForSelector('#overlay.results');await shot('end')
+   return
  }
  await shot('tutorial')
  if(noSensors){
@@ -30,9 +44,22 @@ export default async function play({host,n,sample,wait,shot,phones,command,pair,
    await wait(210)
  }
  if(n===2){
+   if(meter){
+     await Promise.all(phones.map((phone,i)=>phone.evaluate(i=>{
+       const t=performance.now()
+       window.drive=setInterval(()=>{
+         const x=(performance.now()-t)*.008
+         window.sample({alpha:34*Math.sin(x*(i?1.21:1)+i),beta:6*Math.cos(x)})
+       },28)
+     },i)))
+     try{await meter(10)}finally{
+       await Promise.all(phones.map(p=>p.evaluate(()=>{clearInterval(window.drive);window.sample({alpha:0,beta:0})})))
+     }
+     await wait(180)
+   }
    await skip(2)
    await shot('mid')
-   for(let i=0;i<16&&!await host.locator('#overlay').count();i++){
+   for(let i=0;i<24&&!await host.locator('#overlay').count();i++){
      await swing(28);await skip(.3);await swing(-28);await skip(i%4===3?1.65:.52)
    }
  }else{
@@ -77,6 +104,42 @@ export default async function play({host,n,sample,wait,shot,phones,command,pair,
    assert.equal(await host.evaluate(()=>window.arcade.session.game.cuts),0)
  }
 }
-export async function frame({sample},i){
-  await sample(0,{alpha:32*Math.sin(i*.079),beta:5*Math.sin(i*.063)})
+
+// Use the live phone for the final phrases. Leave the offline music clock at zero during pre-roll.
+export async function frame({host,phones,sample},i){
+  if(!i){
+    await host.evaluate(()=>window.arcade.session.advance(.1))
+    await host.evaluate(()=>{
+      const {audio}=window.arcade.session.ctx
+      const {step,tone,hit}=audio
+      window.startMix=()=>Object.assign(audio,{step,tone,hit})
+      audio.step=audio.tone=audio.hit=()=>{}
+    })
+    for(let n=0;n<24;n++){
+      const alpha=n%2?-34:34
+      await sample(0,{alpha})
+      await host.waitForFunction(sign=>window.arcade.session.ctx.players[0].input.q[2]*sign>.19,Math.sign(alpha))
+      await host.evaluate(()=>window.arcade.session.advance(1.02,false))
+    }
+    await host.evaluate(()=>{
+      const s=window.arcade.session
+      s.advance(52.3,false)
+      window.startMix()
+    })
+  }
+  const angle=39*Math.sin(i*.092+2.2)+9*Math.sin(i*.038)
+  if(i%2===0){
+    await sample(0,{alpha:angle,beta:-5+6*Math.sin(.06*i)})
+    if(i<=214){
+      const src=await phones[0].evaluate(()=>document.querySelector('canvas.face').toDataURL('image/jpeg',.92))
+      await host.evaluate(async({src,i,angle})=>{
+        const img=document.getElementById('handset')||document.body.appendChild(new Image())
+        img.id='handset'
+        img.style.cssText='position:fixed;z-index:10;left:3%;bottom:6%;height:38vh;border:.75vh solid #171830;border-radius:3vh;box-shadow:0 0 0 .22vh #fff2ce,0 1vh 2vh #130c4270'
+        img.style.transform='rotate('+(-angle*.27)+'deg)'
+        img.style.opacity=String(Math.min(1,(214-i)/25));img.src=src;await img.decode()
+        if(i===214)img.remove()
+      },{src,i,angle})
+    }
+  }
 }
