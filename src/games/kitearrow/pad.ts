@@ -24,8 +24,8 @@ export function face(a:FaceAPI):Face{
         c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.font=size*u+'px "Lilita One",sans-serif';c.fillText(s,x,y)
       }
       const top=Math.max(h*.09,a.safe.top+18)
-      label((wind<0?'← ':'→ ')+Math.abs(wind).toFixed(1)+' m/s',x,top,.074,gold)
-      label(range?'RANGE':'FESTIVAL',x,top+u*.083,.044,a.color)
+      label((wind<0?'← ':'→ ')+Math.abs(wind).toFixed(1)+' m/s',w>h?w*.22:x,top,.074,gold)
+      label(range?'RANGE':'FESTIVAL',w>h?w*.78:x,w>h?top:top+u*.083,.044,a.color)
       const y=h*.35,tip=w*.425,depth=p*h*.44
       c.save();c.translate(x,y);c.rotate(a.motion.roll*.07)
       function stroke(d:string,col:string,width:number){
