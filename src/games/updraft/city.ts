@@ -59,6 +59,7 @@ export function city(scene:T.Scene,random:()=>number){
     }
     if(i%2===0||i===7){
       for(const d of sides)for(let j=-1;j<=1;j++){
+        if(i===7&&j!==-1)continue
         const x=d*10,z=j*8
         box(cream,x,.6,z,4,1.2,6)
         box(0x994644,x,2,z,.6,4,.6)
@@ -67,7 +68,7 @@ export function city(scene:T.Scene,random:()=>number){
         for(let k=0;k<4;k++)dot(gold,x+Math.cos(k)*1.85,4.8,z+Math.sin(k)*1.85,.39)
       }
     }
-    if(i%3===1){
+    if(i%3===1&&i!==7){
       for(const d of sides)box(ink,d*9,3,8,.23,6,.23)
       b.rod(ink,.08,[-9,5.9,8],[0,5.36,8],[9,5.9,8])
       for(let j=0;j<6;j++){
@@ -111,6 +112,15 @@ export function city(scene:T.Scene,random:()=>number){
     box(sea,x,2,z,2.4,1.6,4);box(cream,x,2.8,z,2.8,.26,4)
   }
   box(cream,0,6,landing.z,34,12,34,.4)
+  for(const side of sides)for(const y of [3,8]){
+    box(sea,0,y,landing.z+side*17,31,3,.15)
+    box(sea,side*17,y,landing.z,.15,3,31)
+    for(let x=-14;x<=14;x+=4){
+      box(cream,x,y,landing.z+side*17,.45,3,.3)
+      box(cream,side*17,y,landing.z+x,.3,3,.45)
+    }
+  }
+  box(red,0,10.7,landing.z,34.3,.84,34.3)
   box(sea,0,12,landing.z,32,.2,32)
   b.add(new T.TorusGeometry(11,.65,6,36),cream,0,12.2,landing.z,1,1,1,0,0,Math.PI/2)
   box(gold,0,12.4,landing.z,3,.1,12)
@@ -129,7 +139,7 @@ export function city(scene:T.Scene,random:()=>number){
     envelope(cream)
     const letter=b.build(g,false,false,matte)
     const resident=art.cast(g,(['Rabbit','Mouse','Fox','Panda','Cat','Bear'] as const)[i%6],i%2?sea:red)
-    resident.root.position.set(-Math.sign(a.x)*4.8,-4,0);resident.root.scale.setScalar(2.55)
+    resident.root.position.set(-Math.sign(a.x)*5.5,-4,-3);resident.root.scale.setScalar(2.55)
     const flag=texture(256,256,c=>{
       c.fillStyle='#ff4c26';c.beginPath();c.arc(128,109,91,0,7);c.fill()
       c.beginPath();c.moveTo(76,174);c.lineTo(128,250);c.lineTo(180,174);c.fill()
@@ -137,7 +147,7 @@ export function city(scene:T.Scene,random:()=>number){
       c.strokeStyle='#ff4c26';c.lineWidth=9;c.beginPath();c.moveTo(65,74);c.lineTo(128,118);c.lineTo(191,74);c.stroke()
     })
     const pin=new T.Sprite(new T.SpriteMaterial({map:flag,transparent:true,depthWrite:false}))
-    pin.position.y=10;pin.scale.setScalar(13);g.add(pin)
+    pin.position.y=9;pin.scale.setScalar(8);g.add(pin)
     return {g,pin,letter,resident,delivered:-1}
   })
   const secret=letters.map(a=>{envelope(gold);const g=b.build(scene,false,false,basic);place(a,g);return g})
@@ -207,10 +217,11 @@ export function city(scene:T.Scene,random:()=>number){
   },show(p:Plane,mode:number,aspect:number,cam:T.Camera){
     sky.repeat.set(Math.min(1,aspect/2),Math.min(1,2/aspect))
     sky.offset.set((1-sky.repeat.x)*(.5+.36*Math.sin(p.heading)),(1-sky.repeat.y)*.64)
+    const halfway=cam.position.clone().lerp(new T.Vector3(p.x,p.y,p.z),.5)
     towers.forEach((g,i)=>{
       const b=blocks[i]
       g.visible=Math.abs(p.x-b.x)<240&&Math.abs(p.z-b.z)<240&&
-        !(Math.abs(cam.position.x-b.x)<b.w+2&&Math.abs(cam.position.z-b.z)<b.d+2&&cam.position.y<b.y+2)
+        ![cam.position,halfway].some(q=>Math.abs(q.x-b.x)<b.w+2&&Math.abs(q.z-b.z)<b.d+2&&q.y<b.y+2)
     })
     mail.forEach((m,i)=>{
       const a=boxes[i],d=Math.hypot(a.x-p.x,a.z-p.z)
@@ -219,7 +230,7 @@ export function city(scene:T.Scene,random:()=>number){
       if(p.seen.has(i)&&m.delivered<0)m.delivered=seconds
       const age=m.delivered<0?-1:seconds-m.delivered
       m.pin.visible=age<0&&d>31
-      m.resident.root.rotation.y=Math.atan2(p.x-a.x-m.resident.root.position.x,p.z-a.z)
+      m.resident.root.rotation.y=Math.atan2(cam.position.x-a.x-m.resident.root.position.x,cam.position.z-a.z+3)
       m.resident.pose(seconds,age>=0&&age<2?'cheer':'idle',0,-.18)
       const u=age<0?0:Math.min(1,age*2.9)
       m.letter.visible=u<1

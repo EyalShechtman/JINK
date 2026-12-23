@@ -133,9 +133,10 @@ export function mount(ctx:Context){
       speed.hidden=time<2.5
       speed.textContent=Math.round(f.y)+' m   ·   '+Math.round(f.v*3.6)+' km/h   '+(f.stall?'Nose down':f.lift>0?'Lift!':'×'+f.whoosh.toFixed(1))
       const dx=Math.sin(f.heading),dz=-Math.cos(f.heading)
+      const approach=mode===0?Math.max(0,1-Math.min(...boxes.map(b=>distance(f,b)))/30):0
       const pitch=clamp(f.vertical*.22,3)
-      cam.position.set(f.x-dx*10,Math.max(2,f.y+3.6-pitch*.46),f.z-dz*10)
-      cam.lookAt(f.x+dx*10,f.y+.5+pitch,f.z+dz*10)
+      cam.position.set(f.x-dx*10,Math.max(2,f.y+3.6+approach*5-pitch*.46),f.z-dz*10)
+      cam.lookAt(f.x+dx*10,f.y+.5+pitch-approach*2,f.z+dz*10)
       if(!ctx.reduced)cam.rotateZ(f.impact*.036*Math.sin(t*55))
       lanes.forEach((other,j)=>{
         const o=planes[j]
@@ -143,12 +144,12 @@ export function mount(ctx:Context){
       })
       cam.fov=aspect<1?70:55+(ctx.reduced?0:f.v*.16)
       cam.aspect=aspect;cam.updateProjectionMatrix();cam.updateMatrixWorld()
-      const marker=new T.Vector3(goal.x,goal.y+(goal===landing?0:mode===1?9:meters>31?17:7),goal.z).project(cam)
+      const marker=new T.Vector3(goal.x,goal.y+(goal===landing?0:mode===1?9:meters>31?13:7),goal.z).project(cam)
       const behind=marker.z>1||marker.z< -1
       const u=behind?Math.sign(delta):marker.x,v=behind?0:marker.y
       arrow.style.left=left+width*(.5+.5*clamp(u,.76))+'%'
       arrow.style.top=top+h*(.5-.5*clamp(v+.12,.68))+'%'
-      pointer.style.transform='rotate('+(behind||Math.abs(u)>.76?(u>0?0:180):v>.68?-90:90)+'deg)'
+      pointer.style.transform='rotate('+(behind||Math.abs(u)>.76?(u>0?0:180):v>.98?-90:90)+'deg)'
       arrow.lastChild!.textContent=Math.round(meters)+' m'
       if(mode===1&&goal.z>f.z+4&&!players[i].seat)arrow.lastChild!.textContent+='  ·  R to retry'
       if(t<until&&notice==='Golden letter'){stamp.textContent='GOLD +1000';stamp.hidden=false}
