@@ -34,3 +34,15 @@ export function pose(p:Inspector,pitch:number,button:boolean,dt:number){
   if(!p.down&&!p.hp)p.hp=3
   if(p.charge>=0)p.charge+=dt
 }
+
+// The carousel, sock train and umbrella flock cross the same playable rectangle.
+export function formation(stage:number,slot:number,age:number){
+  const phase=slot*Math.PI/3+age*1.18
+  if(stage===0)return {x:.56*Math.sin(phase),y:.36*Math.cos(phase),r:.17+.052*Math.cos(phase)}
+  if(stage===1){
+    const x=(age-3)*.43+.256*(2.5-slot)
+    return {x,y:.31*Math.sin(5*x-age*1.5),r:.19}
+  }
+  const s=slot%2?1:-1,row=Math.floor(slot/2)
+  return {x:s*(.13+row*.214)+.13*Math.sin(age*1.4),y:.38*Math.sin(age*1.7-row*.67),r:.145+.032*row}
+}

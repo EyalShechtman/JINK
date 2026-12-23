@@ -21,3 +21,10 @@ test('a miss breaks the chain and head stamps pay double base',()=>{
  assert.deepEqual([p.score,p.best,p.combo,p.ammo,p.hits,p.shots,p.critical],[330,2,0,5,2,3,1])
  assert.deepEqual([0,79,80,160,240,320].map(act),[0,0,1,2,3,3])
 })
+test('each six-piece formation passes through the playable field',async()=>{
+ const {formation}=await import('../../src/games/lasttrain/rules.ts')
+ for(let stage=0;stage<3;stage++)for(let slot=0;slot<6;slot++){
+   const a=formation(stage,slot,3)
+   assert.ok(Math.abs(a.x)<.8&&Math.abs(a.y)+a.r<.72)
+ }
+})

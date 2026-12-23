@@ -1,3 +1,4 @@
+import {laundry} from './burst'
 import * as T from 'three'
 import {Batch,cream,ink,orange,gold,sides,texture} from '../../art/shapes'
 import type {Context} from '../../sdk'
@@ -125,6 +126,13 @@ function prop(k:number){
     }
     b.build(jaw)
   }
+  if(k<3){
+    for(const s of sides){
+      oval(0xffdb4b,.238*s,.22,.563,.218,.263,.114)
+      oval(ink,.205*s,.19,.665,.096,.149,.054)
+    }
+    b.build(obj,false,false,new T.MeshBasicMaterial({vertexColors:true}))
+  }
   return {obj,jaw}
 }
 export function metro(ctx:Context){
@@ -134,7 +142,14 @@ export function metro(ctx:Context){
   light.position.set(4,8,3);light.target.position.set(0,1,-5)
   light.castShadow=true;Object.assign(light.shadow.camera,{left:-9,right:9,top:8,bottom:-8,near:.1,far:30})
   light.shadow.bias=-.001
-  scene.add(cam,light,light.target,new T.HemisphereLight(0xfff3e1,0x9674cd,1.8))
+  const fill=new T.HemisphereLight(0xfff3e1,0x9674cd,1.8)
+  const rim=new T.DirectionalLight(0x67ebff,0)
+  rim.position.set(1,5,-10)
+  const beams=ctx.players.map(()=>{
+    const spot=new T.PointLight(0xffe7c6,0,2.1,1.6)
+    cam.add(spot);return spot
+  })
+  scene.add(cam,light,light.target,fill,rim)
   const sets=[0,1,2,3].map(k=>{
     const root=new T.Group();scene.add(root)
     if(k===2){
@@ -163,13 +178,26 @@ export function metro(ctx:Context){
   }
   b.build(frame,false)
   const models=Array.from({length:8},(_,k)=>prop(k))
-  const actors=models.map(m=>Array.from({length:8},()=>{
+  const actors=models.map(m=>Array.from({length:13},()=>{
     const o=m.obj.clone();cam.add(o);o.visible=false;return o
   }))
-  const bits=ctx.art.pool(cam,ctx.random)
+  const sparks=new T.Group();cam.add(sparks)
+  const bits=ctx.art.pool(sparks,ctx.random)
   scene.fog=new T.FogExp2(0x273260,.056)
   function place(x:number,y:number,aspect:number){return new T.Vector3(x*aspect*2.6,-y*2.6,-5.2)}
-  return {bits,place,draw(t:number,stage:number,targets:{x:number,y:number,r:number,k:number,flash:number}[],kick:number,branch:number){
+  const debris=new T.Group();cam.add(debris)
+  const fx=laundry(debris,ctx.reduced)
+  // Luggage stays in front of the carriage walls, even on the outside of a bend.
+  let fresh=true
+  for(const root of [...actors.flat(),debris,sparks])root.traverse(o=>{
+    if(o instanceof T.Group)o.renderOrder=3
+    if(o instanceof T.Mesh)o.onBeforeRender=renderer=>{
+      if(fresh){renderer.clearDepth();fresh=false}
+    }
+  })
+  return {bits,place,step:fx.step,
+    unpack(a:{x:number,y:number,r:number},aspect:number){fx.burst(place(a.x,a.y,aspect),a.r*2.6)},
+    draw(t:number,stage:number,targets:{x:number,y:number,r:number,k:number,flash:number}[],kick:number,branch:number,crew:{x:number,y:number,kick:number}[]){
     const aspect=ctx.screen.view(),soft=ctx.reduced
     sets.forEach((root,i)=>{
       root.visible=i===stage
@@ -177,6 +205,13 @@ export function metro(ctx:Context){
       root.position.x=i===2?((t+10)*(soft?2:10))%10:0
     })
     light.color.setHex(stage===1&&branch<0?0x88ffe9:stage===3?0xffb183:0xffe4af)
+    const dark=stage===2&&t%12>4
+    fill.intensity=dark?.14:1.8;light.intensity=dark?.11:2.45;rim.intensity=dark?6.3:0
+    beams.forEach((spot,i)=>{
+      const {x,y,kick}=crew[i]
+      spot.position.set(2.6*x*aspect,-2.6*y,-4.05)
+      spot.intensity=dark?5+kick*42:0
+    })
     frame.visible=stage===2
     cam.position.set(soft?0:Math.sin(t*.54)*.54,2.45+.38*Math.cos(.33*t),0)
     cam.rotation.set(.038*Math.cos(t*.37)+(soft?0:kick*.16),soft?0:Math.sin(t*.38)*.15*branch,soft?0:.024*Math.sin(t*.83))
@@ -186,10 +221,11 @@ export function metro(ctx:Context){
       if(!o)continue
       o.position.copy(place(a.x,a.y,aspect));o.scale.setScalar(a.r*2.6)
       o.rotation.set(.09,.26*Math.sin(t*3+a.x)-a.x*.36,a.flash*1.4+.09*Math.sin(4*t+a.y))
+      if(a.k<3)o.children[2].visible=dark
       o.children[1].position.y=-.09*(1+Math.sin(t*8+a.x*4))
       if(a.k===1)o.scale.x*=1+.2*Math.sin(t*12)
     }
     actors.forEach((list,i)=>list.forEach((o,j)=>o.visible=j<count[i]))
-    ctx.screen.draw(scene,cam)
+    fresh=true;ctx.screen.draw(scene,cam)
   }}
 }

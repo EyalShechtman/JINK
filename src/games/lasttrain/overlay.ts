@@ -34,7 +34,7 @@ export function overlay(ctx:Context){
       return
     }
     if(t>=160&&t<240&&t%12>4){
-      c.fillStyle='#060b20f7';c.fillRect(0,0,w,h);c.globalCompositeOperation='destination-out'
+      c.fillStyle='#060b204b';c.fillRect(0,0,w,h);c.globalCompositeOperation='destination-out'
       for(const a of crew){
         const x=X(a.x),y=Y(a.y),r=h*(.31+a.kick)
         const g=c.createRadialGradient(x,y,r*.37,x,y,r);g.addColorStop(0,'black');g.addColorStop(1,'transparent')
@@ -50,21 +50,25 @@ export function overlay(ctx:Context){
         warning=true;who=b.victim;ring(X(b.x),Y(b.y),h*(b.r*.5+.08*(b.attack-t)),red)
       }
       if(b.k===3){
-        label(['Grand tantrum','Luggage attack','Final chord'][phase],w/2,h*.145,3)
-        box(w/2,h*.19,w*.35,u*1.4,navy);box(w/2,h*.19,w*.35*b.hp/max,u,gold)
+        label(['Grand tantrum','Luggage attack','Final chord'][phase],w*.143,h*.062,3)
+        box(w*.143,h*.103,w*.208,u*1.4,navy);box(w*(.039+.104*b.hp/max),h*.103,w*.208*b.hp/max,u,gold)
       }
     }
-    label(t<0?'Practice   /   '+(hard?'Rush':'Regular')+'   '+Math.ceil(-t):'0'+(1+Math.floor(t/80))+'   /   '+(stop==='Sleeper cars'?(branch<0?'Local':'Express'):stop)+'    '+Math.ceil(80-t%80)+'s',w*.5,h*.055,3.4,gold)
+    if((t<240||phase===3)&&!(t>=80&&t<160))label(t<0?'Practice   /   '+(hard?'Rush':'Regular')+'   '+Math.ceil(-t):'0'+(1+Math.floor(t/80))+'   /   '+stop+'    '+Math.ceil(80-t%80)+'s',w*.145,h*.055,3.1,gold)
     if(t>=69&&t<80)for(const s of [-1,1])if(!branch||s===branch)label(s<0?'← Local':'Express →',X(s*.35),Y(0),5,navy,gold)
     for(const [i,a] of crew.entries()){
       const x=Math.max(5*u,Math.min(w-5*u,X(a.x))),y=Math.max(5*u,Math.min(h-5*u,Y(a.y))),col=a.color
       const left=w*(i?.86:.14)
-      label(a.name.slice(0,10)+'    '+a.score+'    ×'+a.combo,left,h*.895,3,col)
+      if(!a.down&&!a.shield&&a.ammo&&!a.reload)label(a.name.slice(0,10)+'    '+a.score+'    ×'+a.combo,left,h*.895,3,col)
       box(left,h*.946,26*u,4*u,navy)
       for(let j=0;j<8;j++)box(left+(j-3.5)*2.95*u,h*.946,u*2.2,u*2.6,j<a.ammo?col:'#49476d')
       for(let j=0;j<5;j++)box(left+(j-2)*2*u,h*.852,1.7*u,.8*u,j<a.hp?gold:navy)
-      if(a.down){label((crew.some(b=>!b.down)?'Stamp to revive   ':'Back in   ')+Math.ceil(a.down),X(a.badge.x),Y(a.badge.y),3,navy,col);continue}
-      if(a.shield){label('SHIELD',left,h*.77,4,navy,col);continue}
+      if(a.down){
+        const revive=crew.some(b=>!b.down)
+        if(revive){ring(X(a.badge.x),Y(a.badge.y),u*5,col);label('✦',X(a.badge.x),Y(a.badge.y),4,navy,col)}
+        label((revive?'Stamp to revive   ':'Back in   ')+Math.ceil(a.down),left,h*.895,3,navy,col);continue
+      }
+      if(a.shield){label('SHIELD',left,h*.895,3,navy,col);continue}
       const r=u*(3.7+Math.min(.55,Math.max(0,a.charge))*3+a.kick*10)
       ring(x,y,r+.37*u,navy);ring(x,y,r,col)
       if(a.charge>0)ring(x,y,r+.85*u,gold,Math.min(1,a.charge/.55))
@@ -73,15 +77,15 @@ export function overlay(ctx:Context){
         box(0,r,.66*u,2.1*u,paper);c.restore()
       }
       box(x,y,u,u,col)
-      if(!a.ammo||a.reload)label(a.reload?'Rolling…':phone?'Flick down':'Press R',left,h*.78)
+      if(!a.ammo||a.reload)label(a.reload?'Rolling…':phone?'Flick down':'Press R',left,h*.895)
     }
     for(const p of prints){
       c.save();c.translate(X(p.x),Y(p.y)-(1-p.life)*u*9);c.rotate(-.15)
       c.globalAlpha=Math.min(1,p.life*4);label(p.text,0,0,4,navy,p.color);c.restore()
     }
-    const hint=warning?phone?(crew.length>1?crew[who].name.slice(0,8)+'!   ':'')+'Shield!   Hold upright':'Shield!   Hold Space':t<0?phone?'Point and tap   /   Hold to charge':ctx.meta.keys:
-      t<6?phone?'Flick down to reload':'Press R to reload':t>=69&&t<80?branch?'Route locked':'Stamp a route':phase===3?'Bonus   /   Stamp the stragglers':''
-    if(hint)label(hint,w/2,h*(phone?.92:.77),phone?3:2.5,paper,warning?red:navy)
+    const hint=warning&&crew[who].hp?phone?(crew.length>1?crew[who].name.slice(0,8)+'!   ':'')+'Shield!   Hold upright':'Shield!   Hold Space':t<0?phone?'Point and tap   /   Hold to charge':ctx.meta.keys:
+      t<6?phone?'Flick down to reload':'Press R to reload':t>=69&&t<80?branch?'Route locked':'Stamp a route':phase===3?'Bonus   /   Stamp the stragglers':t>=80&&t<160?(branch<0?'Local':'Express')+'   /   '+Math.ceil(160-t)+'s':''
+    if(hint)label(hint,w/2,h*.918,phone?3:2,paper,warning?red:navy)
     if(t<0&&phone){
       c.save();c.translate(w/2,h*.77);c.rotate(ctx.reduced?0:Math.sin(t*3)*.48)
       box(0,0,u*5.7,u*10,navy);box(0,0,u*4.8,u*8.7,gold);box(0,u*2,u*2,u*2,navy);c.restore()

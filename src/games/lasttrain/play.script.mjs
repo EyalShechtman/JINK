@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-export default async function play({host,phones,n,shot,sample,tap,pair,wait,noSensors}){
+export default async function play({host,phones,n,shot,sample,tap,pair,wait,noSensors,command,out,touch}){
   async function seek(t){
     await host.evaluate(async t=>{
       const s=window.arcade.session
@@ -20,6 +20,50 @@ export default async function play({host,phones,n,shot,sample,tap,pair,wait,noSe
       s.advance(Math.max(0,t-s.game.time))
     },t)
     await wait(100)
+  }
+  if(command==='busy'){
+    await host.evaluate(async()=>{for(let i=0;i<130;i++)await new Promise(requestAnimationFrame)})
+    await tap(0,'level')
+    await seek(168)
+    const measure=host.evaluate(async()=>{
+      const times=[]
+      let prev=await new Promise(requestAnimationFrame),start=prev
+      do{
+        const now=await new Promise(requestAnimationFrame)
+        times.push(now-prev);prev=now
+      }while(prev-start<10000)
+      times.sort((a,b)=>a-b)
+      const fps=q=>Math.round(100000/times[Math.floor(q*times.length)])/100
+      return {frames:times.length,median:fps(.5),low:fps(.99),mean:1000*times.length/(prev-start)}
+    })
+    for(let i=0;i<16;i++){
+      const targets=await host.evaluate(()=>window.arcade.session.game.targets)
+      await Promise.all(phones.map(async(_,j)=>{
+        const b=targets[j]||{x:0,y:0}
+        await sample(j,{alpha:-34*b.x,beta:-25*b.y})
+        await wait(250)
+        const key=i===7?'reload':'fire'
+        await touch(j,key,.5,.5);await wait(60);await touch(j,key,.5,.5,'pointerup')
+      }))
+      await wait(285)
+    }
+    console.log('Busy tunnel',await measure)
+    return
+  }
+  if(command==='review'){
+    for(let t=-5;t<325;t+=5){
+      await seek(t)
+      const b=await host.evaluate(()=>window.arcade.session.game.targets.find(b=>b.k===0)||window.arcade.session.game.targets[0])
+      if(b){
+        await sample(0,{alpha:-34*b.x,beta:-25*b.y})
+        await wait(175)
+        await tap(0,t%40===0?'reload':'fire')
+        await wait(120)
+      }
+      await host.screenshot({path:out+'/ride'+(t+5)+'.jpg'})
+    }
+    await seek(326);await shot('results')
+    return
   }
   if(n&&noSensors)await phones[0].waitForSelector('[data-id=fire]')
   await shot('tutorial')
@@ -66,6 +110,11 @@ export default async function play({host,phones,n,shot,sample,tap,pair,wait,noSe
   await seek(326)
   assert.ok(await host.locator('#overlay').isVisible())
   await shot('results')
+  if(n){
+    await tap(0,'again')
+    await host.waitForFunction(()=>window.arcade.session.game.time<0&&!document.querySelector('#overlay'))
+    await phones[0].waitForSelector('[data-id=fire]')
+  }
 }
 export async function frame({host,phones,n,sample,tap},i){
   if(!i)await host.evaluate(()=>window.arcade.session.advance(20,false))
