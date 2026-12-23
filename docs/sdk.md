@@ -1,3 +1,4 @@
+Phone faces: ready
 # Writing a Jink game
 
 Read `src/games/tilthouse/{index,house,physics}.ts` together. Keep rules pure, put art in a separate module and use the entry point for input, sound and presentation.
