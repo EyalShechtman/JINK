@@ -13,6 +13,7 @@ export function mount(ctx:Context){
   const light=new T.DirectionalLight(0xffd693,2.38)
   light.position.set(-6,8,4);scene.add(light,new T.HemisphereLight(0xd1faff,0xb782ac,1.95))
   ui.root.style.setProperty('--shade','.26')
+  let rendered=false
   let route=0,trial=false,running=false,time=0,first=0,lastSend=-1,stepNo=0
   let course=pass(scene,route,ctx.random)
   const cars=Array.from({length:6},(_,i)=>car(i))
@@ -92,11 +93,11 @@ export function mount(ctx:Context){
       const c=cars[i],p=players[i],h=hud[i]
       const stage=Math.floor(c.charge)
       h.rumble-=dt
-      if(c.impact&&!h.impact){p.haptic([24,32,38]);audio.hit(.86)}
-      if(c.boost&&!h.boost){p.haptic([18,24,40]);audio.tone(134,.41,.14,860,'triangle')}
-      if(stage>h.stage){audio.tone(390+stage*158,.2);p.sound(370+stage*120)}
+      if(rendered&&c.impact&&!h.impact){p.haptic([24,32,38]);audio.hit(.86)}
+      if(rendered&&c.boost&&!h.boost){p.haptic([18,24,40]);audio.tone(134,.41,.14,860,'triangle')}
+      if(rendered&&stage>h.stage){audio.tone(390+stage*158,.2);p.sound(370+stage*120)}
       h.impact=!!c.impact;h.stage=stage;h.boost=!!c.boost
-      if((c.slide||Math.abs(c.x)>5.42)&&h.rumble<0){p.haptic(9);h.rumble=.17}
+      if((c.slide||Math.abs(c.x)>5.42)&&h.rumble<0&&rendered){p.haptic(9);h.rumble=.17}
       if(!ctx.reduced&&running&&!c.finish){
         if(c.slide||c.impact||c.boost){
           const pt=course.point(c.s-1,c.impact?Math.sign(c.x)*6.9:c.x,.4)
@@ -108,9 +109,10 @@ export function mount(ctx:Context){
           tracks.instanceMatrix.needsUpdate=true
         }
       }
-      if(t-lastSend>=.11)p.face({leader:i===0,solo:n===1,speed:km(c.v),rank:running?c.rank:0,ready:c.reserve>=1,setup:!running,course:routes[route],trial})
+      if(rendered&&t-lastSend>=.11)p.face({leader:i===0,solo:n===1,speed:km(c.v),rank:running?c.rank:0,ready:c.reserve>=1,setup:!running,course:routes[route],trial})
     }
-    if(t-lastSend>=.11)lastSend=t
+    if(rendered&&t-lastSend>=.11)lastSend=t
+    rendered=false
     const top=Math.max(...cars.slice(0,n).map(c=>c.v))
     engine(46+top*1.2+top%9*4,.026+top*.0006)
     tyres(990+Math.sin(t*41)*80,cars.slice(0,n).some(c=>c.slide)?.012:0)
@@ -131,6 +133,7 @@ export function mount(ctx:Context){
     }
   }
   function render(){
+    rendered=true
     const t=ctx.now()
     banner.hidden=running;diagram.hidden=running
     banner.textContent=routes[route]+'   /   '+(trial?'Time trial':'Race')
