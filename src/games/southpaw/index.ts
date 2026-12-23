@@ -96,7 +96,7 @@ export function mount(ctx:Context){
       if(phase==='done'){
         const a=m.f[0],b=m.f[1]
         const win=vs?Math.sign(a.damage-b.damage):winner===0?1:-1
-        ctx.finish({title:bag?'Bag complete':vs?win===0?'Draw':players[win>0?0:1].name+' wins':wins===3?'Barge champion':rivals[level]+' holds the ring',
+        ctx.finish({winnerSeat:bag?players[0].seat:vs?win===0?undefined:players[win>0?0:1].seat:wins===3?players[0].seat:-1,title:bag?'Bag complete':vs?win===0?'Draw':players[win>0?0:1].name+' wins':wins===3?'Barge champion':rivals[level]+' holds the ring',
           stat:bag?a.lands+' beats · '+a.best+' streak':(vs?a.damage+' : '+b.damage:wins+' wins · '+a.perfect+' perfect slips')+' · '+Math.max(a.best,vs?b.best:0)+' combo',
           score:bag?a.lands*8+a.best:Math.max(a.damage,vs?b.damage:0)+wins*50})
       }

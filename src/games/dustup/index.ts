@@ -16,7 +16,7 @@ export function mount(ctx:Context){
   let stamp=-1,delivered=false,last='',peak=0
   const inputs=players.map((p,i)=>{
     p.layout({slug:'dustup',landscape:true,modes:[],bare:true,controls:[],playerColor:'#'+colors[i].toString(16).padStart(6,'0')})
-    let held=0,dash=false,jump=false,hit=0
+    let held=0,dash=false,jump=false,hit=0,pulse=false
     return {read(dt:number){
       const s=p.buttons.steer,buttons=p.events.filter(e=>e.type==='control')
       const boost=p.seat?!!p.buttons.dash?.down:k.keys.has('Space')
@@ -29,7 +29,8 @@ export function mount(ctx:Context){
     },feedback(send:boolean){
       const t=m.cars[i]
       if(send&&p.seat)p.face({mission:missions[t.mission],bonus:t.bonus,item:items[t.item]||'',cool:t.cool,bird:t.bird,score:t.score,practice:m.state.phase==='practice'})
-      if(t.flash>hit&&send){p.haptic(29);p.sound(111,.09)}
+      if(t.flash>hit)pulse=true
+      if(pulse&&send){pulse=false;p.haptic(29);p.sound(111,.09)}
       hit=t.flash
     }}
   })
@@ -37,7 +38,7 @@ export function mount(ctx:Context){
     step(dt:number){
       const previous=m.state.kick
       m.step(dt,inputs.map(p=>p.read(dt)))
-      const {phase,time,mode,winner,kick}=m.state
+      const {phase,time,kick}=m.state
       if(kick>previous){audio.hit(.31+kick*2);peak++}
       if(phase!==last){audio.tone(350,.34,.15,phase==='race'?720:196);last=phase}
       const send=!delivered&&ctx.now()>stamp
@@ -48,15 +49,16 @@ export function mount(ctx:Context){
       audio.intensity(time<13?.93:.52)
       if(phase==='done'){
         const best=[...m.cars].sort((a,b)=>b.score-a.score||b.points-a.points)[0]
-        ctx.finish({title:names[best.i]+' wins the roof',stat:best.score+' points · '+peak+' collisions',score:Math.max(...m.cars.slice(0,players.length).map(c=>c.score))})
+        ctx.finish({winnerSeat:players[best.i]?.seat??-1,title:names[best.i]+' wins the roof',stat:best.score+' points · '+peak+' collisions',score:Math.max(...m.cars.slice(0,players.length).map(c=>c.score))})
       }
     },
     render(){
       delivered=false;draw()
       const {phase,time,mode,winner}=m.state
       guide.style.display=phase==='practice'&&players[0].seat?'flex':'none'
+      tip.style.fontSize=phase==='break'?'min(2.7vmin,1.55vw)':'2.9vmin'
       header.textContent=phase==='break'?names[winner]+' wins   /   Next up: '+modes[mode+1]:modes[mode]+(phase==='practice'?'   /   Practice':'   ·   '+Math.ceil(time))
-      tip.textContent=phase==='break'?m.cars.map(c=>names[c.i]+' '+c.score).join('   ·   '):!players[0].seat?ctx.meta.keys:
+      tip.textContent=phase==='break'?m.cars.map(c=>names[c.i].slice(0,5)+' '+c.score).join('   ·   '):!players[0].seat?ctx.meta.keys:
         goals[mode]+'   /   '+(mode===0&&m.cars.some(t=>t.bird)?'Pigeons drop soap':'Tap Hop to jump   ·   Hold to spin')
     },pause(){},resume(){},dispose(){}
   }

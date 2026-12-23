@@ -8,7 +8,14 @@ export default async function play({host,n,touch,shot,tap,wait,phones,pair,comma
   await advance(2.7)
   await host.waitForFunction(()=>window.arcade.session.game.state.phase==='race')
   await shot('race')
-  if(n)await tap(0,'dash');else await host.keyboard.down('Space')
+  if(n){
+    await Promise.all(phones.map(async(_,j)=>{
+      const a=2*Math.PI*j/Math.max(4,n)
+      await touch(j,'steer',.5+.43*Math.cos(a),.5-.43*Math.sin(a))
+      await tap(j,'dash')
+      await touch(j,'steer',.5,.5,'pointerup')
+    }))
+  }else await host.keyboard.down('Space')
   await wait(220)
   await shot('peak')
   if(command!=='check')return

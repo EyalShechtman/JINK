@@ -195,10 +195,10 @@ export function roof(ctx:Context,m:Arena,names:string[]){
       trucks[c.i].prev=c.flash
       if(owner===c.i)hat.position.copy(g.position).y+=2.12
       v.copy(g.position);v.y+=c.bird?1.31:3.12;v.project(camera)
-      const off=Math.abs(v.x)>.94||Math.abs(v.y)>.84
-      label.style.left=50+Math.max(-46,Math.min(46,v.x*50))+'%'
-      label.style.top=50-Math.max(-40,Math.min(37,v.y*50))+'%'
-      label.hidden=fall>.38;label.textContent=(off?(v.y<-.84?'↓':v.x<-.94?'←':v.x>.94?'→':'↑'):'')+names[c.i]+(mode?' '+Math.floor(c.points):c.bird?' · Fly':'')
+      const off=Math.abs(v.x)>.94||Math.abs(v.y)>.92
+      label.style.left=50+(v.y>.74&&Math.abs(v.x)<.75?6:0)+Math.max(-46,Math.min(46,v.x*50))+'%'
+      label.style.top=50-Math.max(-40,Math.min(36,v.y*50))+'%'
+      label.hidden=fall>.38;label.textContent=(off?(v.y<-.92?'↓':v.x<-.94?'←':v.x>.94?'→':'↑'):'')+names[c.i]+(mode?' '+Math.floor(c.points):c.bird?' · Fly':'')
     }
     if(owner<0)hat.position.set(0,1.23,0)
     ctx.screen.draw(scene,camera)

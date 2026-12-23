@@ -11,7 +11,7 @@ export function tile(x:number,z:number){
 }
 function racer(i:number,n:number){
   return {...truck(i,n),i,score:0,points:0,ram:0,hops:0,boxes:0,alive:0,falls:0,item:-1,flash:0,slip:0,
-    heavy:0,fall:0,bird:false,hit:-1,tag:0,mission:i%4,bonus:false,ready:0,airtime:0}
+    heavy:0,fall:0,bird:false,hit:-1,tag:0,mission:i%4,bonus:false,}
 }
 export type Racer=ReturnType<typeof racer>
 export function arena(humans:number,random:()=>number){
@@ -54,7 +54,7 @@ export function arena(humans:number,random:()=>number){
     const item=t.item;t.item=-1;t.flash=.3
     if(item===2)t.heavy=5
     if(item===4)t.vy=11
-    if(item===5)paint(t,5)
+    if(item===5){paint(t,5);for(const b of cars)if(b!==t&&Math.hypot(b.x-t.x,b.z-t.z)<5)b.slip=.85}
     if(item===1)drops.push({x:t.x,z:t.z,by:t.i,time:7})
     if(item===0||item===3)for(const b of cars){
       const dx=b.x-t.x,dz=b.z-t.z,d=Math.hypot(dx,dz)
