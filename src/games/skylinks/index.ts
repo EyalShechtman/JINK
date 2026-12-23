@@ -21,7 +21,7 @@ export function mount(ctx:Context){
     node.style.cssText+=';background:#113846;color:#fff1c5;padding:.26em .59em;border-radius:.45em'
     return node
   }
-  const title=label(50,6,3.24),hint=label(50,93,2.66),demo=label(80,18,2.13)
+  const title=label(50,6,3.24),hint=label(50,96,2.52),demo=label(80,18,2.13)
   demo.append(gesture('skylinks','Point down · Hold tight'))
   audio.theme([52,59,64,68,71,68,66,59],113)
   const lanes=players.map((p,i)=>{
@@ -29,8 +29,8 @@ export function mount(ctx:Context){
     const camera=new T.PerspectiveCamera(46,1,.06,148)
     const shaft=new T.Group()
     props.add(shaft)
-    b.rod(art.ink,.034,[0,.18,0],[0,-1.04,0]);b.rod(art.cream,.052,[0,.15,0],[0,-.28,0])
-    b.box(art.ink,.1,-1.05,0,.41,.19,.22,.06);b.box(art.gold,.1,-1.05,-.111,.32,.1,.027)
+    b.rod(art.ink,.034,[0,.18,0],[0,-1.24,0]);b.rod(art.cream,.052,[0,.15,0],[0,-.28,0])
+    b.box(art.ink,.1,-1.24,0,.41,.19,.22,.06);b.box(art.gold,.1,-1.24,-.111,.32,.1,.027)
     b.build(shaft)
     const ball=new T.Mesh(new T.SphereGeometry(.174,24,16),new T.MeshStandardMaterial({color:0xffffff}))
     ball.castShadow=true;props.add(ball)
@@ -174,9 +174,14 @@ export function mount(ctx:Context){
     pet.root.position.set(o.x-1.36,o.y-.025,-o.z)
     a.foot.position.set(o.x-1.36,o.y+.014,-o.z);pet.root.rotation.y=Math.PI/2
     pet.pose(t,b.sunk?'cheer':'idle',.35,.36)
-    pet.grips.forEach((grip,j)=>grip.parent!.rotation.set(-1.22,0,(j?-.7:.7)+theta*.6))
-    shaft.position.set(o.x-.68,o.y+1.12,-o.z-.24*Math.sin(theta))
-    shaft.rotation.set(theta,p.input.roll,.52,'YXZ')
+    shaft.position.set(o.x-.89,o.y+1.05,-o.z-.25*Math.sin(theta))
+    shaft.rotation.set(theta,p.input.roll,.67,'YXZ')
+    const down=new T.Vector3(0,-1,0)
+    for(const grip of pet.grips){
+      const arm=grip.parent!,target=arm.parent!.worldToLocal(shaft.position.clone()).sub(arm.position)
+      arm.scale.y=target.length()/.56
+      arm.quaternion.setFromUnitVectors(down,target.normalize())
+    }
     ball.position.set(b.x,b.y+.18,-b.z);ball.rotation.x=-b.z/.18
     shadow.position.set(b.x,floor(hole,b.x,b.z,t)+.022,-b.z)
     a.trail.step(ball.position,!reduced&&a.flying&&!b.rolling&&!a.wait)
@@ -214,6 +219,7 @@ export function mount(ctx:Context){
     }
     cKey=ck
     const a=lanes[turn],h=holes[hole]
+    title.hidden=lanes.some(a=>a.flying)
     title.textContent=(hole+1)+'  '+h.name+'   ·   '+(wind>0?'→ ':'← ')+Math.abs(wind).toFixed(1)+' m/s'
     demo.hidden=locked||a.held||rush()
     hint.textContent=rush()?'Scramble Rush   ·   Play together   ·   '+h.tip:!a.p.seat&&!locked?ctx.meta.keys:
@@ -266,8 +272,8 @@ export function mount(ctx:Context){
         }
         else{c.position.set(b.x-1,Math.max(b.y+2.75,hole===8?b.y+3.5:4.3),5.3-b.z);c.lookAt(b.x,b.y-.46,-b.z-2)}
       }else{
-        c.position.set(teeX,b.y+teeHeight,-b.z+5.6*Math.cos(line))
-        c.lookAt(b.x+5*Math.sin(line),b.y+(stairs?1.4:high?-.5:putt?.4:1),-b.z-5*Math.cos(line))
+        c.position.set(teeX,b.y+teeHeight,-b.z+6.16*Math.cos(line))
+        c.lookAt(b.x+5*Math.sin(line),b.y+(stairs?-1.35:high?-.8:putt?.4:teeHeight>3.6?.28:.78),-b.z-5*Math.cos(line))
       }
       ctx.screen.draw(scene,c,j,count)
     }

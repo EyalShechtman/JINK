@@ -24,7 +24,7 @@ export function mount(ctx:Context){
     l.style.cssText+=';padding:.23em .59em;background:#291835;color:#ffedbf;border-radius:.4em'
     return l
   }
-  const scoreboard=label(1.5,2,2.48),tip=label(50,93,2.8),modeText=label(50,6,2.9),result=ui.label('',50,73,7)
+  const scoreboard=label(1.5,2,2.48),tip=label(50,96,2.65),modeText=label(50,6,2.9),result=ui.label('',50,73,7)
   scoreboard.style.transform='none';scoreboard.style.whiteSpace='pre'
   const demo=gesture('nightlanes','Hold tight · Clear some space')
   const how=label(80,17,2.36);how.append(demo)
@@ -163,7 +163,7 @@ export function mount(ctx:Context){
     })
     fans.forEach((f,i)=>{
       f.pose(t+i,s||strike?'cheer':'idle',Math.sin(t+i)*.3)
-      f.root.position.y=strike&&!reduced?.65*Math.abs(Math.sin(7*time+i*.32)):0
+      f.root.position.y=-.026+(strike&&!reduced?.65*Math.abs(Math.sin(7*time+i*.32)):0)
     })
     bowlers.forEach((pet,i)=>{
       pet.root.visible=aim&&p===players[i]
@@ -181,7 +181,7 @@ export function mount(ctx:Context){
     wake.step(streak.set(b.x,.06,-b.z),!aim&&!reduced&&!impact&&!b.gutter)
     if(strike&&!reduced){
       camera.position.set(0,2.38,-14.5+Math.min(1,time)*1.8);camera.lookAt(0,1.72,-24.2)
-    }else if(aim){camera.position.set(stance*.7,3.25,7.25);camera.lookAt(0,1.07,-5)}
+    }else if(aim){camera.position.set(stance*.7,3.25,7.68);camera.lookAt(0,1.07,-5)}
     else if(b.z<19&&!reduced){camera.position.set(b.x*.8,1.85,4-b.z);camera.lookAt(b.x,.58,-b.z-3)}
     else{camera.position.set(reduced?0:1.45,kick+2.63,-18.5);camera.lookAt(0,1.16,-25.3)}
   }

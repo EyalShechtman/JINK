@@ -81,10 +81,4 @@ export default async function play({host,n,shot,touch,sample,wait,phones,pair,ta
   if(n){await tap(0,'again');await phones[0].waitForSelector('[data-id=hold]')}
   else await host.getByText('Rematch').click()
 }
-export async function frame({touch,sample},i){
-  const t=i%345
-  if(t===110)await touch(0,'hold',.5,.5)
-  if(t>=111&&t<=154)await sample(0,{beta:t<141?-(t-111)*1.55:-46+(t-141)*4.3,a:[0,0,t>141?11:1]})
-  if(t===154)await touch(0,'hold',.5,.5,'pointerup')
-  if(t===158)await sample(0,{beta:0})
-}
+export {film as frame} from '../nightlanes/film.mjs'

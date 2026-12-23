@@ -93,9 +93,9 @@ export function alley(ctx:Context){
   for(const y of [.93,1.04])b.add(new T.CylinderGeometry(.143,.153,.071,24),red,0,y,0)
   const pin=b.build(scene)
   const pins=Array.from({length:10},(_,i)=>{const mesh=i?pin.clone():pin;scene.add(mesh);return mesh})
-  b.oval(0x146a70,0,0,0,.48,.48,.48)
+  b.add(new T.SphereGeometry(.48,48,32),0x146a70,0,0,0)
   b.add(new T.TorusGeometry(.478,.019,8,40),mint,0,0,0,1,1,1,.3,.63)
-  for(const [x,y] of [[-.095,.15],[.095,.15],[0,-.07]])dot(0x17112f,x,y,Math.sqrt(.22-x*x-y*y),.063)
+  for(const [x,y] of [[-.095,.15],[.095,.15],[0,-.07]])b.oval(0x17112f,x,y,Math.sqrt(.22-x*x-y*y),.063,.063,.063)
   const ball=b.build(scene,true,true,new T.MeshStandardMaterial({vertexColors:true,roughness:.17}))
   for(let i=0;i<24;i++)dot(ivory,0,0,-i,.059,.018,.16)
   b.add(new T.TorusGeometry(.35,.054,8,28),mint,0,0,-23,1,1,1,0,0,Math.PI/2)
@@ -103,6 +103,8 @@ export function alley(ctx:Context){
   const fans=Array.from({length:10},(_,i)=>{
     const pet=art.cast(scene,(['Cat','Bear','Rabbit','Mouse','Panda'] as const)[i%5],[mint,red,brass][i%3])
     pet.root.position.set((i%2?1:-1)*4.65,0,-4-i*2.42);pet.root.rotation.y=i%2?-1:1
+    const shade=new T.Mesh(new T.PlaneGeometry(1.44,1.12),new T.MeshBasicMaterial({map:art.contactMap(),transparent:true,depthWrite:false}))
+    shade.rotation.x=-Math.PI/2;shade.position.copy(pet.root.position);shade.position.y=.016;scene.add(shade)
     return pet
   })
   const bowlers=ctx.players.map(p=>art.cast(scene,p.animal,p.color))

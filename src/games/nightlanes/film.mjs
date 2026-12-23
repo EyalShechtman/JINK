@@ -1,0 +1,47 @@
+// The inset is the paired pad canvas. Only its presentation angle is animated here.
+export async function film({host,phones,touch,sample,slug},i){
+  const golf=slug==='skylinks',button=golf?'hold':'grip'
+  if(!i){
+    await host.addStyleTag({content:'#pause{display:none!important}'})
+    await host.evaluate(()=>{
+      const img=document.createElement('img')
+      img.id='paired-pad'
+      img.style.cssText='position:fixed;left:6%;top:28%;height:50%;border:6px solid #171833;border-radius:25px;box-shadow:0 8px 25px #18133488;z-index:20;pointer-events:none;transform-origin:50% 60%'
+      document.body.append(img)
+    })
+  }
+  const starts=golf?[100,565,865]:[1,375,750]
+  const t=i-(starts.filter(s=>s<=i).at(-1)??starts[0])
+  if(t===0){
+    const u=golf?(i===100?.4842:.5):.56
+    await touch(0,'aim',u,.5);await touch(0,'aim',u,.5,'pointerup')
+    await host.waitForFunction(()=>window.arcade.session.ctx.players[0].buttons.aim?.down===false)
+  }
+  if(t===9){
+    await touch(0,button,.5,.5)
+    await host.waitForFunction(id=>window.arcade.session.ctx.players[0].buttons[id]?.down,button)
+  }
+  const back=golf?60:39
+  const beta=t<=9?0:t<=46?-back*Math.sin((t-9)*Math.PI/74):-back+(t-46)*back/14
+  if(t>=10&&t<=67){
+    await sample(0,{beta})
+    await host.waitForFunction(b=>Math.abs(window.arcade.session.ctx.players[0].input.pitch-Math.max(-1,b*Math.PI/180))<.003,beta)
+  }
+  if(t===67){
+    await touch(0,button,.5,.5,'pointerup')
+    await host.waitForFunction(id=>!window.arcade.session.ctx.players[0].buttons[id]?.down,button)
+  }
+  if(t===76)await sample(0,{beta:0})
+  if(i===0||t>=0&&t<=79){
+    const src=t>=0&&t<=77?await phones[0].evaluate(()=>document.querySelector('canvas.face')?.toDataURL('image/jpeg',.92)):null
+    await host.evaluate(async({src,t,beta})=>{
+      const img=document.getElementById('paired-pad')
+      img.style.display=src?'block':'none'
+      if(src){
+        img.src=src;await img.decode()
+        img.style.opacity=String(Math.min(1,(78-t)/11))
+        img.style.transform='rotate('+beta*.52+'deg)'
+      }
+    },{src,t,beta})
+  }
+}

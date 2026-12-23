@@ -8,8 +8,8 @@ const skies=[
   ['#775497','#ff9958'],['#5694ae','#fff4b1'],['#bd4f72','#ffc052']
 ]
 export function feet(parent:T.Object3D){
-  const shade=new T.Mesh(new T.PlaneGeometry(1.82,1.05),new T.MeshBasicMaterial({
-    map:art.contactMap(),transparent:true,opacity:.84,depthWrite:false
+  const shade=new T.Mesh(new T.PlaneGeometry(1.95,1.28),new T.MeshBasicMaterial({
+    map:art.contactMap(),transparent:true,opacity:1,depthWrite:false
   }))
   shade.rotation.x=-Math.PI/2;parent.add(shade)
   return shade
@@ -199,11 +199,18 @@ export function course(ctx:Context,i:number){
   const cast=['Mouse','Rabbit','Panda','Cat','Bear','Fox'] as const
   const caddy=art.cast(scene,cast[i%6],[gold,teal,red][i%3]),washer=art.cast(scene,cast[(i+4)%6],red)
   const side=[1,-1,1,-1,1,-1,-1,1,-1][i]
-  caddy.root.position.set(side*(3.28+i%3*.4),-.035,-2.4-i%4*.85);caddy.root.rotation.y=-side*.77
+  caddy.root.position.set(side*(side<0?4.58:3.28+i%3*.4),-.035,-2.4-i%4*.85);caddy.root.rotation.y=-side*.77
   washer.root.position.set(cx-5,floor(i,cx-5,l+1,0)-.04,-l-1)
   for(const pet of [caddy,washer]){
     const shade=feet(scene),{x,y,z}=pet.root.position
     shade.position.set(x,y+.056,z)
+    shade.rotation.z=pet.root.rotation.y
+    for(const side of [-1,1]){
+      const foot=shade.clone()
+      foot.scale.set(.41,.59,1)
+      foot.position.copy(pet.root.localToWorld(new T.Vector3(side*.29,.058,.08)))
+      scene.add(foot)
+    }
   }
   rod(ink,.05,[0,-.6,0],[0,1,0]);box(teal,0,1,0,.79,.24,.18)
   b.build(washer.grips[1])
@@ -220,7 +227,7 @@ export function course(ctx:Context,i:number){
     if(happy)flag.rotation.z=Math.sin(t*13)*.24
     else flag.rotation.z=0
     birds.forEach((bird,j)=>{
-      bird.position.set((t*2+j*3)%36-18,5+j%2+Math.sin(t+j),-mid-j)
+      bird.position.set((t*2+j*3)%36-18,7+j%2+Math.sin(t+j),-l-9-j)
       bird.scale.y=Math.sin(t*6+j)*(happy?2:1)
     })
     smoke.forEach((p,j)=>{
