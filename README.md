@@ -1,6 +1,6 @@
 # Jink Motion Arcade
 
-Open `/` on the TV or laptop. Scan the QR or enter the four letters at `/pad/`. In **Tilt House**, tilt your phone to roll a marble through six rooms, or choose keyboard mode. Court has a separate racket QR. Leave the arcade pad tab open to return to the same room.
+Open `/` on the TV or laptop. Pick a game, then scan its QR or enter the four letters at `/pad/`. In **Tilt House**, tilt your phone to roll a marble through six rooms, or choose keyboard mode. Court has a separate racket QR. Leave the arcade pad tab open to return to the same room.
 
 For local setup use Node 24, `npm ci`, then `npm run dev`. For motion on a real phone, follow the [HTTPS instructions](docs/phone.md). See the [game SDK guide](docs/sdk.md) to add a game or run the browser harness.
 
