@@ -2,7 +2,7 @@ import {surface,localMotion,localButtons} from './sdk/face'
 import './pad.css'
 import {createMotionTracker} from '../public/motion-core.js'
 import {animals,roundMotion} from '../remote/protocol.js'
-import {circle,sensor} from './sdk/motion'
+import {circle,polarity,sensor} from './sdk/motion'
 import {gesture,logo,meta} from './sdk/catalog'
 import {connect} from './sdk/link'
 import {cues} from './sdk/cue'
@@ -17,7 +17,7 @@ animals.forEach(a=>pet.add(new Option(a,a)))
 pet.value=localStorage.getItem('animal')||'Fox'
 name.value=localStorage.getItem('nickname')||''
 let face:ReturnType<typeof surface>
-const tracker=createMotionTracker()
+const tracker=createMotionTracker(),sign=polarity()
 let link:ReturnType<typeof connect>, audio:AudioContext, lock:WakeLockSentinel|undefined
 let layout:Layout|undefined, read=sensor(), orientation:DeviceOrientationEvent|undefined
 let last=0,seq=0,missing=false,enabled=false,flash=0
@@ -46,7 +46,8 @@ addEventListener('devicemotion',e=>{
   const now=performance.now(),sample=tracker.sample(e,now,orientation)
   if(!sample) return
   if(missing){missing=false;draw()}
-  const {state:s,hit}=read(sample,rotated()?90:screen.orientation?.angle??Number(window.orientation||0))
+  const way=sign(sample.q,e.acceleration,e.accelerationIncludingGravity)
+  const {state:s,hit}=read({...sample,a:sample.a.map((v:number)=>v*way)},rotated()?90:screen.orientation?.angle??Number(window.orientation||0))
   Object.assign(localMotion,s)
   if(hit){
     if(has('swing')) send(hit)

@@ -207,7 +207,7 @@ export function mount(ctx:Context){
           if(e.id==='reload'&&e.down)reload()
           if(e.id==='level'&&e.down&&t<0&&i===0&&!a.key)hard=!hard
           if(e.id==='level')a.key=e.down
-        }else if(e.type==='flick'&&(e.direction[2]<-.18||e.direction[1]<-.22||p.input.pitch<-.15))reload()
+        }else if(e.type==='flick'&&(e.direction[2]<-.18||e.direction[1]<-.22&&e.direction[2]<.18))reload()
       }
       if(!p.seat){
         trigger(keyboard.mouse.down)

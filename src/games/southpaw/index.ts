@@ -40,7 +40,7 @@ export function mount(ctx:Context){
       prev=key
       let move=-1
       for(const e of p.events){
-        if(e.type==='swing')move=punch(e.direction)
+        if(e.type==='swing'&&e.direction.some(Boolean))move=punch(e.direction)
         if(e.type==='control'&&e.down)id=e.id
       }
       if(id==='bag'&&!vs&&m.state.phase==='practice'){if(m.state.bag)m.box();else m.start(true)}
