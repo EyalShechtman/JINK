@@ -1,6 +1,7 @@
 import {games,logo,gesture} from '../sdk/catalog'
 import {listings,escape as esc,type Listing} from './content'
 import type {Player} from '../sdk/player'
+import {statsAnswer,statsSwitch} from './stats'
 import './site.css'
 declare const __MEDIA__:string[]
 export const list=listings(games)
@@ -29,7 +30,7 @@ const help=`<section id="how"><h2>How to play</h2><ol><li><b>Open on a big scree
 <details><summary>Do I need an app or an account?</summary>No. Open the link and join. Court uses a separate racket QR. Keep the arcade tab open to come back.</details>
 <details><summary>What if my phone won’t tilt?</summary>Allow motion in the browser, reload and tap Recentre. If sensors are unavailable, drag the touch control. iPhones may flash and play a sound instead of vibrating.</details>
 <details><summary>Can I play with friends?</summary>Share one screen. Up to eight phones can join a room. Check each game's player limit. Court also supports online matches.</details>
-<details id="privacy"><summary>Where does my data go?</summary>The arcade calculates motion on your phone. Game inputs travel directly to the host when possible, otherwise through our relay. Names, animals and controls pass through the relay. Rooms are temporary. Your nickname, animal and best scores stay in browser storage. Court’s optional diagnostics and recordings are separate. Keep the room code private.</details></div></section>`
+<details id="privacy"><summary>Where does my data go?</summary>The arcade calculates motion on your phone. Game inputs travel directly to the host when possible, otherwise through our relay. Names, animals and controls pass through the relay. Rooms are temporary. Your nickname, animal and best scores stay in browser storage. Court’s optional diagnostics and recordings are separate. Keep the room code private.${statsAnswer}</details></div></section>`
 function sign(g:Listing){
   return '<a class="sign" href="'+g.path+'" style="--stripe:'+g.colors[0]+';--bg:'+g.colors[1]+'" data-slug="'+g.slug+'" data-video="'+clip(g)+'"><img alt="" data-src="'+poster(g)+'"><div><span>'+g.players.join('–')+' players</span><h3>'+esc(g.name)+'</h3><small>'+esc(g.tool)+'</small></div></a>'
 }
@@ -99,6 +100,7 @@ export function site(root:HTMLElement,g:Listing|undefined,available:boolean,lead
     }
   }
   else{
+    statsSwitch(root)
     const el=document.querySelector<HTMLElement>('#live')!
     void import('./stage').then(({hero})=>{
       if(!signal.aborted){stop=hero(el,lead);el.classList.add('ready')}

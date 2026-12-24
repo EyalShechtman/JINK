@@ -10,6 +10,7 @@
       "/racket",
       "/match",
       "/replay",
+      "/play",
       "/party"
     ]
   },
@@ -68,6 +69,14 @@
       "namespace_id": "73103",
       "simple": {
         "limit": 40,
+        "period": 60
+      }
+    },
+    {
+      "name": "PLAYS",
+      "namespace_id": "73104",
+      "simple": {
+        "limit": 30,
         "period": 60
       }
     }

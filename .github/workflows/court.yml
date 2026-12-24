@@ -23,6 +23,7 @@ jobs:
       - name: Exercise the Worker and its local database
         run: |
           npx --no-install wrangler d1 execute jink-court-replays --local --file=cloudflare/replays.sql
+          npx --no-install wrangler d1 execute jink-court-replays --local --file=cloudflare/plays.sql
           ./node_modules/.bin/wrangler dev --local --ip 127.0.0.1 --port 8787 &
           pid=$!
           trap 'kill "$pid" || true' EXIT
