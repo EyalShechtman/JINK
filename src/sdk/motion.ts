@@ -50,7 +50,7 @@ export function sensor(){
   const fx=euro(),fy=euro(),reel=circle()
   let stroke:Stroke|undefined,weak:Stroke|undefined,held=0
   let vx=0,vy=0,vz=0,pull:Vector=[0,0,0],old:Vector=[0,0,0,1]
-  let push:Vector=[0,0,0],latest=push,fastest=0,far=0,start=old,origin=old,home=old
+  let push:Vector=[0,0,0],latest=push,fastest=0,far=0,struck=0,start=old,origin=old,home=old
   return ({q,a,g,ms}:{q:Vector,a:Vector,g:Vector,ms:number},degrees=0)=>{
     const dt=Math.min(.1,Math.max(.001,(ms-last)/1000))
     const gap=ms-last>200
@@ -107,7 +107,7 @@ export function sensor(){
     }
     if(weak) far=Math.max(far,apart(origin,current))
     const returning=weak&&far>.1&&apart(origin,current)<far*.9
-    if(pace>fastest&&(stroke||weak)&&!returning){fastest=pace;push=now.map(v=>clamp(v/pace))}
+    if((stroke||weak)&&pace>fastest*(returning?1.6:1)){fastest=pace;push=now.map(v=>clamp(v/pace))}
     if(stroke){
       stroke.duration=ms-stroke.onset
       if(energy>stroke.peak){
@@ -118,8 +118,8 @@ export function sensor(){
       if(energy<stroke.peak*(stroke.duration>430?.8:.53)||stroke.duration>900){
         if(stroke.peak>=4&&stroke.duration>=24&&stroke.duration<1000){
           const since=ms-counted,left=apart(home,start)
-          // Heading back to where the last move began is only its return.
-          const back=since<1000&&left>.1&&apart(home,current)<left*.9
+          // A gentler move back to where the last one began is only its return.
+          const back=since<1000&&stroke.peak<struck&&left>.1&&apart(home,current)<left*.9
           // A brisk, strong push across the last one is a new move even without a lull.
           const across=since>=160&&stroke.duration<230&&stroke.peak>usual*.75&&Math.abs(push.reduce((sum,v,i)=>sum+v*latest[i],0))<.5
           // Skip a move well under the usual strength, less strictly as time passes.
@@ -144,7 +144,7 @@ export function sensor(){
       scale=.8*scale+.2*Math.max(6,hit.peak)
       hit.power=strength(hit.peak/scale)
       usual=usual?.7*usual+.3*hit.peak:hit.peak
-      counted=ms;moving=lull<.03
+      counted=ms;struck=hit.peak;moving=lull<.03
     }
     const state:Motion={roll,pitch,wheel,q:relative,x:clamp(fx(angle(yaw)/.59,dt)),y:clamp(fy(-angle(2*Math.atan2(x,w))/.44,dt)),
       wind:stroke?strength(energy/scale):0,steady:clamp(1-energy/3),jolt:clamp(energy/12),shake,spin,

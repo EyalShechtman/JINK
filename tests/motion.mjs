@@ -156,6 +156,15 @@ test('punch combinations read in order, light after hard included',()=>{
   for(const gap of [300,400])
     assert.ok(read([...shove(500,straight,18),...shove(500+gap,hook,22),...shove(500+2*gap,upper,25)],'012')>=.9,'combo '+gap)
 })
+test('a throw back through a paused backswing still counts',()=>{
+  for(const k of [9,15,30]){
+    const seen=share((s,r)=>{
+      const ms=300+r()*120,deg=25+r()*20,t=700+ms
+      return held([{t:500,ms,deg,L:.3},{t:500,l:ms*.6,v:[0,0,k/4]},{t,ms:260,deg:-deg-20-k,L:.3},...shove(t,straight,k)],{pose:[20,0],seed:s}).some(h=>h.onset>t-60&&h.direction[2]<-.3)
+    })
+    assert.ok(seen>=.9,[k,seen].join())
+  }
+})
 test('turning about the glass is never a push',()=>{
   for(const [z,ms] of [[30,220],[45,220],[70,250],[90,180]])for(const way of [-1,1])for(const [act,beta,degrees] of [[boost,70,90],[reload,80,0],[flap,15,0]])
     assert.ok(share(s=>held([{t:500,ms,z:z*way}],{pose:[beta,0],seed:s,degrees}).some(act),60)<=.02,[z,ms,way,beta].join())
