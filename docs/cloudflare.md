@@ -16,15 +16,16 @@ npm test
 npm run build
 npx wrangler deploy --dry-run
 npx wrangler d1 execute jink-court-replays --local --file=cloudflare/replays.sql
+npx wrangler d1 execute jink-court-replays --local --file=cloudflare/plays.sql
 ```
 
-Check the dry run for the `COURTS` Durable Object, `ASSETS`, `REPLAYS` (D1) and the `ARCHIVES` and `UPLOADS` rate limiters. The last command initializes the local replay tables. If using a custom `--persist-to` directory, pass it to both schema setup and Wrangler dev. Run `npm run cf:dev` to serve the Worker and built assets. Open the printed URL on the laptop and choose **Pair phone**. A localhost QR code points back to the scanning device. For a two-device check, use the deployed HTTPS URL below.
+Check the dry run for the `COURTS` Durable Object, `ASSETS`, `REPLAYS` (D1) and the `ARCHIVES`, `UPLOADS`, `JOINS` and `PLAYS` rate limiters. The last two commands initialize the local tables. If using a custom `--persist-to` directory, pass it to both schema setup and Wrangler dev. Run `npm run cf:dev` to serve the Worker and built assets. Open the printed URL on the laptop and choose **Pair phone**. A localhost QR code points back to the scanning device. For a two-device check, use the deployed HTTPS URL below.
 
 ## Provision a new deployment
 
 1. Use a Cloudflare account with Workers, Durable Objects and D1 access and a configured workers.dev subdomain. Run `npx wrangler login` and verify the target account with `npx wrangler whoami`. If you have multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` to the intended account ID.
 2. Run `npx wrangler d1 list` and check that the `REPLAYS` binding in [wrangler.jsonc](../wrangler.jsonc) matches the ID of `jink-court-replays` in that account. If the database is absent, run `npx wrangler d1 create jink-court-replays` and set the binding's `database_id` to the returned ID.
-3. Initialize the remote database with `npx wrangler d1 execute jink-court-replays --remote --file=cloudflare/replays.sql`. The [schema](../cloudflare/replays.sql) creates missing session and part tables and a start-time index. The separate `Court` SQLite migration only provisions the Durable Object. Keep its initial tag and append new tags for future [class migrations](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/).
+3. Initialize the remote database with `npx wrangler d1 execute jink-court-replays --remote --file=cloudflare/replays.sql`, then again with `--file=cloudflare/plays.sql`. The [schema](../cloudflare/replays.sql) creates missing session and part tables and a start-time index. The separate `Court` SQLite migration only provisions the Durable Object. Keep its initial tag and append new tags for future [class migrations](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/).
 4. Configure [GitHub Actions](#github-actions) for the new environment and run the workflow on main. Use the stable HTTPS URL for play.
 5. Open the root URL on the laptop. Select **Pair phone**, scan within two minutes and tap **Enable motion** in the phone browser. Allow motion and orientation. Follow the grip cues and verify both practice swings. Enter Motion Lab, check that readings follow the phone, then exit and verify that calibration restarts. Disconnect and pair again with a fresh code.
 
@@ -43,6 +44,10 @@ The Worker relays coaching and swings, plus live sensor readings during Motion L
 Recording is off by default. Add `?record=1` to the laptop URL for a laptop-only log or `?record=cloud` for automatic private uploads. The QR link carries the mode. The phone must choose **Enable motion with recording** and both devices must request the same mode. Declining still pairs for play. Motion Lab samples are excluded. If the Worker cannot create a cloud archive, the pair connects with recording off.
 
 For cloud recording, only the laptop receives the session UUID and upload token. D1 stores a hash of the token. The laptop sends same-origin `POST /replay` requests with bearer authorization, `X-Session`, a zero-based `X-Part` and an uncompressed `application/x-ndjson` body of up to 60,000 bytes. The Worker validates each batch and stores it gzip-compressed. There is no public read route. The hourly cleanup deletes sessions older than seven days along with their parts. See [private replay retrieval](phone.md#retrieve-a-private-replay) for Wrangler access, export and replay checks.
+
+## Play stats
+
+When an arcade game finishes or the player leaves it, the page sends one same-origin `POST /play` with the game, mode (`arcade` or `night`), players, phone or keyboard, seconds played, whether it finished and the score. The Worker validates each field and adds only the UTC day. Lines hold no names, room codes, addresses or shared IDs, and the hourly cleanup deletes them after 90 days. The page sends nothing when the home page switch is off, the browser sends Do Not Track or Global Privacy Control, or the run is automated or uses `?harness` or `?capture`. Add `?stats` on localhost to include such a run. Court matches are not counted.
 
 Workers Logs are enabled for aggregate replay counts, cleanup totals and fixed failure or rate-limit messages. Keep invocation logs and traces disabled. Keep URLs, QR links, tokens, headers and motion payloads out of logs.
 
