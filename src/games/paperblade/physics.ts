@@ -25,21 +25,11 @@ export function sweep(a:Pose,b:Pose,dt:number){
     }}
 }
 export function parry(a:V,b:V){return Math.abs(a.dot(b))<.79}
-// A guard leans from upright to square against the slant. side is the way the strike leans.
-export function braced(axis:V,side:number,slant:number){
-  const lean=-side*Math.atan2(axis.x,axis.y)
-  return lean>-.5&&lean<slant+.5
-}
-// Moving into a guard turns the blade back at most once. Waving or flicking turns it back again and again,
-// so two turns in 1.1 seconds is not a guard.
-export function restless(){
-  let far=0,way=0,last=9,before=9
-  return (angle:number,dt:number)=>{
-    last+=dt;before+=dt
-    if(!way||(angle-far)*way>0){way||=1;far=angle}
-    else if((far-angle)*way>.17){way=-way;far=angle;before=last;last=0}
-    return before<1.1
-  }
+// Which of the three guards a blade is in: -1 leaning left, 0 upright, 1 leaning right. They never overlap,
+// so a blade moved without watching is right one time in three, whatever its rhythm.
+export function guard(axis:V){
+  const lean=Math.atan2(axis.x,axis.y)
+  return Math.abs(lean)<.24?0:Math.sign(lean)
 }
 export function direction(angle:number,mark:number){return Math.cos(angle-mark)>.53}
 

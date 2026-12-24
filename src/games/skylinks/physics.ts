@@ -39,9 +39,15 @@ export function floor(i:number,x:number,z:number,t:number){
 export function start(){return {x:0,y:0,z:0,vx:0,vy:0,vz:0,spin:0,rolling:true,sunk:false,lip:false}}
 export type Ball=ReturnType<typeof start>
 export function distance(b:Ball,i:number){return Math.hypot(holes[i].x-b.x,holes[i].length-b.z)}
+// The line a shot starts on. Straight at the flag, except where the billboard stands in the way:
+// there it passes the open right side, which is playable but leaves more to do than the bank shot.
+export function bearing(b:{x:number,z:number},i:number){
+  if(i===2&&b.z<13)return Math.atan2(2.9-b.x,Math.max(4,13-b.z))
+  return Math.atan2(holes[i].x-b.x,holes[i].length-b.z)
+}
 export function choose(d:number){return d<8?0:d<16?1:d<29?2:3}
-// The club handed over on each tee. Over a gap, 60 and 100 percent swings carry from the front to the back of the green.
-export const tees:[number,number?,number?][]=[[2],[3,.76,1.02],[3],[3,.92,1.14],[3,.71,.98],[3,.74,1],[3,.83,1.07],[2],[2]]
+// The club handed over on each tee. Over a gap or past the billboard, 60 and 100 percent swings carry from the front to the back of the green.
+export const tees:[number,number?,number?][]=[[2],[3,.76,1.02],[3,.6,.9],[3,.92,1.14],[3,.71,.98],[3,.74,1],[3,.83,1.07],[2],[2]]
 export function carry(i:number,club:number,power:number,onTee:boolean){
   const [pick,low,high]=tees[i]
   if(!onTee||club!==pick||!low||!high)return power

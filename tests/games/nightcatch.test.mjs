@@ -85,3 +85,11 @@ test('a better cast hooks a bigger fish of the same kind',()=>{
  }
  assert.ok(size(1)>size(.5)*1.2&&size(.5)>size(0)*1.2)
 })
+test('a player who never eases off still lands a tiddler within five casts',()=>{
+ for(let day=0;day<20;day++){
+  const f=fisher(800)
+  for(let i=0;i<60*200&&(f.casts<5||f.state!=='ready');i++)
+   step(f,{...blank,cast:f.state==='ready'?.66:0,lift:true,turns:.2},1/60,tide(day,f.casts),day%3,false)
+  assert.ok(f.count>0,`day ${day}: ${f.count} fish, best ${f.best}`)
+ }
+})

@@ -39,7 +39,8 @@ for(let j=-2;j<=18;j++)for(const side of [-1,1])for(let k=0;k<5;k++){
   if(k===1&&j>0&&j%4===0&&side===1)letters.push({x:x-22,z,y:36+j*1.8})
   if(k===0&&j%3===1)thermals.push({x:side*13,z:z-15,y:0})
 }
-// Per second left on the clock. Skimming earns at most 56 a second, so dawdling never pays.
+// Per second left on the clock. Loitering to skim earns at most 56 a second, but arriving at a mailbox
+// with full whoosh earns up to 2,000 more, so a daring flight can beat a slightly quicker plain one.
 const early=(time:number)=>Math.max(0,180-time)*60
 export const landing={x:0,y:12,z:-780}
 export const rings=Array.from({length:18},(_,i)=>({x:Math.sin(i*.95)*11,y:39-i*1.4+Math.sin(i*1.35)*4,z:-38-i*40}))

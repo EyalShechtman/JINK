@@ -2,12 +2,12 @@
 // iPhones cannot vibrate, so each pulse becomes a tone with the same rhythm.
 export function cues(){
   let flashed=-Infinity
-  return (pattern:number[],now:number,vibrates:boolean)=>{
+  return (pattern:number[],now:number,vibrates:boolean,border=true)=>{
     const longest=Math.max(0,...pattern.filter((_,i)=>i%2===0))
     // Pulses this short are texture under a grip or a drift, not news.
     if(longest<15)return {flash:false,tones:[]}
     // At most three flashes fit in any second, however fast the hits come.
-    const flash=now-flashed>=340
+    const flash=border&&now-flashed>=340
     if(flash)flashed=now
     let at=0
     const tones=vibrates?[]:pattern.flatMap((ms,i)=>{

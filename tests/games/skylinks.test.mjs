@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {sensor} from '../../src/sdk/motion.ts'
 import {address} from '../../src/games/skylinks/swing.ts'
-import {holes,carry,tees,start,move,distance,strike,floor,daily} from '../../src/games/skylinks/physics.ts'
+import {holes,bearing,carry,tees,start,move,distance,strike,floor,daily} from '../../src/games/skylinks/physics.ts'
 test('short calibrated swings across sensor rates',()=>{
  for(const hz of [30,60,120]){
  const phone=sensor()
@@ -73,8 +73,10 @@ test('the club handed over on every tee stays in play from 60 to 100 percent',()
  for(const i of holes.keys())for(let power=.6;power<=1.001;power+=.05)for(const wind of [-.67,0,.67]){
   const b=start(),[club]=tees[i]
   let lost=false
-  strike(b,club,Math.atan2(holes[i].x,holes[i].length),carry(i,club,Math.min(1,power),true),0)
-  for(let k=0;k<600;k++){const r=move(b,i,k/60,1/60,wind);if(r.stop){lost=!!r.lost;break}}
+  strike(b,club,bearing(b,i),carry(i,club,Math.min(1,power),true),0)
+  for(let k=0;k<700;k++){const r=move(b,i,k/60,1/60,wind);if(r.stop){lost=!!r.lost;break}}
   assert.ok(!lost,`hole ${i+1} at ${power.toFixed(2)}, wind ${wind}`)
+  // Staying on the roof is not enough: the swing must leave most of the hole behind it.
+  if(i===2)assert.ok(distance(b,i)<10,`hole 3 stops ${distance(b,i).toFixed(0)} m away`)
  }
 })

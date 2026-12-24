@@ -1,12 +1,11 @@
 import * as T from 'three'
 import {Vector3 as V,Quaternion as Q} from 'three'
 import {disposeTree,type Context} from '../../sdk'
-import {describeCut,pose,sweep,grip,split,phrase,crossing,direction,exchange,braced,restless} from './physics'
+import {describeCut,pose,sweep,grip,split,phrase,crossing,direction,exchange,guard} from './physics'
 import {dojo,fighter,paper,washi,sword,setSword} from './art'
 const rush='Lantern Rush',folds='The Five Folds',duel='Blade Duel'
-const lessons=['Catch the blade upright','Lean against the slant','Follow the counter arrow','Parry just before impact','Read the changing guard']
+const calls=['Lean  ←','Hold upright','Lean  →']
 const names=['Fox','Heron','Tiger','Hare','Paper Dragon']
-const slice=2.5
 const gold='#ffc353',cream='#fff1cc',ink='#15172e'
 export function mount(ctx:Context){
   const {players,keyboard,audio,ui,reduced}=ctx,{scene,draw}=dojo(ctx)
@@ -14,7 +13,7 @@ export function mount(ctx:Context){
   canvas.width=1600;canvas.height=900;canvas.style.pointerEvents='none';ui.root.append(canvas)
   const c=canvas.getContext('2d')!
   let mode=players.length>1?duel:rush,active=false,clock=0,freeze=0,flash=0,score=0,combo=0,best=0,cuts=0
-  let wave=0,next=.34,level=0,health=3,enemy=2,beat=0,open=0,rest=0,message='',until=0,perfect=0
+  let wave=0,next=.34,level=0,health=3,enemy=2,ask=0,beat=0,open=0,rest=0,message='',until=0,perfect=0
   let record=0,velocity=0,angle=0,ready=0,finished=false,slow=0
   const enemySword=sword(0xff3422)
   scene.add(enemySword)
@@ -25,7 +24,7 @@ export function mount(ctx:Context){
     const trail:V[]=[]
     const avatar=mode===duel?fighter(scene,i,p.color):undefined
     const body=avatar?.root??new T.Group()
-    return {p,i,body,avatar,blade,trail,last:pose(new Q()),age:0,cool:0,guardAge:2,fidget:restless(),waving:false,wins:0,posture:4,lunge:0,init:false}
+    return {p,i,body,avatar,blade,trail,last:pose(new Q()),age:0,cool:0,guardAge:2,wins:0,posture:4,lunge:0,init:false}
   })
   function spawn(kind:string,x:number,y:number,mark:number|null=null){
     const shells=paper(kind,level),obj=washi(shells.flat())
@@ -100,7 +99,7 @@ export function mount(ctx:Context){
     if(mode===folds){
       if(!--enemy){
         if(++level===5){finish('Five Folds cleared');return}
-        enemy=level===4?4:2;health=Math.min(4,health+1);say(names[level]+' enters')
+        enemy=[2,2,3,3,5][level];health=Math.min(3,health+1);say(names[level]+' enters')
       }else say('Clean cut')
       rest=.65;open=beat=0
     }else say(combo>1?combo+' in a row':'Clean cut',.42)
@@ -111,7 +110,7 @@ export function mount(ctx:Context){
     const bladeLine=(a:typeof f)=>new V(0,1,0).applyQuaternion(a.blade.quaternion)
     const forward=bladeLine(f),guard=bladeLine(other)
     const clash=crossing(f.blade.position,f.blade.position.clone().addScaledVector(forward,4.4),other.blade.position,other.blade.position.clone().addScaledVector(guard,4.4))
-    const verdict=exchange(forward,clash?guard:forward,s.speed,s.edge,other.waving?1:other.guardAge)
+    const verdict=exchange(forward,clash?guard:forward,s.speed,s.edge,other.guardAge)
     if(verdict==='miss')return
     f.cool=.51;f.lunge=.32;burst(new V(0,.1,0))
     const victim=verdict==='perfect'?f:other
@@ -137,7 +136,7 @@ export function mount(ctx:Context){
       q.setFromUnitVectors(pose(new Q()).axis,axis)
     }
     const current=pose(q)
-    f.cool-=dt;f.age+=dt;f.guardAge+=dt;f.waving=f.fidget(Math.atan2(current.axis.x,current.axis.y),dt);f.lunge=Math.max(0,f.lunge-dt)
+    f.cool-=dt;f.age+=dt;f.guardAge+=dt;f.lunge=Math.max(0,f.lunge-dt)
     if(mode===duel){
       const side=i?-1:1
       f.body.position.set(-side*(3.35-f.lunge*3),-1.28+.08*Math.sin(ctx.now()*4+i),0)
@@ -162,7 +161,7 @@ export function mount(ctx:Context){
     if(f.cool<=0)audio.tone(280,.11,.028,72,'triangle')
     if(!active){active=true;sync()}
     if(mode===duel){duelHit(f,s);return}
-    if(mode===folds&&(!open||s.speed<slice))return
+    if(mode===folds&&!open)return
     for(const k of [...targets]){
       const plane=s.contact(k.obj.position,k.kind==='master'?1:.79)
       if(!plane)continue
@@ -210,9 +209,11 @@ export function mount(ctx:Context){
       if(open<=0){beat=0;target.mark=null;health--;say('Missed opening');if(!health)finish('Folded by '+names[level])}
       return
     }
-    const period=2.6-level*.245,side=(enemy+level)%2?1:-1
+    // The Fox only strikes level. Every later strike picks one of the three guards.
+    if(!beat)ask=level?Math.floor(ctx.random()*3)-1:0
+    const period=2.6-level*.245,side=-ask||(enemy%2?1:-1)
     beat+=dt
-    const slant=[0,.52,.18,.38,enemy%2?.71:.13][level]
+    const slant=ask?.5+level*.05:0
     const axis=new V(side*Math.cos(slant),Math.sin(slant),0)
     enemySword.visible=true;enemySword.scale.setScalar(.72)
     const center=new V(0,.76+Math.min(1,Math.max(0,period-beat)*1.5),1)
@@ -222,18 +223,17 @@ export function mount(ctx:Context){
     if(beat<period)return
     const f=fighters[0]
     const crossed=crossing(grip,f.last.tip,enemySword.position,center.addScaledVector(axis,2))
-    const against=braced(f.last.axis,side,slant)
-    if(crossed&&against&&!f.waving){
+    if(crossed&&guard(f.last.axis)===ask){
       const clean=f.guardAge<.32
       if(clean){perfect++;slow=1.15}
       open=clean?2.25:1.25;beat=0;flash=.29
       audio.tone(1450,.42,.12,720);f.p.haptic(17)
-      target.mark=level>=2&&!clean?(side>0?Math.PI:0):null
+      target.mark=level>=2&&!clean?(side<0?Math.PI:0):null
       say(clean?'Perfect!  ·  Free cut':'Parry!  ·  Cut now',.74)
     }else{
       health--;beat=0;burst(new V());f.p.haptic(40)
       if(!health)finish('Folded by '+names[level])
-      else say(crossed&&against?'Stop waving to parry':'Cross their blade')
+      else say(crossed?'Wrong guard':'Cross their blade')
     }
   }
   function tag(s:string,x:number,y:number,size=32,col=cream){
@@ -242,7 +242,7 @@ export function mount(ctx:Context){
     c.fillStyle=ink;c.fill(new Path2D('M'+(x-w)+' '+(y-size*.85)+'h'+(2*w+12)+'l-16 '+size*1.68+'h-'+(2*w+12)+'Z'))
     c.fillStyle=col;c.fillText(s,x,y)
   }
-  return {get duelState(){return {level,open,beat,health,enemy,active,rest}},get cuts(){return cuts},get tip(){return fighters[0].last.tip},get targets(){return targets},get mode(){return mode},
+  return {get duelState(){return {level,open,beat,health,enemy,active,rest,ask}},get cuts(){return cuts},get tip(){return fighters[0].last.tip},get targets(){return targets},get mode(){return mode},
     step(dt:number){
       if(finished)return
       if(ctx.now()>ready&&(ctx.now()<1||!ready)){sync();ready=ctx.now()+.36}
@@ -314,7 +314,7 @@ export function mount(ctx:Context){
         tag((level+1)+' / 5    '+names[level]+'    '+enemy,255,61)
         tag('Guard    '+health,1220,61,35,gold)
         if(active&&rest<=0){
-          tag(open>0?'Cut now':beat>2-level*.245?'Cross and hold!':lessons[level],800,121,31,gold)
+          tag(open>0?'Cut now':calls[ask+1],800,121,31,gold)
           c.fillStyle=ink;c.fillRect(606,157,388,10)
           c.fillStyle=open?gold:'#ed4327';c.fillRect(606,157,388*(open?Math.min(1,open/1.25):beat/(2.6-level*.245)),10)
         }
@@ -324,7 +324,7 @@ export function mount(ctx:Context){
         c.save();c.translate(800+t*104,624);c.rotate(t*.63);c.fillStyle=cream;c.fillRect(-17,-34,34,68)
         c.fillStyle=ink;c.fillRect(-14,-30,28,52);c.restore()
         tag(!players[0].seat?ctx.meta.keys:mode===duel?'Cut inward  ·  Cross blades to parry':'Hold upright  ·  Slice across',800,746,41,gold)
-        tag(mode===rush?'Spare the cranes  ·  Follow the arrows':mode===duel?'First to three  ·  Break their guard':'Meet the blade at an angle',800,821,29)
+        tag(mode===rush?'Spare the cranes  ·  Follow the arrows':mode===duel?'First to three  ·  Break their guard':'Watch each strike  ·  Match its guard',800,821,29)
       }else if(ctx.now()<until)tag(message,800,mode===rush?54:839,32,gold)
     },pause(){},resume(){fighters.forEach(f=>f.init=false);ready=0},dispose(){}}
 }

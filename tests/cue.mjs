@@ -20,3 +20,8 @@ test('every fish bites with its own rhythm on a phone that cannot vibrate',()=>{
   assert.deepEqual(cue([20,28,38],1e6,false).tones.map(t=>t.at),[0,.048])
   assert.deepEqual(cue([20,28,38],2e6,true).tones,[])
 })
+test('a phone answering its own touch never lights the border',()=>{
+  const cue=cues()
+  assert.equal(cue([40],1000,false,false).flash,false)
+  assert.equal(cue([40],1001,false).flash,true)
+})

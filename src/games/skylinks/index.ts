@@ -4,7 +4,7 @@ import {gesture} from '../../sdk/catalog'
 import {course,feet} from './course'
 import {warm} from '../nightlanes/warm'
 import {ribbon} from '../nightlanes/ribbon'
-import {carry,choose,clubs,daily,distance,floor,holes,move,ranges,start,strike,tees} from './physics'
+import {bearing,carry,choose,clubs,daily,distance,floor,holes,move,ranges,start,strike,tees} from './physics'
 import {address,angle,clamp} from './swing'
 
 export function mount(ctx:Context){
@@ -65,7 +65,7 @@ export function mount(ctx:Context){
   type Lane=typeof lanes[number]
   const active=(a:Lane)=>!a.done&&(rush()||turn===a.i)
   function setup(a:Lane){
-    a.origin={...a.b};a.club=a.b.z?choose(distance(a.b,hole)):tees[hole][0];a.line=Math.atan2(holes[hole].x-a.b.x,holes[hole].length-a.b.z);a.offset=a.p.input.x;a.aim=0
+    a.origin={...a.b};a.club=a.b.z?choose(distance(a.b,hole)):tees[hole][0];a.line=bearing(a.b,hole);a.offset=a.p.input.x;a.aim=0
     a.held=false;a.clock=0;a.age=0;a.flying=a.landed=false;a.wait=0
     a.p.face({reset:true})
   }
@@ -137,7 +137,7 @@ export function mount(ctx:Context){
       if(change||up('club')){a.club=(a.club+1)%4;layouts()}
       if(!p.seat&&k.mouse.down)a.aim=k.mouse.x
       if(!p.seat)a.aim=clamp(a.aim+k.axis('ArrowLeft','ArrowRight')*dt*.68)
-      if(m.wind<.16)a.line=Math.atan2(h.x-b.x,h.length-b.z)+a.aim*.85+clamp(m.x-a.offset)*.22
+      if(m.wind<.16)a.line=bearing(b,hole)+a.aim*.85+clamp(m.x-a.offset)*.22
       if(down||up('hold')||drag){
         a.held=true;a.swing=address(m);a.clock=0;fly=0
       }else if(stroke&&a.practice<=0){
@@ -145,14 +145,14 @@ export function mount(ctx:Context){
       }
     }
     if(!a.held)return
-    if(!p.seat&&k.mouse.down)a.line=Math.atan2(h.x-b.x,h.length-b.z)+k.mouse.x*.85
+    if(!p.seat&&k.mouse.down)a.line=bearing(b,hole)+k.mouse.x*.85
     a.clock+=dt
     a.swing.sample(dt,m,stroke)
     const fallback=clamp(.12+a.clock*.78,.12,1)
     const shot=a.swing.read(fallback,a.club===0)
     a.report=clubs[a.club]+'  ·  '+Math.round(shot.power*100)+'%'
     if(!down||a.swing.hit||drag){
-      if(drag){shot.power=stroke.power;a.line=Math.atan2(h.x-b.x,h.length-b.z)+m.x*.62;shot.face=0}
+      if(drag){shot.power=stroke.power;a.line=bearing(b,hole)+m.x*.62;shot.face=0}
       launch(a,shot.power,shot.face,shot.tempo)
     }
   }
