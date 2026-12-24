@@ -16,11 +16,11 @@ export function mount(ctx:Context){
   let strike=false
   const rumble=audio.loop()
   audio.theme([45,52,57,60,55,52,50,52],105)
-  let count=players.length,mode=count>=3?1:0,turn=0,round=0,clears=0,locked=false
+  let count=ctx.mode?Math.floor(ctx.mode/3):players.length,mode=ctx.mode?ctx.mode%3:count>=3?1:0,turn=0,round=0,clears=0,locked=false
   const rolls:number[][]=[[],[],[],[]],strikes=[0,0,0,0]
   let state='aim',time=0,impact=0,kick=0,cool=0,held=false,elapsed=0,slider=0,stance=0,line=0
   let speed=0,mouse=false
-  let swing=pendulum(players[0].input),b=delivery(0,0,0,0),deck=rack(undefined,ctx.random),loft=false
+  let swing=pendulum(players[0].input),b=delivery(0,0,0,0),deck=rack(mode===2?splits[0]:undefined,ctx.random),loft=false
   const label=(x:number,y:number,size:number)=>{
     const l=ui.label('',x,y,size)
     l.style.cssText+=';padding:.23em .59em;background:#291835;color:#ffedbf;border-radius:.4em'
@@ -74,8 +74,8 @@ export function mount(ctx:Context){
     }
     if(done){
       const scores=rolls.slice(0,count).map(r=>card(r,frames()).total),score=Math.max(...scores),i=scores.indexOf(score)
-      ctx.finish(mode===2?{scores:{[players[0].seat]:clears+' / 10 splits'},title:clears>=7?'Gold':clears>=4?'Silver':'Bronze',score:clears,stat:clears+' splits cleared'}:
-        {title:(count===1?'Final':scores.filter(s=>s===score).length>1?'Tie':name(i))+' · '+score,score,
+      ctx.finish(mode===2?{mode:count*3+mode,scores:{[players[0].seat]:clears+' / 10 splits'},title:clears>=7?'Gold':clears>=4?'Silver':'Bronze',score:clears,stat:clears+' splits cleared'}:
+        {mode:count*3+mode,title:(count===1?'Final':scores.filter(s=>s===score).length>1?'Tie':name(i))+' · '+score,score,
           scores:Object.fromEntries(players.map((p,j)=>[p.seat,scores[j]+' pts'])),
           winnerSeats:players.filter((_,j)=>players.length===1||scores[j]===score).map(p=>p.seat),stat:strikes[i]+(strikes[i]===1?' strike  ·  ':' strikes  ·  ')+scores.map((s,j)=>name(j)+' '+s).join('  ')})
     }else reset()

@@ -18,7 +18,7 @@ export function mount(ctx:Context){
  const {players,audio,keyboard}=ctx,n=players.length,world=harbor(ctx),c=world.c
  const day=Math.floor(Date.now()/86400000),key='nightcatch-stickers'
  const log:number[]=JSON.parse(localStorage.getItem(key)||'[]')
- let mode=n>1?1:0,elapsed=0,started=false,book=false,phase=0,rain=false,ending=0
+ let mode=ctx.mode??(n>1?1:0),elapsed=0,started=false,book=false,phase=0,rain=false,ending=0
  const lanes=players.map((p,i)=>{
   const f=fisher(n===1?800:353+i*894/(n-1)),rope=line(f.home),read=grip(ctx,p),sing=audio.loop()
   p.layout({slug:'nightcatch',bare:true,modes:['tilt','swing','jolt'],gesture:'Hold reel, flick and release',status:'Tap to strike, circle to reel',
@@ -93,7 +93,7 @@ export function mount(ctx:Context){
   if(ending||mode===1&&elapsed>=180||mode===2&&win.f.casts>=5&&win.f.state==='ready'||mode===0&&win.f.count>=6&&win.f.state==='ready'){
    const {p,f}=win
    const winnerSeats=lanes.filter(l=>l.f.score===f.score).map(l=>l.p.seat)
-   ctx.finish({winnerSeats,unit:'cm',scores:Object.fromEntries(lanes.map(l=>[l.p.seat,l.f.score+' cm'])),
+   ctx.finish({mode,winnerSeats,unit:'cm',scores:Object.fromEntries(lanes.map(l=>[l.p.seat,l.f.score+' cm'])),
     title:winnerSeats.length>1?'Tie game':n>1?p.name+' wins':f.count+' on deck',score:f.score,stat:f.best?names[f.record]+' · '+f.best+' cm · '+f.score+' cm total':'No bites landed'})
   }
  },

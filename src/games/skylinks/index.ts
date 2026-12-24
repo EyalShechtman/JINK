@@ -11,7 +11,7 @@ export function mount(ctx:Context){
   const {players,keyboard:k,ui,audio,reduced}=ctx
   const day=daily(new Date().toISOString().slice(0,10))
   const modes=players.length===1?['3 holes','9 holes','Daily pin']:['3 holes','9 holes','Scramble Rush']
-  let mode=0,index=0,hole=0,wind=.66,turn=0,locked=false,fly=reduced?0:2.5,done=false,mKey=false,cKey=false
+  let mode=ctx.mode??0,index=0,hole=0,wind=.66,turn=0,locked=false,fly=reduced?0:2.5,done=false,mKey=false,cKey=false
   // Build the short route before the first flyover. Switching modes or holes
   // then reuses the same geometry, flags and contact textures.
   const route=[0,3,8],courses=new Map<number,ReturnType<typeof course>>()
@@ -87,12 +87,13 @@ export function mount(ctx:Context){
     for(const a of lanes){a.b=start();a.shots=0;a.done=false;a.report='';setup(a)}
     layouts()
   }
+  if(mode)holeStart()
   function finish(){
     done=true
     const best=Math.min(...lanes.map(a=>a.total)),winner=lanes.find(a=>a.total===best)!
     const closest=Math.min(...lanes.map(a=>a.best))
-    ctx.finish(dailyPin()?{scores:{[players[0].seat]:closest.toFixed(2)+' m'},title:closest.toFixed(2)+' m',stat:'Daily pin · '+holes[hole].name,score:Math.max(0,5000-Math.round(closest*100))}:
-      {title:(lanes.length===1?'Round':lanes.filter(a=>a.total===best).length>1?'Tie':winner.p.name)+' · '+best+' shots',
+    ctx.finish(dailyPin()?{mode,scores:{[players[0].seat]:closest.toFixed(2)+' m'},title:closest.toFixed(2)+' m',stat:'Daily pin · '+holes[hole].name,score:Math.max(0,5000-Math.round(closest*100))}:
+      {mode,title:(lanes.length===1?'Round':lanes.filter(a=>a.total===best).length>1?'Tie':winner.p.name)+' · '+best+' shots',
         scores:Object.fromEntries(lanes.map(a=>[a.p.seat,a.total+' shots'])),
         stat:'Closest approach '+closest.toFixed(1)+' m  ·  '+lanes.map(a=>a.p.name+' '+a.total).join('  '),winnerSeats:lanes.filter(a=>a.total===best).map(a=>a.p.seat),score:100*index-best})
   }

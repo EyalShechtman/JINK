@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3 as V,Quaternion,Plane,BoxGeometry} from 'three'
-import {describeCut,split,pose,sweep,exchange,phrase,direction,guard} from '../../src/games/paperblade/physics.ts'
+import {describeCut,split,pose,sweep,exchange,phrase,direction,guard,upright} from '../../src/games/paperblade/physics.ts'
 const rotated=a=>pose(new Quaternion().setFromAxisAngle(new V(0,0,1),a))
 test('speed and sweep gate hits even when sensor samples skip the entire object',()=>{
  const a=rotated(.45),b=rotated(-.45),p=new V(0,1,0)
@@ -63,6 +63,14 @@ test('best cut describes both directions of the same line in player language',()
 test('the three guards never overlap, so one held or waved blind fits a third of random strikes',()=>{
  const lean=a=>guard(rotated(-a).axis)
  assert.deepEqual([-.6,-.35,-.1,0,.1,.35,.6].map(lean),[-1,-1,0,0,0,1,1])
+})
+test('leaning far the right way still counts, and the sword is drawn where the blades cross',()=>{
+ for(const side of [-1,1])for(let deg=15;deg<=85;deg++){
+  const p=rotated(-side*deg*Math.PI/180);assert.equal(guard(p.axis),side,deg+' degrees')
+  const drawn=upright(p,.7),lean=Math.atan2(drawn.axis.x,drawn.axis.y)
+  assert.ok(Math.abs(lean)<=.7001&&Math.sign(lean)===side);assert.ok(Math.abs(drawn.axis.length()-1)<1e-9&&Math.abs(drawn.edge.dot(drawn.axis))<1e-9)
+ }
+ const near=rotated(.3);assert.equal(upright(near,.7),near)
 })
 test('a duel guard cares only about timing and angle',()=>{
  const across=new V(1,0,0),up=new V(0,1,0)
