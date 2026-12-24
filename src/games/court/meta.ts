@@ -1,7 +1,7 @@
 import type {Meta} from '../../sdk/types'
 export default {
   "slug": "court",
-  "name": "Court",
+  "name": "Tennis",
   "pitch": "Play tennis or table tennis on a rooftop above Jink City.",
   "players": [
     1,

@@ -165,8 +165,9 @@ function showPoster(slug:string){
   const poster=g?.poster||(slug==='table'?'/media/table.jpg':'')
   art.src=__MEDIA__.includes(poster)?poster:fallback
   if(layout?.slug==='arcade'&&has('pointer')){
-    main.querySelector('header span')!.textContent=g?.name||(slug==='table'?'Table Tennis':'Jink City')
-    main.querySelector('[data-id=select]')!.textContent=g?'Choose '+g.name:'Choose'
+    const title=g?.name||{table:'Table Tennis',night:'Game Night'}[slug]
+    main.querySelector('header span')!.textContent=title||'Jink City'
+    main.querySelector('[data-id=select]')!.textContent=title?'Choose '+title:'Choose'
   }
 }
 function draw(){
