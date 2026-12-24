@@ -47,15 +47,17 @@ export function resolve(a:Fighter,b:Fighter,level:number,cpu:boolean,versus:bool
   a.counter=0;a.last=m;a.lastHand=a.hand;a.chain=.87;a.show=.58
   return damage
 }
-export function match(versus:boolean){
+export function match(versus:boolean,workout=false){
   const f=[boxer(),boxer()]
-  let phase='practice',level=0,left=45,clock=0,next=2,pattern=0,down=-1,rise=0,slow=0,freeze=0,winner=-1
+  let phase='practice',level=0,left=workout?60:45,clock=0,next=2,pattern=0,down=-1,rise=0,slow=0,freeze=0,winner=-1
   const pending=[{move:-1,hand:1,ttl:0},{move:-1,hand:1,ttl:0}]
-  let bag=false,beat=0,target=0,scored=false,tip='',wins=0
+  let bag=workout&&!versus,beat=0,target=0,scored=false,tip='',wins=0
   function start(workout:boolean){
     bag=workout&&!versus;phase='fight';clock=0;left=bag?60:45
     f.forEach(x=>Object.assign(x,boxer()))
   }
+  // Back from Bag to the fight, before the first punch.
+  function box(){if(phase==='practice'){bag=false;left=45}}
   function endRound(win:number){
     winner=win
     if(win===0)wins++
@@ -125,7 +127,7 @@ export function match(versus:boolean){
     for(const [i,a] of f.entries()){
       if(a.extend>.23||a.extend+dt<=.23)continue
       const b=f[1-i]
-      if(bag){
+      if(bag&&active){
         const ok=!scored&&a.move===target
         if(ok){scored=true;a.lands++;a.best=Math.max(a.best,++a.combo);b.hurt=.23}
         else a.combo=0
@@ -134,7 +136,7 @@ export function match(versus:boolean){
         const hit=resolve(a,b,level,!versus&&i===0,versus)
         if(!hit&&b.counter)slow=.78
         if(hit)freeze=b.hurt?.085:.045
-        if(!active){b.hp=100;if(!versus)start(false);else if(f.every(x=>x.throws))start(false);return}
+        if(!active){b.hp=100;if(!versus)start(bag);else if(f.every(x=>x.throws))start(false);return}
         if(!b.hp){
           down=1-i;rise=0;clock=++b.downs>1?1.5:5;phase='down'
           f.forEach(x=>{x.extend=0;x.wind=0});return
@@ -142,5 +144,5 @@ export function match(versus:boolean){
       }
     }
   }
-  return {step,start,f,get state(){return {phase,level,left,clock,down,rise,slow,freeze,winner,bag,beat,target,scored,tip,wins}}}
+  return {step,start,box,f,get state(){return {phase,level,left,clock,down,rise,slow,freeze,winner,bag,beat,target,scored,tip,wins}}}
 }

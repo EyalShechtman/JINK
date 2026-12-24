@@ -18,7 +18,8 @@ export type Context={
   finish:(result:Result)=>void,best:()=>number,mode?:number
 }
 export type Module={mount:(ctx:Context)=>Game}
-// A game that starts right after it ended, as in a rematch, keeps the mode it ended in.
+// Only a rematch keeps the mode a game ended in. It starts in the same breath as the old game is
+// disposed; leaving a game disposes it and starts nothing, so the mode is dropped.
 let ended:{slug:string,count:number,mode?:number}|undefined
 export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finish:(r:Result,best:number)=>void,
   seed=Number(new URLSearchParams(location.search).get('seed')??42),clock=()=>performance.now()){
@@ -76,6 +77,8 @@ export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finis
       if(value)game.pause();else game.resume()
     },
     dispose(){
+      const kept=ended
+      queueMicrotask(()=>{if(ended===kept)ended=undefined})
       cancelAnimationFrame(frame)
       controller.abort()
       game.dispose();screen.dispose()

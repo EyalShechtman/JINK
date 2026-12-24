@@ -1,8 +1,8 @@
 import "./fallback.css"
 import type {Face,FaceAPI} from '../../sdk/face'
 export function face(a:FaceAPI):Face{
-  let msg='',stars=0,practice=true,vs=false,t=0,gas=100,press=false,high=false
-  return {event(s){msg=String(s.msg);stars=+s.stars;gas=+s.gas;practice=!!s.practice;vs=!!s.vs},
+  let msg='',stars=0,practice=true,vs=false,bag=false,t=0,gas=100,press=false,high=false
+  return {event(s){msg=String(s.msg);stars=+s.stars;gas=+s.gas;practice=!!s.practice;vs=!!s.vs;bag=!!s.bag},
     frame(dt){
       t+=dt
       const {ctx:c,width:w,height:h,motion:m}=a,u=Math.min(w,h),cream='#fff3d4',dark='#291935'
@@ -39,6 +39,6 @@ export function face(a:FaceAPI):Face{
       a.zone('center',.04*w,.055*h,.34*w,.14*h)
       if(a.buttons.center?.down&&!press){a.recentre();a.tone(660)}
       press=!!a.buttons.center?.down
-      if(!vs&&practice){text('Bag',.52,.12,.065);a.zone('bag',w*.39,h*.055,w*.26,h*.14)}
+      if(!vs&&practice){text(bag?'Fight':'Bag',.52,.12,.065);a.zone('bag',w*.39,h*.055,w*.26,h*.14)}
     }}
 }
