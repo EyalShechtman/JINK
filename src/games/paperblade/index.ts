@@ -1,13 +1,12 @@
 import * as T from 'three'
 import {Vector3 as V,Quaternion as Q} from 'three'
 import {disposeTree,type Context} from '../../sdk'
-import {describeCut,pose,sweep,grip,split,phrase,crossing,direction,exchange,braced,settled} from './physics'
+import {describeCut,pose,sweep,grip,split,phrase,crossing,direction,exchange,braced,restless} from './physics'
 import {dojo,fighter,paper,washi,sword,setSword} from './art'
 const rush='Lantern Rush',folds='The Five Folds',duel='Blade Duel'
 const lessons=['Catch the blade upright','Lean against the slant','Follow the counter arrow','Parry just before impact','Read the changing guard']
 const names=['Fox','Heron','Tiger','Hare','Paper Dragon']
-// A parry needs a blade that has nearly stopped, so waving through the strike does not count.
-const still=1.7,slice=2.5
+const slice=2.5
 const gold='#ffc353',cream='#fff1cc',ink='#15172e'
 export function mount(ctx:Context){
   const {players,keyboard,audio,ui,reduced}=ctx,{scene,draw}=dojo(ctx)
@@ -26,7 +25,7 @@ export function mount(ctx:Context){
     const trail:V[]=[]
     const avatar=mode===duel?fighter(scene,i,p.color):undefined
     const body=avatar?.root??new T.Group()
-    return {p,i,body,avatar,blade,trail,last:pose(new Q()),age:0,cool:0,guardAge:2,set:0,wins:0,posture:4,lunge:0,init:false}
+    return {p,i,body,avatar,blade,trail,last:pose(new Q()),age:0,cool:0,guardAge:2,fidget:restless(),waving:false,wins:0,posture:4,lunge:0,init:false}
   })
   function spawn(kind:string,x:number,y:number,mark:number|null=null){
     const shells=paper(kind,level),obj=washi(shells.flat())
@@ -112,7 +111,7 @@ export function mount(ctx:Context){
     const bladeLine=(a:typeof f)=>new V(0,1,0).applyQuaternion(a.blade.quaternion)
     const forward=bladeLine(f),guard=bladeLine(other)
     const clash=crossing(f.blade.position,f.blade.position.clone().addScaledVector(forward,4.4),other.blade.position,other.blade.position.clone().addScaledVector(guard,4.4))
-    const verdict=exchange(forward,clash?guard:forward,s.speed,s.edge,other.set<settled?1:other.guardAge)
+    const verdict=exchange(forward,clash?guard:forward,s.speed,s.edge,other.waving?1:other.guardAge)
     if(verdict==='miss')return
     f.cool=.51;f.lunge=.32;burst(new V(0,.1,0))
     const victim=verdict==='perfect'?f:other
@@ -138,7 +137,7 @@ export function mount(ctx:Context){
       q.setFromUnitVectors(pose(new Q()).axis,axis)
     }
     const current=pose(q)
-    f.cool-=dt;f.age+=dt;f.guardAge+=dt;f.set+=dt;f.lunge=Math.max(0,f.lunge-dt)
+    f.cool-=dt;f.age+=dt;f.guardAge+=dt;f.waving=f.fidget(Math.atan2(current.axis.x,current.axis.y),dt);f.lunge=Math.max(0,f.lunge-dt)
     if(mode===duel){
       const side=i?-1:1
       f.body.position.set(-side*(3.35-f.lunge*3),-1.28+.08*Math.sin(ctx.now()*4+i),0)
@@ -158,7 +157,6 @@ export function mount(ctx:Context){
     f.age=0;f.last=current
     if(!p.seat&&!keyboard.mouse.down)return
     if(s.speed>1.4)f.guardAge=0
-    if(s.speed>still)f.set=0
     if(s.speed<1.35)return
     if(s.edge<.27){say('Turn the edge',.45);return}
     if(f.cool<=0)audio.tone(280,.11,.028,72,'triangle')
@@ -224,8 +222,8 @@ export function mount(ctx:Context){
     if(beat<period)return
     const f=fighters[0]
     const crossed=crossing(grip,f.last.tip,enemySword.position,center.addScaledVector(axis,2))
-    const against=braced(f.last.axis,side,slant,1)
-    if(crossed&&braced(f.last.axis,side,slant,f.set)){
+    const against=braced(f.last.axis,side,slant)
+    if(crossed&&against&&!f.waving){
       const clean=f.guardAge<.32
       if(clean){perfect++;slow=1.15}
       open=clean?2.25:1.25;beat=0;flash=.29
@@ -235,7 +233,7 @@ export function mount(ctx:Context){
     }else{
       health--;beat=0;burst(new V());f.p.haptic(40)
       if(!health)finish('Folded by '+names[level])
-      else say(crossed&&against?'Hold still to parry':'Cross their blade')
+      else say(crossed&&against?'Stop waving to parry':'Cross their blade')
     }
   }
   function tag(s:string,x:number,y:number,size=32,col=cream){
