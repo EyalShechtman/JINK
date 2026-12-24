@@ -1,7 +1,7 @@
 import {surface,localMotion,localButtons} from './sdk/face'
 import './pad.css'
 import {createMotionTracker} from '../public/motion-core.js'
-import {animals} from '../remote/protocol.js'
+import {animals,roundMotion} from '../remote/protocol.js'
 import {circle,sensor} from './sdk/motion'
 import {gesture,logo,meta} from './sdk/catalog'
 import {connect} from './sdk/link'
@@ -66,11 +66,7 @@ addEventListener('devicemotion',e=>{
   if(Object.keys(fields).length) motion(fields)
 })
 function motion(values:Partial<Motion>){
-  for(const k of Object.keys(values) as (keyof Motion)[]){
-    const n=values[k]
-    if(typeof n==='number') Object.assign(values,{[k]:Math.round(n*10000)/10000})
-  }
-  send({type:'motion',seq:++seq,...values})
+  send({type:'motion',seq:++seq,...roundMotion(values)})
 }
 const releases=new Set<()=>void>()
 function control({id,label,kind,color,region,width,height,hidden}:Control){

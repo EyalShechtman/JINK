@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Room} from '../remote/party.mjs'
-import {validMotion,validEvent} from '../remote/protocol.js'
+import {roundMotion,validMotion,validEvent} from '../remote/protocol.js'
 
 test('eight seats, authenticated restart and ordered mailbox across retries',t=>{
   const room=new Room('TEST',()=>{})
@@ -40,6 +40,42 @@ test('motion bounds, direction and schema',()=>{
   for(const bad of [{q:[0,0,0,0]},{x:2},{raw:true}]) assert.ok(!validMotion({...m,...bad}))
   assert.ok(!validEvent({type:'sound',hz:40,duration:1},false))
   assert.ok(!validEvent({type:'layout',slug:'x',modes:[],controls:[],color:'url(x)'},true))
+})
+
+test('a bad motion packet is dropped, abuse still disconnects',t=>{
+  const room=new Room('TEST',()=>{})
+  t.after(()=>clearInterval(room.timer))
+  const open=(join,create=false)=>{
+    const messages=[],ws={readyState:1,send:s=>messages.push(JSON.parse(s)),close(code){this.code=code;this.readyState=3;link.close()}}
+    const link=room.attach(ws,create)
+    link.receive(JSON.stringify(join))
+    return {messages,ws,send:m=>link.receive(JSON.stringify(m)),raw:link.receive}
+  }
+  const host=open({role:'host'},true),join={role:'phone',name:'Jo',animal:'Fox'}
+  const motion=(seq,more)=>({to:0,event:{type:'motion',seq,...more}})
+  const heard=()=>host.messages.filter(m=>m.event?.type==='motion').map(m=>m.event.seq)
+  const phone=open(join)
+  phone.send(motion(1,{q:[0,0,0,1.0000000000000002]}))
+  phone.send(motion(2,{x:7}))
+  phone.send(motion(3,{q:[0,0,0,1]}))
+  assert.equal(phone.ws.readyState,1)
+  assert.deepEqual(heard(),[3])
+  for(let i=0;i<200;i++) phone.send(motion(4+i,{x:7}))
+  assert.equal(phone.ws.code,4004)
+  const big=open(join)
+  big.raw(JSON.stringify(motion(1,{x:'9'.repeat(5000)})))
+  assert.equal(big.ws.code,4004)
+  const other=open(join)
+  other.send({to:0,event:{type:'nonsense'}})
+  assert.equal(other.ws.code,4004)
+  host.send({to:3,event:{type:'motion',seq:1,x:0}})
+  assert.equal(host.ws.code,4004)
+})
+test('every centred orientation passes the relay after rounding',()=>{
+  const centred=[0,0,0,1.0000000000000002]
+  assert.ok(!validMotion({type:'motion',seq:1,q:centred}))
+  assert.ok(validMotion({type:'motion',seq:1,...roundMotion({q:centred,x:1.0000000000000002})}))
+  assert.deepEqual(roundMotion({q:[.123456,0,0,1],wheel:.98765432}),{q:[.1235,0,0,1],wheel:.9877})
 })
 
 test('shared Node and Party validators enforce role, finite face data and placement',()=>{
