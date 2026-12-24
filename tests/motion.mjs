@@ -115,12 +115,13 @@ test('soft, medium and hard swings keep different power',()=>{
 import {hand} from './fixtures/hand.mjs'
 import {punch} from '../src/games/southpaw/fight.ts'
 const seeded=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
-function held(plan,{pose=[80,0],seed=1,degrees=0}={}){
+function held(plan,{pose=[80,0],seed=1,degrees=0,swivel}={}){
   const r=seeded(seed*7919),noise=()=>(r()+r()+r()-1.5)*1.33,k=seed%2?-1:1
   const tracker=createMotionTracker(),read=sensor(),sign=polarity(),hits=[]
   const axes=v=>({x:k*v[0],y:k*v[1],z:k*v[2]}),end=Math.max(...plan.map(m=>m.t+(m.l||m.ms)+(m.back?m.hold+m.back:0)))+600
   for(let ms=0;ms<end;ms+=r()<.04?70:11+r()*20){
     const {a,g,total,orientation}=hand(plan,pose,ms,noise)
+    if(swivel)orientation.alpha+=swivel(ms)
     const s=tracker.sample({acceleration:axes(a),rotationRate:{alpha:g[0],beta:g[1],gamma:g[2]}},ms,orientation)
     const way=sign(s.q,axes(a),axes(total)),{hit}=read({...s,a:s.a.map(v=>v*way)},degrees)
     if(hit){assert.ok(hit.direction.length===3&&hit.direction.every(v=>Math.abs(v)<=1));hits.push(hit)}
@@ -168,4 +169,9 @@ test('a throw back through a paused backswing still counts',()=>{
 test('turning about the glass is never a push',()=>{
   for(const [z,ms] of [[30,220],[45,220],[70,250],[90,180]])for(const way of [-1,1])for(const [act,beta,degrees] of [[boost,70,90],[reload,80,0],[flap,15,0]])
     assert.ok(share(s=>held([{t:500,ms,z:z*way}],{pose:[beta,0],seed:s,degrees}).some(act),60)<=.02,[z,ms,way,beta].join())
+})
+test('a late sample cannot invent a push the gyroscope never saw',()=>{
+  // The compass heading swings while the phone only turns about the glass.
+  const swivel=ms=>45*Math.min(1,Math.max(0,(ms-500)/220))
+  assert.ok(share(s=>held([{t:500,ms:220,z:45}],{pose:[70,0],seed:s,degrees:90,swivel}).some(boost))<=.02)
 })

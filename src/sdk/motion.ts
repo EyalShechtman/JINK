@@ -49,7 +49,7 @@ export function sensor(){
   let usual=0,counted=-Infinity,lull=0,calm=false,moving=false
   const fx=euro(),fy=euro(),reel=circle()
   let stroke:Stroke|undefined,weak:Stroke|undefined,held=0
-  let vx=0,vy=0,vz=0,pull:Vector=[0,0,0],old:Vector=[0,0,0,1]
+  let vx=0,vy=0,vz=0,pull:Vector=[0,0,0],rate=pull,old:Vector=[0,0,0,1]
   let push:Vector=[0,0,0],latest=push,fastest=0,far=0,struck=0,start=old,origin=old,home=old
   return ({q,a,g,ms}:{q:Vector,a:Vector,g:Vector,ms:number},degrees=0)=>{
     const dt=Math.min(.1,Math.max(.001,(ms-last)/1000))
@@ -90,12 +90,16 @@ export function sensor(){
     if(lull>=.03){moving=false;vx=vy=vz=0}
     // Speed shows where a move goes. Its hardest instant is often the stop or the pull of a turn.
     const flat=([x,y,z]:Vector)=>[x*Math.cos(rad)-y*Math.sin(rad),y*Math.cos(rad)+x*Math.sin(rad),z]
-    // After a late packet, take the turn from the orientation instead of one instant.
+    // After a late packet, take the turn from the orientation, as far as the gyroscope agrees.
     if(gap) old=current
     const step=product([-old[0],-old[1],-old[2],old[3]],current)
-    const [wx,wy,wz]=dt>.04?step.slice(0,3).map(v=>2*v*Math.sign(step[3])/dt):flat(g).map(v=>v*Math.PI/180)
+    const gyro=flat(g).map(v=>v*Math.PI/180)
+    const [wx,wy,wz]=dt>.04?gyro.map((v,i)=>{
+      const most=.2+4*Math.max(Math.abs(v),Math.abs(rate[i]))
+      return Math.max(-most,Math.min(most,2*step[i]*Math.sign(step[3])/dt))
+    }):gyro
     const next=flat(a),[ax,ay,az]=next.map((v,i)=>(v+pull[i])/2),fade=Math.exp(-dt/.6)
-    old=current;pull=next
+    old=current;pull=next;rate=gyro
     ;[vx,vy,vz]=[(vx+(ax-wy*vz+wz*vy)*dt)*fade,(vy+(ay-wz*vx+wx*vz)*dt)*fade,(vz+(az-wx*vy+wy*vx)*dt)*fade]
     // Add the sweep of a point beyond the wrist, so tipping counts even close to the pivot.
     const reach=dt>.04?.3:.1,now=[vx-reach*wz,vy,vz+reach*wx],pace=Math.hypot(...now)
