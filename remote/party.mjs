@@ -100,6 +100,8 @@ export class Room {
         if(peer?.ws && !(peer.ws.bufferedAmount>8192)) send(peer.ws,{from:seat,event:m.event})
         return
       }
+      // A bad reading is lost like any late one. The rate and size limits above still apply.
+      if(seat && m.event?.type==='motion') return
       if(!validEvent(m.event,seat===0)) return fail()
       if(m.event.type==='signal') return send(peer?.ws,{from:seat,event:m.event})
       if(!Number.isSafeInteger(m.id)||m.id<1||m.id>me.received+1) return fail()
