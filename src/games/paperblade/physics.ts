@@ -40,6 +40,8 @@ export function upright(p:Pose,most:number):Pose{
   return {axis,edge:p.edge.clone().applyQuaternion(back),tip:grip.clone().addScaledVector(axis,5.55)}
 }
 export function direction(angle:number,mark:number){return Math.cos(angle-mark)>.53}
+// The mark as an arrow on screen, where 0 is a cut to the player's right and a quarter turn is up.
+export function arrow(mark:number){return '→↗↑↖←↙↓↘'[Math.round(mark/Math.PI*4)&7]}
 
 export type Facet={points:V[],color:number,cap?:boolean}
 // Clip each convex paper shell separately. Angular sorting is valid because

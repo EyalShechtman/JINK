@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Vector3 as V,Quaternion as Q} from 'three'
 import {disposeTree,type Context} from '../../sdk'
-import {describeCut,pose,sweep,grip,split,phrase,crossing,direction,exchange,guard,upright} from './physics'
+import {describeCut,pose,sweep,grip,split,phrase,crossing,direction,exchange,guard,upright,arrow} from './physics'
 import {dojo,fighter,paper,washi,sword,setSword} from './art'
 const rush='Lantern Rush',folds='The Five Folds',duel='Blade Duel'
 const calls=['Lean  ←','Hold upright','Lean  →']
@@ -233,11 +233,11 @@ export function mount(ctx:Context){
       open=clean?2.25:1.25;beat=0;flash=.29
       audio.tone(1450,.42,.12,720);f.p.haptic(17)
       target.mark=level>=2&&!clean?(side<0?Math.PI:0):null
-      say(clean?'Perfect!  ·  Free cut':'Parry!  ·  Cut now',.74)
+      say(clean?'Perfect!  ·  Free cut':'Parry!',.74)
     }else{
       health--;beat=0;burst(new V());f.p.haptic(40)
       if(!health)finish('Folded by '+names[level])
-      else say('Wrong guard')
+      else say(!guard(f.last.axis)&&f.last.axis.x*ask>0?'Lean further':'Wrong guard')
     }
   }
   function tag(s:string,x:number,y:number,size=32,col=cream){
@@ -271,7 +271,8 @@ export function mount(ctx:Context){
           else if(clock<24+dt){a.posture=b.posture=1;say('Sudden death')}
         }
       }
-      prompt=mode===folds&&active&&rest<=0&&level<5?open>0?'Cut now':beat>0?calls[ask+1]:'':''
+      const mark=targets[0]?.mark??null
+      prompt=mode===folds&&active&&rest<=0&&level<5?open>0?mark===null?'Cut now':'Cut  '+arrow(mark):beat>0?calls[ask+1]:'':''
       if(prompt!==sent){sent=prompt;sync()}
       slow-=dt
       const h=dt*(slow>0?.32:1)
@@ -308,9 +309,10 @@ export function mount(ctx:Context){
         if(!k.obj.visible||k.obj.position.y< -3.2)continue
         const x=800+k.obj.position.x*100,y=450-k.obj.position.y*100
         const clearAt=(dy:number)=>!targets.some(o=>o!==k&&o.obj.visible&&Math.abs(x-800-o.obj.position.x*100)<121&&Math.abs(y+dy-450+o.obj.position.y*100)<115)
-        if(k.mark!==null){
+        // A master's arrow is in the prompt.
+        if(k.mark!==null&&k.kind!=='master'){
           const above=y>218&&clearAt(-110)
-          if(above||clearAt(102))tag(k.mark?'←':'→',x,y+(above?-110:102),30,gold)
+          if(above||clearAt(102))tag(arrow(k.mark),x,y+(above?-110:102),30,gold)
         }
         if(k.kind==='crane'&&clearAt(86))tag('Spare',x,y+86,24)
       }

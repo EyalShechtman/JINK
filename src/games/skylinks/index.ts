@@ -59,7 +59,7 @@ export function mount(ctx:Context){
     const card=label(50,83,2.65)
     return {p,i,camera,foot,trail,pet,shaft,ball,shadow,guide,badge,card,b:start(),origin:start(),club:2,
       aim:0,line:0,offset:0,held:false,swing:address(p.input),age:0,clock:0,shots:0,total:0,released:true,
-      flying:false,done:false,landed:false,wait:0,best:Infinity,report:'',practice:0}
+      flying:false,done:false,landed:false,wait:0,best:Infinity,report:'',practice:0,power:0}
   })
   warm(ctx.screen.gl,scene,lanes[0].camera)
   type Lane=typeof lanes[number]
@@ -113,6 +113,7 @@ export function mount(ctx:Context){
     layouts()
   }
   function launch(a:Lane,power:number,face:number,tempo:number){
+    a.power=power
     const pace=tempo>4?'Quick':tempo>0&&tempo<1.5?'Slow':'Smooth'
     const shape=Math.abs(face)<.065?' and square':face<0?' draw':' fade'
     a.report=pace+shape+'  ·  '+Math.round(power*100)+'%'
@@ -168,8 +169,10 @@ export function mount(ctx:Context){
     }
     
     if(r.stop||a.age>7){
-      const lost=r.lost||!r.stop
-      if(lost){a.b={...a.origin};a.report='Off the roof  ·  Try again'}
+      const lost=r.lost||!r.stop,far=distance(a.origin,hole)
+      // A soft full swing that came down before the flag, off the roof or with over a third still to go.
+      const soft=a.club>0&&a.power<.6&&Math.hypot(a.b.x-a.origin.x,a.b.z-a.origin.z)<far&&(lost||distance(a.b,hole)>far/3)
+      if(lost){a.b={...a.origin};a.report=soft?'Too soft  ·  Swing harder':'Off the roof  ·  Try again'}
       else{
         if(a.shots===1)a.best=Math.min(a.best,distance(a.b,hole))
         if(a.b.sunk){
@@ -180,6 +183,7 @@ export function mount(ctx:Context){
             a.card.animate([{scale:'.7'},{scale:'1.15'},{scale:'1'}],{duration:380})
           }
         }else if(a.b.lip)a.report='Off the lip!'
+        else if(soft)a.report='Too soft  ·  Swing harder'
       }
       if(!isFinite(a.best))a.best=distance(a.origin,hole)
       if(!a.b.sunk&&a.shots===6)a.report='Six shots · Pick up'

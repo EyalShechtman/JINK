@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3 as V,Quaternion,Plane,BoxGeometry} from 'three'
-import {describeCut,split,pose,sweep,exchange,phrase,direction,guard,upright} from '../../src/games/paperblade/physics.ts'
+import {describeCut,split,pose,sweep,exchange,phrase,direction,guard,upright,arrow} from '../../src/games/paperblade/physics.ts'
 const rotated=a=>pose(new Quaternion().setFromAxisAngle(new V(0,0,1),a))
 test('speed and sweep gate hits even when sensor samples skip the entire object',()=>{
  const a=rotated(.45),b=rotated(-.45),p=new V(0,1,0)
@@ -63,6 +63,17 @@ test('best cut describes both directions of the same line in player language',()
 test('the three guards never overlap, so one held or waved blind fits a third of random strikes',()=>{
  const lean=a=>guard(rotated(-a).axis)
  assert.deepEqual([-.6,-.35,-.1,0,.1,.35,.6].map(lean),[-1,-1,0,0,0,1,1])
+})
+test('the cut arrow points the way the game accepts, in all eight directions',()=>{
+ const at=(x,y)=>{const p=pose(new Quaternion());p.axis=new V(x,.8+y,-Math.sqrt(1-x*x-(.8+y)**2));return p}
+ ;[...'→↗↑↖←↙↓↘'].forEach((text,i)=>{
+  const mark=i*Math.PI/4,x=Math.cos(mark)*.12,y=Math.sin(mark)*.12
+  assert.equal(arrow(mark),text)
+  // Move the blade that way as the player sees it, then back.
+  const {angle}=sweep(at(-x,-y),at(x,y),.03),back=sweep(at(x,y),at(-x,-y),.03).angle
+  assert.equal(arrow(angle),text);assert.ok(direction(angle,mark),text);assert.ok(!direction(back,mark),text)
+ })
+ assert.equal(arrow(-Math.PI/4),'↘')
 })
 test('leaning far the right way still counts, and the sword is drawn where the blades cross',()=>{
  for(const side of [-1,1])for(let deg=15;deg<=85;deg++){
