@@ -49,7 +49,7 @@ export function sensor(){
   let usual=0,counted=-Infinity,lull=0,calm=false,moving=false
   const fx=euro(),fy=euro(),reel=circle()
   let stroke:Stroke|undefined,weak:Stroke|undefined,held=0
-  let vx=0,vy=0,vz=0,pull:Vector=[0,0,0],rate=pull,old:Vector=[0,0,0,1]
+  let vx=0,vy=0,vz=0,pull:Vector=[0,0,0],rate=pull,bank=0,drift=0,begun=0,old:Vector=[0,0,0,1]
   let push:Vector=[0,0,0],latest=push,fastest=0,far=0,struck=0,start=old,origin=old,home=old
   return ({q,a,g,ms}:{q:Vector,a:Vector,g:Vector,ms:number},degrees=0)=>{
     const dt=Math.min(.1,Math.max(.001,(ms-last)/1000))
@@ -102,16 +102,23 @@ export function sensor(){
     old=current;pull=next;rate=gyro
     ;[vx,vy,vz]=[(vx+(ax-wy*vz+wz*vy)*dt)*fade,(vy+(ay-wz*vx+wx*vz)*dt)*fade,(vz+(az-wx*vy+wy*vx)*dt)*fade]
     // Add the sweep of a point beyond the wrist, so tipping counts even close to the pivot.
-    const reach=dt>.04?.3:.1,now=[vx-reach*wz,vy,vz+reach*wx],pace=Math.hypot(...now)
+    const late=dt>.04,reach=late?.3:.1,spun=Math.abs(wy)
+    // A turn about the long edge sweeps the phone round the wrist. Up to 12 cm of that is not a push.
+    // A little more is allowed for error, which outlasts the turn and grows after a late packet.
+    bank=Math.max(spun,bank*Math.exp(-dt/.06))
+    drift=Math.max(spun*(late?3:1),drift*Math.exp(-dt/.4))
+    const less=(v:number)=>Math.sign(v)*Math.max(0,Math.abs(v)-.125*bank-.03*drift)
+    const now=[less(vx)-reach*wz,vy,less(vz)+reach*wx],pace=Math.hypot(...now)
     let hit:Stroke|undefined
     if(!stroke && energy>1.8){
       stroke={type:'swing',onset:ms,peak:0,duration:0,direction:[],power:0,spin}
-      if(!weak) fastest=0
+      if(!weak){fastest=0;push=[0,0,0]}
       start=current
     }
     if(weak) far=Math.max(far,apart(origin,current))
     const returning=weak&&far>.1&&apart(origin,current)<far*.9
-    if((stroke||weak)&&pace>fastest*(returning?1.6:1)){fastest=pace;push=now.map(v=>clamp(v/pace))}
+    if((stroke||weak)&&pace>Math.max(late?.4:.15,fastest*(returning?1.6:1))){fastest=pace;push=now.map(v=>clamp(v/pace))}
+    if(!fastest) begun=ms
     if(stroke){
       stroke.duration=ms-stroke.onset
       if(energy>stroke.peak){
@@ -143,12 +150,14 @@ export function sensor(){
       else if(lull>=.03&&weak.peak>=8||ms-held>=120&&!(stroke&&stroke.peak>weak.peak*1.2)){hit=weak;weak=undefined}
     }
     if(hit){
-      hit.direction=latest=push
-      home=origin
+      // No clear push gives a direction of zeros. A turn before the push is not part of the stroke.
+      hit.direction=push
+      const before=Math.max(0,begun-hit.onset)
+      if(fastest&&before<hit.duration){hit.onset+=before;hit.duration-=before}
       scale=.8*scale+.2*Math.max(6,hit.peak)
       hit.power=strength(hit.peak/scale)
       usual=usual?.7*usual+.3*hit.peak:hit.peak
-      counted=ms;struck=hit.peak;moving=lull<.03
+      latest=push;home=origin;counted=ms;struck=hit.peak;moving=lull<.03
     }
     const state:Motion={roll,pitch,wheel,q:relative,x:clamp(fx(angle(yaw)/.59,dt)),y:clamp(fy(-angle(2*Math.atan2(x,w))/.44,dt)),
       wind:stroke?strength(energy/scale):0,steady:clamp(1-energy/3),jolt:clamp(energy/12),shake,spin,

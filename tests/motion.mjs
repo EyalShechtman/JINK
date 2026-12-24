@@ -175,3 +175,23 @@ test('a late sample cannot invent a push the gyroscope never saw',()=>{
   const swivel=ms=>45*Math.min(1,Math.max(0,(ms-500)/220))
   assert.ok(share(s=>held([{t:500,ms:220,z:45}],{pose:[70,0],seed:s,degrees:90,swivel}).some(boost))<=.02)
 })
+const pivots=[[0,.08,0],[.03,.08,0],[-.03,.08,0],[.12,0,0],[-.12,0,0],[0,-.12,0],[0,.05,.12],[0,.05,-.12]]
+test('turning about the long edge is never a push',()=>{
+  for(const [bank,ms] of [[20,400],[25,500],[30,260],[45,230],[45,350],[60,300],[60,500]])for(const way of [-1,1])for(const [act,beta] of [[flap,18],[reload,80]]){
+    const fired=share((s,r)=>{
+      const [side,L,deep]=pivots[s%8],back=s%3?{}:{hold:r()*300,back:ms*(.9+.4*r())}
+      return held([{t:500,ms:ms*(.9+.2*r()),bank:way*bank,side,L,deep,...back}],{pose:[beta+r()*10-5,r()*20-10],seed:s}).some(act)
+    },64)
+    assert.ok(fired<=.02,[bank,ms,way,beta,fired].join())
+  }
+})
+test('a flap flick still works while banking',()=>{
+  for(const [bank,ms] of [[25,500],[30,350],[45,350]]){
+    const seen=share((s,r)=>{
+      const [side,,deep]=pivots[s%8],t=500+r()*ms,k=16+r()*12
+      const flick=s%2?[{t,ms:110+r()*70,deg:30+r()*25,hold:30,back:200+r()*140,L:.05+r()*.12}]:[{t,l:90,v:[0,0,k]},{t:t+90,l:130,v:[0,0,-.7*k]}]
+      return held([...flick,{t:500,ms,bank:(s%4<2?1:-1)*bank,side,deep}],{pose:[18,0],seed:s}).some(flap)
+    },120)
+    assert.ok(seen>=.9,[bank,ms,seen].join())
+  }
+})
