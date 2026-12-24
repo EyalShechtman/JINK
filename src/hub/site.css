@@ -34,6 +34,9 @@
 #faq h2{font-size:2.35em;margin-bottom:.5em}
 details{padding:.8em 0;border-top:2px solid var(--ink)}
 summary{cursor:pointer;font-size:1.12em}
+.site #privacy p,.stats{margin:14px 0 0}
+.stats{font-weight:700;display:flex;align-items:center;gap:.6em;width:fit-content;cursor:pointer}
+.stats input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--red)}
 .foot{background:var(--sun);gap:1.5em;flex-wrap:wrap}
 #lobby{background:var(--bg,#242353);display:flex;align-items:center;justify-content:space-between;padding:3vw 6vw;gap:1em;min-height:calc(100dvh - 3.8em)}
 .scene{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#12102fea 0%,#12102fb5 37%,#12102f22 80%)}

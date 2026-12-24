@@ -1,6 +1,7 @@
 import './arcade.css'
 import {site,list} from './hub/site'
 import {Season,winner,scoreText} from './hub/night'
+import {savePlay} from './hub/stats'
 import {meta} from './sdk/catalog'
 import {connect} from './sdk/link'
 import {Player} from './sdk/player'
@@ -11,7 +12,7 @@ const main=document.querySelector('main')!
 const seats=new Map<number,Player>()
 let game:Meta|undefined,session:ReturnType<typeof run>|undefined,paused=false,ended=false,loading=0
 let url='',code='',qr='',playing:Player[]=[],target:HTMLElement|null=null
-let teardown=()=>{},night:Season|undefined,voting=false,focusTime=0
+let teardown=()=>{},night:Season|undefined,voting=false,focusTime=0,unsaved=false
 let podium:ReturnType<typeof import('./hub/podium').podium>|undefined
 let evening=false,rounds=0,drawing='',noQr=false,page:ReturnType<typeof site>|undefined
 const available=(slug:string)=>!!modules['./games/'+slug+'/index.ts']
@@ -127,7 +128,15 @@ function update(){
   if(session&&!ended&&playing.some(p=>!p.connected))pause(true)
   else if(paused)pause(true)
 }
+// Each started game saves one line, at the result or on the way out.
+function record(score?:number){
+  if(!unsaved||!session||!game)return
+  unsaved=false
+  savePlay({game:game.slug,mode:night?'night':'arcade',players:playing.length,input:playing[0].seat?'phone':'keyboard',
+    seconds:Math.round(session.ctx.now()),finished:score!==undefined,score:score===undefined?null:Math.round(score)})
+}
 function clear(){
+  record()
   teardown();teardown=()=>{}
   podium?.stop();podium=undefined
   session?.dispose();session=undefined
@@ -175,6 +184,7 @@ main.onclick=e=>{
   }
 }
 addEventListener('popstate',route)
+addEventListener('pagehide',()=>record())
 addEventListener('keydown',e=>{if(e.code==='Escape'&&session&&!ended)pause(!paused)})
 addEventListener('pointerdown',unlock)
 addEventListener('keydown',unlock)
@@ -253,6 +263,7 @@ function showVotes(pick=night?.resolve()){
 }
 function finish(result:Result,best:number){
   ended=true
+  record(result.score)
   const winning=winner(playing,result)
   night?.score(winning)
   seats.forEach(layout)
@@ -331,6 +342,7 @@ async function start(keys:boolean){
   document.querySelector<HTMLButtonElement>('#pause')!.onclick=()=>pause(true)
   playing.forEach(p=>p.reset())
   session=sdk.run(mod,document.querySelector('#stage')!,game,playing,finish)
+  unsaved=true
   seats.forEach(layout)
   update()
 }

@@ -222,8 +222,20 @@ async function recordingChecks() {
   console.log('Passed recording consent, direction, schema, Lab exclusion and independent rate checks')
 }
 
+async function playChecks() {
+  const line = { game: 'tilthouse', mode: 'arcade', players: 1, input: 'phone', seconds: 9, finished: false, score: null }
+  for (const [body, code, origin = base.origin] of [[line, 204], [line, 403, 'https://other.invalid'],
+    [{ ...line, game: 'other' }, 400], [{ ...line, name: 'x'.repeat(600) }, 413]]) {
+    const response = await fetch(new URL('/play', base), { method: 'POST', body: JSON.stringify(body), signal,
+      headers: { Origin: origin, 'Content-Type': 'application/json' } })
+    assert.equal(response.status, code)
+  }
+  console.log('Passed play stats storage, origin, validation and size checks')
+}
+
 async function localChecks() {
   await recordingChecks()
+  await playChecks()
   for (const origin of ['https://other.invalid', null]) {
     await assert.rejects(connect(undefined, origin), /Unexpected server response: 403/)
   }
