@@ -18,7 +18,7 @@ export const green=(i:number)=>i===8?-10:0
 export function daily(date:string){
   let seed=11
   for(const c of date)seed=(seed*31+c.charCodeAt(0))>>>0
-  return {hole:seed%9,wind:(seed%101-50)/35}
+  return {hole:seed%9,wind:(seed%101-50)/75}
 }
 export function floor(i:number,x:number,z:number,t:number){
   const {length:l,x:cx}=holes[i],d=z-l/2
@@ -39,7 +39,20 @@ export function floor(i:number,x:number,z:number,t:number){
 export function start(){return {x:0,y:0,z:0,vx:0,vy:0,vz:0,spin:0,rolling:true,sunk:false,lip:false}}
 export type Ball=ReturnType<typeof start>
 export function distance(b:Ball,i:number){return Math.hypot(holes[i].x-b.x,holes[i].length-b.z)}
+// The line a shot starts on. Straight at the flag, except where the billboard stands in the way:
+// there it passes the open right side, which is playable but leaves more to do than the bank shot.
+export function bearing(b:{x:number,z:number},i:number){
+  if(i===2&&b.z<13)return Math.atan2(2.9-b.x,Math.max(4,13-b.z))
+  return Math.atan2(holes[i].x-b.x,holes[i].length-b.z)
+}
 export function choose(d:number){return d<8?0:d<16?1:d<29?2:3}
+// The club handed over on each tee. Over a gap or past the billboard, 60 and 100 percent swings carry from the front to the back of the green.
+export const tees:[number,number?,number?][]=[[2],[3,.76,1.02],[3,.6,.9],[3,.92,1.14],[3,.71,.98],[3,.74,1],[3,.83,1.07],[2],[2]]
+export function carry(i:number,club:number,power:number,onTee:boolean){
+  const [pick,low,high]=tees[i]
+  if(!onTee||club!==pick||!low||!high)return power
+  return power<.6?power*low/.6:low+(power-.6)/.4*(high-low)
+}
 export function strike(b:Ball,club:number,aim:number,power:number,face:number){
   const speed=club?Math.sqrt(18*ranges[club]*power*.69/Math.sin([0,1.48,1.1,.86][club])):Math.sqrt(2*4.1*ranges[0]*power)
   const a=[0,.74,.55,.43][club],v=speed*Math.cos(a)
@@ -67,8 +80,9 @@ export function move(b:Ball,i:number,t:number,dt:number,wind:number){
       const net=i===5&&Math.abs(b.z-l/2)<5
       if(!b.rolling){
         bounce=Math.max(bounce,-b.vy)
+        const keep=net?.35:b.z>l-9&&b.vy<-6?.3:.68
         b.vy*=(net?-.07:-.29)
-        b.vx*=net?.35:.68;b.vz*=net?.35:.68
+        b.vx*=keep;b.vz*=keep
         b.rolling=b.vy<1.15
       }
       b.y=g

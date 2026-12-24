@@ -4,14 +4,14 @@ import {gesture} from '../../sdk/catalog'
 import {course,feet} from './course'
 import {warm} from '../nightlanes/warm'
 import {ribbon} from '../nightlanes/ribbon'
-import {choose,clubs,daily,distance,floor,holes,move,ranges,start,strike} from './physics'
+import {bearing,carry,choose,clubs,daily,distance,floor,holes,move,ranges,start,strike,tees} from './physics'
 import {address,angle,clamp} from './swing'
 
 export function mount(ctx:Context){
   const {players,keyboard:k,ui,audio,reduced}=ctx
   const day=daily(new Date().toISOString().slice(0,10))
   const modes=players.length===1?['3 holes','9 holes','Daily pin']:['3 holes','9 holes','Scramble Rush']
-  let mode=0,index=0,hole=0,wind=.66,turn=0,locked=false,fly=reduced?0:2.5,done=false,mKey=false,cKey=false
+  let mode=ctx.mode??0,index=0,hole=0,wind=.66,turn=0,locked=false,fly=reduced?0:2.5,done=false,mKey=false,cKey=false
   // Build the short route before the first flyover. Switching modes or holes
   // then reuses the same geometry, flags and contact textures.
   const route=[0,3,8],courses=new Map<number,ReturnType<typeof course>>()
@@ -59,13 +59,13 @@ export function mount(ctx:Context){
     const card=label(50,83,2.65)
     return {p,i,camera,foot,trail,pet,shaft,ball,shadow,guide,badge,card,b:start(),origin:start(),club:2,
       aim:0,line:0,offset:0,held:false,swing:address(p.input),age:0,clock:0,shots:0,total:0,released:true,
-      flying:false,done:false,landed:false,wait:0,best:Infinity,report:'',practice:0}
+      flying:false,done:false,landed:false,wait:0,best:Infinity,report:'',practice:0,power:0}
   })
   warm(ctx.screen.gl,scene,lanes[0].camera)
   type Lane=typeof lanes[number]
   const active=(a:Lane)=>!a.done&&(rush()||turn===a.i)
   function setup(a:Lane){
-    a.origin={...a.b};a.club=choose(distance(a.b,hole));a.line=Math.atan2(holes[hole].x-a.b.x,holes[hole].length-a.b.z);a.offset=a.p.input.x;a.aim=0
+    a.origin={...a.b};a.club=a.b.z?choose(distance(a.b,hole)):tees[hole][0];a.line=bearing(a.b,hole);a.offset=a.p.input.x;a.aim=0
     a.held=false;a.clock=0;a.age=0;a.flying=a.landed=false;a.wait=0
     a.p.face({reset:true})
   }
@@ -87,12 +87,13 @@ export function mount(ctx:Context){
     for(const a of lanes){a.b=start();a.shots=0;a.done=false;a.report='';setup(a)}
     layouts()
   }
+  if(mode)holeStart()
   function finish(){
     done=true
     const best=Math.min(...lanes.map(a=>a.total)),winner=lanes.find(a=>a.total===best)!
     const closest=Math.min(...lanes.map(a=>a.best))
-    ctx.finish(dailyPin()?{scores:{[players[0].seat]:closest.toFixed(2)+' m'},title:closest.toFixed(2)+' m',stat:'Daily pin · '+holes[hole].name,score:Math.max(0,5000-Math.round(closest*100))}:
-      {title:(lanes.length===1?'Round':lanes.filter(a=>a.total===best).length>1?'Tie':winner.p.name)+' · '+best+' shots',
+    ctx.finish(dailyPin()?{mode,scores:{[players[0].seat]:closest.toFixed(2)+' m'},title:closest.toFixed(2)+' m',stat:'Daily pin · '+holes[hole].name,score:Math.max(0,5000-Math.round(closest*100))}:
+      {mode,title:(lanes.length===1?'Round':lanes.filter(a=>a.total===best).length>1?'Tie':winner.p.name)+' · '+best+' shots',
         scores:Object.fromEntries(lanes.map(a=>[a.p.seat,a.total+' shots'])),
         stat:'Closest approach '+closest.toFixed(1)+' m  ·  '+lanes.map(a=>a.p.name+' '+a.total).join('  '),winnerSeats:lanes.filter(a=>a.total===best).map(a=>a.p.seat),score:100*index-best})
   }
@@ -112,11 +113,12 @@ export function mount(ctx:Context){
     layouts()
   }
   function launch(a:Lane,power:number,face:number,tempo:number){
+    a.power=power
     const pace=tempo>4?'Quick':tempo>0&&tempo<1.5?'Slow':'Smooth'
     const shape=Math.abs(face)<.065?' and square':face<0?' draw':' fade'
     a.report=pace+shape+'  ·  '+Math.round(power*100)+'%'
     a.released=!a.p.buttons.hold?.down;a.flying=true;a.age=0;a.held=false;a.shots++;a.total++;locked=true;fly=0
-    strike(a.b,a.club,a.line,power,face)
+    strike(a.b,a.club,a.line,carry(hole,a.club,power,!a.b.z),face)
     a.p.haptic([18,28,8]);a.p.face({hit:true})
     audio.hit(.42+power*.5);audio.tone(a.club?680:930,.14,.09,325,'triangle')
     if(!reduced)bits.burst(a.ball.position,11,0xa1d643,2)
@@ -137,7 +139,7 @@ export function mount(ctx:Context){
       if(change||up('club')){a.club=(a.club+1)%4;layouts()}
       if(!p.seat&&k.mouse.down)a.aim=k.mouse.x
       if(!p.seat)a.aim=clamp(a.aim+k.axis('ArrowLeft','ArrowRight')*dt*.68)
-      if(m.wind<.16)a.line=Math.atan2(h.x-b.x,h.length-b.z)+a.aim*.85+clamp(m.x-a.offset)*.22
+      if(m.wind<.16)a.line=bearing(b,hole)+a.aim*.85+clamp(m.x-a.offset)*.22
       if(down||up('hold')||drag){
         a.held=true;a.swing=address(m);a.clock=0;fly=0
       }else if(stroke&&a.practice<=0){
@@ -145,14 +147,14 @@ export function mount(ctx:Context){
       }
     }
     if(!a.held)return
-    if(!p.seat&&k.mouse.down)a.line=Math.atan2(h.x-b.x,h.length-b.z)+k.mouse.x*.85
+    if(!p.seat&&k.mouse.down)a.line=bearing(b,hole)+k.mouse.x*.85
     a.clock+=dt
     a.swing.sample(dt,m,stroke)
     const fallback=clamp(.12+a.clock*.78,.12,1)
     const shot=a.swing.read(fallback,a.club===0)
     a.report=clubs[a.club]+'  ·  '+Math.round(shot.power*100)+'%'
     if(!down||a.swing.hit||drag){
-      if(drag){shot.power=stroke.power;a.line=Math.atan2(h.x-b.x,h.length-b.z)+m.x*.62;shot.face=0}
+      if(drag){shot.power=stroke.power;a.line=bearing(b,hole)+m.x*.62;shot.face=0}
       launch(a,shot.power,shot.face,shot.tempo)
     }
   }
@@ -167,8 +169,10 @@ export function mount(ctx:Context){
     }
     
     if(r.stop||a.age>7){
-      const lost=r.lost||!r.stop
-      if(lost){a.b={...a.origin};a.report='Off the roof  ·  Try again'}
+      const lost=r.lost||!r.stop,far=distance(a.origin,hole)
+      // A soft full swing that came down before the flag, off the roof or with over a third still to go.
+      const soft=a.club>0&&a.power<.6&&Math.hypot(a.b.x-a.origin.x,a.b.z-a.origin.z)<far&&(lost||distance(a.b,hole)>far/3)
+      if(lost){a.b={...a.origin};a.report=soft?'Too soft  ·  Swing harder':'Off the roof  ·  Try again'}
       else{
         if(a.shots===1)a.best=Math.min(a.best,distance(a.b,hole))
         if(a.b.sunk){
@@ -179,6 +183,7 @@ export function mount(ctx:Context){
             a.card.animate([{scale:'.7'},{scale:'1.15'},{scale:'1'}],{duration:380})
           }
         }else if(a.b.lip)a.report='Off the lip!'
+        else if(soft)a.report='Too soft  ·  Swing harder'
       }
       if(!isFinite(a.best))a.best=distance(a.origin,hole)
       if(!a.b.sunk&&a.shots===6)a.report='Six shots · Pick up'

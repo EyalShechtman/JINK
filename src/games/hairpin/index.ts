@@ -14,7 +14,7 @@ export function mount(ctx:Context){
   light.position.set(-6,8,4);scene.add(light,new T.HemisphereLight(0xd1faff,0xb782ac,1.95))
   ui.root.style.setProperty('--shade','.26')
   let rendered=false
-  let route=0,trial=false,running=false,time=0,first=0,lastSend=-1,stepNo=0
+  let route=(ctx.mode??0)>>1,trial=!!((ctx.mode??0)&1),running=false,time=0,first=0,lastSend=-1,stepNo=0
   let course=pass(scene,route,ctx.random)
   const cars=Array.from({length:6},(_,i)=>car(i))
   cars.forEach((c,i)=>{if(i<n)c.x=(i-(n-1)/2)*3.25;else c.s=14+(i-n)*10})
@@ -133,7 +133,7 @@ export function mount(ctx:Context){
       const gap=trial?best?(time-best).toFixed(1)+' s vs ghost':'First run':
         Math.abs((winner.finish||time)-(rival.finish||time)+(winner.s-rival.s)/38).toFixed(1)+' s gap'
       const winnerSeats=players.filter((_,i)=>cars[i].rank===winner.rank).map(p=>p.seat)
-      ctx.finish({winnerSeats,title:winnerSeats.length>1?'Dead heat':!winner.finish?'Time up':trial?clock(time):players[cars.indexOf(winner)].name+'  ·  P'+winner.rank,
+      ctx.finish({mode:route*2+Number(trial),winnerSeats,title:winnerSeats.length>1?'Dead heat':!winner.finish?'Time up':trial?clock(time):players[cars.indexOf(winner)].name+'  ·  P'+winner.rank,
         scores:Object.fromEntries(players.map((p,i)=>[p.seat,'P'+cars[i].rank+' · '+(cars[i].finish?clock(cars[i].finish):Math.round(cars[i].s)+' m')])),
         stat:Math.round(winner.longest)+' m drift · '+km(winner.top)+' km/h · '+gap,
         score:Math.round(winner.points+winner.s+(winner.finish?(185-winner.finish)*40:0))})

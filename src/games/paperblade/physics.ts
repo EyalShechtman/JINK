@@ -25,7 +25,23 @@ export function sweep(a:Pose,b:Pose,dt:number){
     }}
 }
 export function parry(a:V,b:V){return Math.abs(a.dot(b))<.79}
+// Which of the three guards a blade is in: -1 leaning left, 0 upright, 1 leaning right. They never overlap,
+// so a blade moved without watching is right one time in three, whatever its rhythm.
+// How far it leans past that does not matter.
+export function guard(axis:V){
+  const lean=Math.atan2(axis.x,axis.y)
+  return Math.abs(lean)<.24?0:Math.sign(lean)
+}
+// The same pose drawn leaning no further than `most`, so a parry still looks like crossed swords.
+export function upright(p:Pose,most:number):Pose{
+  const lean=Math.atan2(p.axis.x,p.axis.y),over=lean-Math.max(-most,Math.min(most,lean))
+  if(!over)return p
+  const back=new Quaternion().setFromAxisAngle(new V(0,0,1),over),axis=p.axis.clone().applyQuaternion(back)
+  return {axis,edge:p.edge.clone().applyQuaternion(back),tip:grip.clone().addScaledVector(axis,5.55)}
+}
 export function direction(angle:number,mark:number){return Math.cos(angle-mark)>.53}
+// The mark as an arrow on screen, where 0 is a cut to the player's right and a quarter turn is up.
+export function arrow(mark:number){return '→↗↑↖←↙↓↘'[Math.round(mark/Math.PI*4)&7]}
 
 export type Facet={points:V[],color:number,cap?:boolean}
 // Clip each convex paper shell separately. Angular sorting is valid because

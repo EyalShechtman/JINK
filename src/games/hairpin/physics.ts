@@ -49,12 +49,14 @@ export function drive(c:Car,u:Drive,dt:number,curve:number,assist=.53){
   c.impact=Math.max(0,c.impact-dt);c.near=Math.max(0,c.near-dt)
   if(Math.abs(c.x)>6){
     c.x=clamp(c.x,6)
-    if(!c.impact){c.v*=.81;c.impact=.42}
+    if(!c.impact){c.v*=.65;c.impact=.42}
     c.lateral=-Math.sign(c.x)*3
     c.charge=c.slide=c.drift=0
   }
   c.s+=dt*c.v*(1-.1*Math.abs(c.slip))
 }
+// Rival throttle on a straight, slowest first, and a small correction per course.
+const paces=[.92,.95,.98,1,.98],tempo=[.025,-.02,.005]
 export function race(cars:Car[],controls:Drive[],route:number,time:number,dt:number){
   const lead=Math.max(...cars.slice(0,controls.length).map(c=>c.s))
   for(const [i,c] of cars.entries()){
@@ -64,9 +66,9 @@ export function race(cars:Car[],controls:Drive[],route:number,time:number,dt:num
     // A wide sweeper, a rail hugger, a late apex cutter, a drafter and a sprinter.
     const lane=i===1?3*Math.sin(time*.72):i===2?-3.6:i===3?bend(c.s+24,route)*4:
       i===4?cars.find(o=>o.s>c.s+6&&o.s<c.s+30)?.x??1.8:-1.6*Math.cos(time)
-    const pace=.813+i*.029+clamp((lead-c.s)/140)*.05+.034*difficulty
+    const pace=paces[i-1]+tempo[route]+clamp((lead-c.s)/140)*.03+.034*difficulty
     const cpu={wheel:clamp((lane-c.x)*.16+curve*.58-c.lateral*.025),
-      gas:pace-(i===5?.072:.12)*Math.abs(curve),brake:false,push:i===5&&c.v>31&&Math.abs(curve)<.23}
+      gas:pace-.03*Math.abs(curve),brake:false,push:i>2&&c.v>31&&Math.abs(curve)<.23}
     drive(c,controls[i]??cpu,dt,curve,.66-.28*difficulty)
     if(c.s>=lengths[route])c.finish=time
   }

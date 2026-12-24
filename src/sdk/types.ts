@@ -13,4 +13,5 @@ export type Motion={roll:number,pitch:number,wheel:number,x:number,y:number,q:nu
 export type EventFrame={type:'face',state:FaceState}|Custom|Stroke|({type:'control',id:string}&Axis)|({type:'layout'}&Layout)|
   {type:'sound',hz:number,duration:number}|{type:'haptic',pattern:number[]}|({type:'motion',seq:number}&Partial<Motion>)
 export type Meta={slug:string,name:string,pitch:string,players:[number,number],minutes:number,role:string,
-  colors:[string,string],steps:string[],keys:string,poster:string,video:string}
+  colors:[string,string],steps:string[],keys:string,poster:string,video:string,
+  /** Raise when a scoring change makes earlier best scores meaningless. */scoring?:number}

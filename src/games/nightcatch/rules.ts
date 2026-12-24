@@ -19,7 +19,7 @@ export function signature(id:number){
 export function fisher(home:number){
  return {home,x:home,y:570,tipX:home,tipY:500,age:0,state:'ready' as 'ready'|'flight'|'wait'|'bite'|'fight'|'landed'|'lost',
  power:0,accuracy:0,id:0,size:0,lure:0,delay:0,count:0,score:0,best:0,record:0,casts:0,
- left:0,stress:0,run:0,roll:0,pitch:0,wind:0,snag:0,note:'',hit:0,splash:0}
+ left:0,stress:0,run:0,tiddler:false,roll:0,pitch:0,wind:0,snag:0,note:'',hit:0,splash:0}
 }
 export type Fisher=ReturnType<typeof fisher>
 type Input={roll:number,pitch:number,cast:number,accuracy:number,lift:boolean,held:boolean,turns:number}
@@ -33,7 +33,10 @@ export function step(f:Fisher,u:Input,dt:number,r:()=>number,phase:number,rain:b
   f.x=clamp(f.home+f.roll*745+(r()-.5)*220*(1-u.accuracy),100,1500)
   f.y=653-251*f.power;f.left=1
   f.id=shoal(r,f.lure,phase,rain,f.power,f.x)
-  f.size=Math.round((12+f.id*3)*(r()+.74+f.accuracy*.25)*(f.id===23?2:1))
+  f.size=Math.round((12+f.id*3)*(r()*.6+.5+f.accuracy*.8)*(f.id===23?2:1))
+  // Three empty casts bring a tiddler too small to snap the line, so nobody goes home with nothing.
+  f.tiddler=!f.count&&f.casts>3
+  if(f.tiddler){f.id=0;f.size=6}
   f.delay=1.6+r()*3.1-u.accuracy*.6;change('flight')
  }else if(f.state==='flight'&&f.age>.76){change('wait');f.splash=.7}
  else if(f.state==='wait'&&f.age>f.delay)change('bite')
@@ -44,6 +47,7 @@ export function step(f:Fisher,u:Input,dt:number,r:()=>number,phase:number,rain:b
   f.run=Math.sin(f.age*(1.48+f.id*.04)+f.id)
   const brace=clamp(-f.roll*f.run*3,-1,1),pull=Math.abs(f.run)
   f.stress=clamp(f.stress+u.turns*(.26+.21*pull-.18*brace+f.snag*.13)+dt*(.11*pull-.34))
+  if(f.tiddler)f.stress=Math.min(.9,f.stress)
   f.left=clamp(f.left+dt*.027*pull-u.turns*(1+.32*brace)/(2.2+f.size/45+f.snag))
   if(f.stress>=1||f.age>32){change('lost');f.note=f.stress>=1?'Line snapped':'Slipped away'}
   else if(!f.left){

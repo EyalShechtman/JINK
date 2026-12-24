@@ -64,3 +64,12 @@ test('tray tolerates delayed corrections and sparse input',()=>{
   assert.equal(s.stage,2);assert.equal(s.mistakes,0)
  }
 })
+test('the first night watch forgives a twitch but not a restless hand',()=>{
+ const watch=steady=>{
+  const s=Object.assign(create(),{active:true,stage:5})
+  for(let t=0;t<60*20&&s.stage===5;t++)advance(s,[{...idle,steady:steady(t)}],1/60)
+  return s.mistakes
+ }
+ assert.equal(watch(t=>t%60<6?.1:.6),0)
+ assert.ok(watch(()=>.2)>0)
+})

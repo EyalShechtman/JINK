@@ -5,6 +5,7 @@ import {animals,roundMotion} from '../remote/protocol.js'
 import {circle,polarity,sensor} from './sdk/motion'
 import {gesture,logo,meta} from './sdk/catalog'
 import {connect} from './sdk/link'
+import {cues} from './sdk/cue'
 import type {Animal,Control,Layout,Motion,EventFrame,Mode} from './sdk/types'
 
 const main=document.querySelector('main')!, form=document.querySelector('form')!
@@ -24,13 +25,14 @@ const send=(e:EventFrame)=>link.send(0,e)
 const has=(mode:Mode)=>layout?.modes.includes(mode)
 const rotated=()=>!!layout?.landscape&&innerHeight>innerWidth
 function center(){read=sensor();tracker.reset()}
-function tone(hz:number,duration:number){
-  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+const cue=cues()
+function tone(hz:number,duration:number,delay=0){
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay
   o.frequency.value=hz
-  g.gain.value=.28
+  g.gain.setValueAtTime(.28,t)
   g.gain.exponentialRampToValueAtTime(.001,t+duration)
   o.connect(g).connect(audio.destination)
-  o.start();o.stop(t+duration)
+  o.start(t);o.stop(t+duration)
 }
 async function wake(){
   try{if(!lock||lock.released) lock=await navigator.wakeLock.request('screen')}catch{}
@@ -227,12 +229,17 @@ function receive(_:number,e:EventFrame){
     else face.event(e.state)
   }
   if(e.type==='sound')tone(e.hz,e.duration)
-  if(e.type==='haptic'){
-    if(!navigator.vibrate?.(e.pattern))tone(115,.1)
+  if(e.type==='haptic'&&buzz(e.pattern)){
     main.classList.add('flash')
     clearTimeout(flash)
     flash=window.setTimeout(()=>main.classList.remove('flash'),100)
   }
+}
+// Vibrates, or plays the same rhythm where the phone cannot. Says whether the border may flash.
+function buzz(pattern:number[],border=true){
+  const {flash:lit,tones}=cue(pattern,performance.now(),!!navigator.vibrate?.(pattern),border)
+  for(const t of tones)tone(t.hz,t.duration,t.at)
+  return lit
 }
 form.onsubmit=e=>{
   e.preventDefault()
@@ -255,7 +262,8 @@ form.onsubmit=e=>{
   main.textContent='Finding the TV…'
   face?.stop()
   face=surface(main,pet.value as Animal,audio,(id,value)=>send({type:'custom',id,value}),
-    pattern=>receive(0,{type:'haptic',pattern:typeof pattern==='number'?[pattern]:pattern}),center,control)
+    // A phone screen draws its own answer to its own touches, so those never add a border flash.
+    pattern=>void buzz(typeof pattern==='number'?[pattern]:pattern,false),center,control)
   link=connect({role:'phone',code:value,secret:value===room?secret:undefined,name:nickname,animal:pet.value},seats=>{
     if(!seats.some(s=>!s.seat&&s.connected)){face.stop();layout=undefined;main.textContent='Waiting for the TV…'}
   },receive,(expired,reason)=>{

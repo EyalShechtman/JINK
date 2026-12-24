@@ -82,27 +82,30 @@ export default async function play({out,host,n,sample,wait,shot,phones,command,p
    await host.waitForFunction(()=>window.arcade.session.game.mode==='The Five Folds')
    await swing(23)
    const state=()=>host.evaluate(()=>window.arcade.session.game.duelState)
-   for(let i=0;i<12;i++){
+   for(let i=0;i<15;i++){
      if(i===0){await skip(1.35);await shot('master')}
      let d=await state()
      const sign=d.enemy%2?-1:1
      await swing(sign*23)
      d=await state()
      await skip(Math.max(0,2.6-d.level*.245-d.beat+Math.max(0,d.rest)-.22))
-     await sample(0,{alpha:0})
-     await host.waitForFunction(()=>Math.abs(window.arcade.session.game.tip.x)<.15)
+     // Hold the guard the strike asks for, sometimes leaning much too far.
+     const {ask}=await state()
+     await sample(0,{alpha:-ask*(i%2?60:23)})
+     await host.waitForFunction(ask=>ask?window.arcade.session.game.tip.x*ask>1:Math.abs(window.arcade.session.game.tip.x)<.15,ask)
      await skip(.27)
      if(!(await state()).open)throw Error('No opening '+JSON.stringify(await state()))
-     await swing(-sign*23)
+     await swing((ask||-sign)*23)
      await host.waitForFunction(i=>window.arcade.session.game.cuts>i,i)
      if(i===0)await shot('parry')
-     if(i===8)await shot('dragon')
+     if(i===10)await shot('dragon')
    }
    await host.waitForSelector('#overlay.results')
    await shot('folds')
    await tap(0,'again')
    await phones[0].waitForSelector('[data-id=origin]')
    assert.equal(await host.evaluate(()=>window.arcade.session.game.cuts),0)
+   assert.equal(await host.evaluate(()=>window.arcade.session.game.mode),'The Five Folds','A rematch keeps the mode')
  }
 }
 

@@ -1,10 +1,10 @@
 export const rules=['Draw at the bell','Wait for bell three','Red flag only','Hit the bottle']
 export const rivals=[
-  ['Pip the Polite','Mouse',920,'Cough'],
-  ['Doorstop Dot','Bear',810,'Slam'],
-  ['Whistle Kit','Cat',705,'Bird'],
-  ['Copper Tail','Fox',630,'Chime'],
-  ['Two Bells','Panda',565,'Double'],
+  ['Pip the Polite','Mouse',1250,'Cough'],
+  ['Doorstop Dot','Bear',1000,'Slam'],
+  ['Whistle Kit','Cat',820,'Bird'],
+  ['Copper Tail','Fox',680,'Chime'],
+  ['Two Bells','Panda',575,'Double'],
   ['Quick Clover','Rabbit',490,'Echo']
 ] as const
 export const foul=9001,miss=9000

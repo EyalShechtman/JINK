@@ -72,3 +72,24 @@ test('wobbling casts, delayed swing packets and reeling in either direction',()=
   }
  }
 })
+test('a better cast hooks a bigger fish of the same kind',()=>{
+ const size=accuracy=>{
+  let sum=0
+  for(let day=0;day<200;day++){
+   const f=fisher(800)
+   step(f,{...blank,cast:.66,accuracy},1/60,tide(day,1),1,false)
+   assert.ok(f.size>0)
+   sum+=f.size/(12+f.id*3)
+  }
+  return sum/200
+ }
+ assert.ok(size(1)>size(.5)*1.2&&size(.5)>size(0)*1.2)
+})
+test('a player who never eases off still lands a tiddler within five casts',()=>{
+ for(let day=0;day<20;day++){
+  const f=fisher(800)
+  for(let i=0;i<60*200&&(f.casts<5||f.state!=='ready');i++)
+   step(f,{...blank,cast:f.state==='ready'?.66:0,lift:true,turns:.2},1/60,tide(day,f.casts),day%3,false)
+  assert.ok(f.count>0,`day ${day}: ${f.count} fish, best ${f.best}`)
+ }
+})

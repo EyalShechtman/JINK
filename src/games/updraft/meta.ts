@@ -19,5 +19,6 @@ export default {
   ],
   "keys": "Arrows fly · Space flap · Shift tuck · M mode",
   "poster": "/media/updraft.jpg",
+  "scoring": 2,
   "video": "/media/updraft.mp4"
 } satisfies Meta

@@ -8,13 +8,13 @@ export function face(a:FaceAPI):Face{
  return {
   event(e){
    touch=!!e.touch;solo=!!e.solo;started=!!e.started;finish=!!e.finish;state=String(e.state);mode=+e.mode;lure=+e.lure;stress=+e.stress;left=+e.left;run=+e.run;book=!!e.book
-   if(e.bite){id=+e.id;pulses=signature(id);timer=0}
+   if(e.bite){id=+e.id;pulses=signature(id);timer=0;flash=pulses.reduce((a,b)=>a+b)/1000+.08}
   },
   frame(dt){
    t+=dt;flash=Math.max(0,flash-dt);timer-=dt
    if(pulses.length&&timer<=0){
     const len=pulses.shift()!
-    flash=len/1000+.08;timer=(len+(pulses.shift()||0))/1000
+    timer=(len+(pulses.shift()||0))/1000
     a.tone(550+id*34,len/500,.38,270)
    }
    const {ctx:c,width:w,height:h,buttons:b}=a,{box,dot,text,phone}=painter(c)

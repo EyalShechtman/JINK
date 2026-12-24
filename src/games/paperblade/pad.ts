@@ -3,11 +3,12 @@ export function face(a:FaceAPI):Face{
   const section=a.canvas.parentElement!.querySelector('section')!
   section.style.display='none'
   const hum=a.loop('triangle')
-  let time=0,flash=0,center=false,mode='Lantern Rush',active=false,previous=a.motion.q,wait=0,still=0
+  let time=0,flash=0,center=false,mode='Lantern Rush',prompt='',active=false,previous=a.motion.q,wait=0,still=0
   return {event(s){
     if(s.mode)mode=String(s.mode)
+    if(s.prompt!==undefined)prompt=String(s.prompt)
     if(s.active!==undefined)active=!!s.active
-    if(s.cut){flash=.19;a.noise(.12,.14);a.tone(950,.28,.18,155)}
+    if(s.cut){if(flash<-.15)flash=.19;a.noise(.12,.14);a.tone(950,.28,.18,155)}
   },dispose(){section.style.display=''},frame(dt){
     time+=dt;flash-=dt;wait+=dt
     const {width:w,height:h,ctx:c,buttons,motion:{q}}=a,u=Math.min(w,h)
@@ -51,13 +52,14 @@ export function face(a:FaceAPI):Face{
     rect(ink,x-u*.306,h*.072,u*.612,u*.105,18);text(mode,x,h*.072+u*.052,.069,gold)
     c.save();c.translate(x,h*.21+u*.03);c.rotate(Math.PI/4)
     rect(ink,-u*.047,-u*.047,u*.094,u*.094,4);rect(a.color,-u*.03,-u*.03,u*.06,u*.06,3);c.restore()
+    if(prompt){rect(ink,x-u*.42,h*.49,u*.84,u*.2,18);text(prompt,x,h*.49+u*.1,.125,gold)}
     if(!active){
       const dx=Math.sin(time*4)*u*.27
       c.save();c.translate(x+dx,h*.47);c.rotate(dx/u*2)
       rect(cream,-.04*u,-.085*u,u*.08,u*.17,8);rect(ink,-.031*u,-.07*u,.062*u,.118*u,4);c.restore()
       rect(ink,x-u*.42,h*.59,u*.84,u*.091,10);text('Short cuts  ·  Hold tight',x,h*.59+u*.046,.056)
-      if(mode==='Lantern Rush'){
-        rect('#b42727',x-u*.34,h*.71,u*.68,u*.115,18);text('The Five Folds',x,h*.71+u*.057,.064)
+      if(mode!=='Blade Duel'){
+        rect('#b42727',x-u*.34,h*.71,u*.68,u*.115,18);text(mode==='Lantern Rush'?'The Five Folds':'Lantern Rush',x,h*.71+u*.057,.064)
         a.zone('folds',x-u*.34,h*.71,u*.68,u*.115)
       }
     }

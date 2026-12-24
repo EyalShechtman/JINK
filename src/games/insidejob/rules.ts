@@ -12,7 +12,7 @@ export const clamp=(v:number,l=-1,h=1)=>Math.max(l,Math.min(h,v))
 export function create(job=0){
  return {job,stage:0,age:0,total:0,active:false,alarm:0,mistakes:0,progress:0,count:0,hold:0,
   x:0,y:0,vx:0,vy:0,tx:0,ty:0,detent:0,angle:0,gate:0,dir:1,near:false,ready:false,
-  lamp:true,pump:true,pressure:.5,signal:true,warning:0,pop:0,streak:0,clean:0,failed:false}
+  lamp:true,pump:true,pressure:.5,signal:true,warning:0,pop:0,streak:0,clean:0,calm:1,failed:false}
 }
 export type Safe=ReturnType<typeof create>
 export type Hand={angle:number,detent:number,x:number,y:number,shake:number,steady:number,down:boolean,tap:boolean,u:number,v:number}
@@ -23,7 +23,7 @@ export function path(job:number,round:number){
 }
 export function marks(s:Safe){
  const v=verb(s)
- return v===0?jobs[s.job].gates.length:v===2?7+s.job:v===3?5+s.job%3:v===4?9+s.job:v===5?5:1
+ return v===0?jobs[s.job].gates.length:v===2?7+s.job:v===3?5+s.job%3:v===4?5+2*s.job:v===5?5:1
 }
 export function advance(s:Safe,hands:Hand[],dt:number){
  const [a,b,light,pump]=hands,n=hands.length,v=verb(s),j=s.job
@@ -111,11 +111,13 @@ export function advance(s:Safe,hands:Hand[],dt:number){
   if(a.shake>.62&&velocity>1.8)fault(4)
   s.near=Math.abs(s.x-s.tx)<.165
   s.ready=s.near&&s.signal&&supported&&velocity<1.1
-  s.hold=clamp(s.hold+(s.ready?dt:-dt*1.5),0,4)
+  s.hold=clamp(s.hold+(s.ready?dt:-dt*.5),0,4)
   if(s.hold>3.25)win()
  }else{
   const seen=t%8>2
-  s.ready=!seen||a.steady>.38&&a.shake<.35
+  // Judge a moment, not one twitch, and be gentler on the first job.
+  s.calm+=(a.steady-s.calm)*(1-Math.exp(-dt*6))
+  s.ready=!seen||s.calm>(j?.36:.3)&&a.shake<.35
   if(seen&&!s.ready)fault(4)
   if(seen&&s.ready&&supported&&s.signal)s.hold+=dt
   if(s.hold>=5.55)win()

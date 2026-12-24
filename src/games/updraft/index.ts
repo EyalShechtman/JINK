@@ -12,7 +12,7 @@ export function mount(ctx:Context){
   const world=city(scene,ctx.random),planes=players.map((_,i)=>plane(i))
   const bits=art.pool(scene,ctx.random,180)
   ui.root.style.setProperty('--shade','.13')
-  let mode=n===2?1:0,time=0,started=false,modeKey=false,flapKey=false,send=-1
+  let mode=ctx.mode??(n===2?1:0),time=0,started=false,modeKey=false,flapKey=false,send=-1
   const wind=audio.loop(),rush=audio.loop()
   audio.theme([55,62,69,74,59,66,71,78],88)
   const hint=ui.label('',50,91,n>1?3:3.35)
@@ -104,7 +104,7 @@ export function mount(ctx:Context){
         const f=planes[i]
         return !!f.done===!!winner.done&&f.ring===winner.ring&&f.points===winner.points
       }).map(p=>p.seat)
-      ctx.finish({winnerSeats,title:winnerSeats.length>1?'Tie game':n>1?players[planes.indexOf(winner)].name+' wins':winner.landed?'Touchdown':winner.done?'Clear skies':'Time up',
+      ctx.finish({mode,winnerSeats,title:winnerSeats.length>1?'Tie game':n>1?players[planes.indexOf(winner)].name+' wins':winner.landed?'Touchdown':winner.done?'Clear skies':'Time up',
         scores:Object.fromEntries(players.map((p,i)=>{
           const {ring,mail,points}=planes[i],pts=Math.round(points)
           const progress=mode===1?ring+(ring===1?' ring':' rings'):mode===0?mail+' delivered':''

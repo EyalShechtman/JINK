@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rank,elevation,holster,offset,foul,miss} from '../../src/games/standoff/rules.ts'
+import {rivals,rank,elevation,holster,offset,foul,miss} from '../../src/games/standoff/rules.ts'
 function arm(){
  const h=holster()
  for(let t=0;t<500;t+=33)h.sample(-60,t)
@@ -40,4 +40,9 @@ test('the slow pair ties in elimination even with a clear first place',()=>{
  const times=[211,540,556].map((time,index)=>({time,index,rate:17}))
  assert.equal(rank(times,true).index,-1)
  assert.equal(rank(times,false).index,0)
+})
+test('the first rival waits for a newcomer and each later one is quicker',()=>{
+ const times=rivals.map(r=>r[2])
+ assert.ok(times[0]>=1200)
+ for(let i=1;i<times.length;i++)assert.ok(times[i]<times[i-1])
 })

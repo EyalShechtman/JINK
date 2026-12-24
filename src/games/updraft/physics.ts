@@ -39,6 +39,9 @@ for(let j=-2;j<=18;j++)for(const side of [-1,1])for(let k=0;k<5;k++){
   if(k===1&&j>0&&j%4===0&&side===1)letters.push({x:x-22,z,y:36+j*1.8})
   if(k===0&&j%3===1)thermals.push({x:side*13,z:z-15,y:0})
 }
+// Per second left on the clock. Loitering to skim earns at most 56 a second, but arriving at a mailbox
+// with full whoosh earns up to 2,000 more, so a daring flight can beat a slightly quicker plain one.
+const early=(time:number)=>Math.max(0,180-time)*60
 export const landing={x:0,y:12,z:-780}
 export const rings=Array.from({length:18},(_,i)=>({x:Math.sin(i*.95)*11,y:39-i*1.4+Math.sin(i*1.35)*4,z:-38-i*40}))
 export const distance=(p:Point,q:Point)=>Math.hypot(p.x-q.x,p.z-q.z)
@@ -87,7 +90,7 @@ export function journey(p:Plane,u:Controls,dt:number,mode:number,time:number){
   if(mode===1){
     if(range(p,rings[p.ring])<8.5){
       p.ring++;p.points+=250*p.whoosh;p.v=Math.min(36,p.v+2)
-      if(p.ring===rings.length){p.done=time;p.points+=Math.max(0,180-time)*20}
+      if(p.ring===rings.length){p.done=time;p.points+=early(time)}
     }
   }else{
     if(!mode)boxes.forEach((a,i)=>{
@@ -96,7 +99,7 @@ export function journey(p:Plane,u:Controls,dt:number,mode:number,time:number){
     if(distance(p,landing)<16&&p.y<=landing.y+2){
       p.y=landing.y+1
       if(mode===2||p.mail===boxes.length){
-        p.landed=true;p.done=time;p.points+=1800
+        p.landed=true;p.done=time;p.points+=1800+(mode===2?0:early(time))
       }
     }
   }

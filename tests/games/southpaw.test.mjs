@@ -72,3 +72,13 @@ test('hit stop releases while the referee counts',()=>{
   assert.equal(m.state.freeze,0)
   assert.equal(m.f[1].hurt,0)
 })
+test('a Bag rematch waits for a punch, and can go back to the fight',()=>{
+  const m=match(false,true)
+  assert.deepEqual([m.state.bag,m.state.phase,m.state.left],[true,'practice',60])
+  for(let i=0;i<60;i++)m.step(1/60,[input(i===30?0:-1)])
+  assert.deepEqual([m.state.bag,m.state.phase],[true,'fight'])
+  const n=match(false,true);n.box()
+  assert.deepEqual([n.state.bag,n.state.phase,n.state.left],[false,'practice',45])
+  for(let i=0;i<60;i++)n.step(1/60,[input(i===30?0:-1)])
+  assert.deepEqual([n.state.bag,n.state.phase],[false,'fight'])
+})

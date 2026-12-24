@@ -245,7 +245,8 @@ export function landing(c:Pen,f:Fisher,x:number,solo:boolean,reduced:boolean,qui
    c.rotate(Math.PI/8);box(-3,r*.72,6,18,j%2?ivory:'#fff2cf80',3)
   }
  }
- const k=(solo?1.42:.655)*(.52+.48*jump)
+ // The same species is drawn larger when it is a big one.
+ const k=(solo?1.42:.655)*(.52+.48*jump)*clamp(.7+.25*f.size/(12+f.id*3),.8,1.2)
  c.scale(1,1-.17*Math.cos(flop*21)*Math.exp(-flop*4)*jump)
  sticker(c,f.id,0,4,k,false,reduced?0:a)
  c.restore()
