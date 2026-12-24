@@ -10,6 +10,12 @@ const optional = f => x=>x===undefined || f(x)
 const id = x=>typeof x==='string' && /^[a-zA-Z][\w-]{0,23}$/.test(x) && !Object.hasOwn(Object.prototype,x)
 const rgb = x=>typeof x==='string' && /^#[a-f\d]{6}$/i.test(x)
 const text = x=>string(x,120)
+// Rounding also pulls a unit value like 1.0000000000000002 back inside the bounds below.
+export function roundMotion(values) {
+  const round = n=>Math.round(n*10000)/10000
+  return Object.fromEntries(Object.entries(values).map(([k,v])=>[k,
+    typeof v==='number' ? round(v) : Array.isArray(v) ? v.map(round) : v]))
+}
 export function validMotion(p) {
   return p?.type==='motion' && Number.isSafeInteger(p.seq) && p.seq>0 &&
     Object.keys(p).every(k=>k==='type'||k==='seq'||(

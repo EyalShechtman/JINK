@@ -74,7 +74,10 @@ try{
     for(const [i,p] of phones.entries())await p.screenshot({path:out+'/'+name+'-'+n+'-pad'+i+'.png'})
   }
   async function start(){
-    if(n)await tap(0,'start');else await host.click('#try')
+    if(n)await tap(0,'start');else{
+      await host.click('#try')
+      await host.click('#start')
+    }
     await host.waitForFunction(()=>!!window.arcade.session)
     await wait(350)
   }
@@ -186,8 +189,11 @@ try{
         await phones[0].getByText(/Scan the Court/).waitFor()
         await host.getByText('‹ Arcade').click()
         await host.waitForFunction(n=>document.querySelectorAll('#chips span').length===n,n)
-        assert.equal(await host.locator('aside strong').innerText(),url.split('#')[1].slice(0,4))
+        assert.equal(await host.locator('#join').count(),0)
         await Promise.all(phones.map(p=>p.waitForSelector('[data-id=select]')))
+        await host.locator('a[href="/'+slug+'/"]').click()
+        await host.waitForFunction(n=>document.querySelectorAll('#join #chips span').length===n,n)
+        assert.equal(await host.locator('#join .more strong').innerText(),url.split('#')[1].slice(0,4))
       }
     }
   }

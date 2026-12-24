@@ -18,12 +18,22 @@ export default {
     } catch {
       console.error('replay cleanup failed')
     }
+    try {
+      const cutoff = new Date(Date.now() - 90 * 86400_000).toISOString().slice(0, 10)
+      await env.REPLAYS.prepare('DELETE FROM plays WHERE day < ?').bind(cutoff).run()
+    } catch {
+      console.error('play cleanup failed')
+    }
   },
 
   fetch(request, env) {
     const url = new URL(request.url)
     if (url.pathname === '/replay') return upload(request, url, env).catch(() => {
       console.error('replay upload failed')
+      return status(503)
+    })
+    if (url.pathname === '/play') return savePlay(request, url, env).catch(() => {
+      console.error('play save failed')
       return status(503)
     })
     const match = url.pathname === '/match'
@@ -498,6 +508,48 @@ async function upload(request, url, env) {
     'INSERT INTO parts(session, part, data, samples, swings, hits, misses) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(session, part) DO NOTHING'
   ).bind(id, +index, data, samples, swings, hits, misses).run()
   if (result.meta.changes) console.log('replay counts', { samples, swings, hits, misses })
+  return status(204)
+}
+
+// Most players each arcade game takes. tests/plays.mjs compares this with src/games.
+const playGames = { dustup: 8, hairpin: 4, insidejob: 4, kitearrow: 4, lasttrain: 2, nightcatch: 4, nightlanes: 4,
+  paperblade: 2, skylinks: 4, southpaw: 2, standoff: 4, tilthouse: 4, updraft: 2 }
+const whole = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max
+const playFields = {
+  game: v => typeof v === 'string' && Object.hasOwn(playGames, v),
+  mode: ['arcade', 'night'],
+  players: n => whole(n, 1, 8),
+  input: ['phone', 'keyboard'],
+  seconds: n => whole(n, 0, 86400),
+  finished: boolean,
+  score: n => n === null || whole(n, -1e6, 1e6),
+}
+const maxPlay = 512
+
+async function savePlay(request, url, env) {
+  if (request.method !== 'POST') return status(405)
+  const headers = request.headers
+  if (headers.get('Origin') !== url.origin) return status(403)
+  if (url.search) return status(400)
+  if (headers.get('Content-Type') !== 'application/json' || headers.has('Content-Encoding')) return status(415)
+  if (Number(headers.get('Content-Length')) > maxPlay) return status(413)
+  if (headers.get('DNT') === '1' || headers.get('Sec-GPC') === '1') return status(204)
+  // The address only keys the limiter. It is never stored or logged.
+  if (!(await env.PLAYS.limit({ key: headers.get('CF-Connecting-IP') || 'local' })).success) return status(429)
+  const decoder = new TextDecoder()
+  let text = '', size = 0
+  for await (const chunk of request.body ?? []) {
+    if ((size += chunk.length) > maxPlay) return status(413)
+    text += decoder.decode(chunk, { stream: true })
+  }
+  const play = parse(text)
+  if (!play || typeof play !== 'object' || Object.keys(play).length !== Object.keys(playFields).length ||
+    !validFields(playFields, play)) return status(400)
+  const { game, mode, players, input, seconds, finished, score } = play
+  if (players > playGames[game] || (input === 'keyboard' && players > 1) || finished === (score === null)) return status(400)
+  // Only the day is kept, so a line cannot be matched to a visit.
+  await env.REPLAYS.prepare('INSERT INTO plays(day, game, mode, players, input, seconds, finished, score) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(new Date().toISOString().slice(0, 10), game, mode, players, input, seconds, +finished, score).run()
   return status(204)
 }
 
