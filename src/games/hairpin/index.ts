@@ -49,7 +49,7 @@ export function mount(ctx:Context){
   const engine=audio.loop(),tyres=audio.loop()
   audio.theme([40,52,59,62,47,55,59,64],132)
   const hud=players.map((p,i)=>{
-    p.layout({slug:'hairpin',playerColor:p.color,bare:true,landscape:true,modes:['wheel','jolt','flick'],
+    p.layout({slug:'hairpin',playerColor:p.color,bare:true,landscape:true,modes:['wheel','flick'],
       controls:[{id:'stop',kind:'button',label:'Brake'},{id:'throttle',kind:'button',label:'Go'},
         {id:'boost',kind:'button',label:'Boost'},{id:'pauseGame',kind:'button',label:'Pause'}]})
     const divider=document.createElement('div')
@@ -81,7 +81,7 @@ export function mount(ctx:Context){
       return {wheel:p.seat?p.input.wheel:kb.axis('ArrowLeft','ArrowRight')*.78,
         gas:p.seat?b.gas?.down?1-.67*Math.max(0,b.gas.y):Number(!!b.throttle?.down):Number(kb.keys.has('ArrowUp')||kb.mouse.down),
         brake:!!(b.stop?.down||running&&(b.mode?.down||b.course?.down)||kb.keys.has('Space')||kb.keys.has('ArrowDown')),
-        push:pressed(p,'push')||pressed(p,'boost')||p.events.some(e=>e.type==='flick'&&e.direction[2]<-.35)||p.input.jolt>.63&&p.input.jolt<1||kb.keys.has('KeyB')}
+        push:pressed(p,'push')||pressed(p,'boost')||p.events.some(e=>e.type==='flick'&&e.direction[2]<-.35)||kb.keys.has('KeyB')}
     })
     if(!running&&inputs.some(u=>u.gas)){
       running=true;audio.tone(392,.38,.09,784)

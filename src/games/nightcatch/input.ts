@@ -24,7 +24,7 @@ export function grip(ctx:Context,p:Player){
     lift ||= strike&&!fast || v.pitch-lastPitch>.17
     lastPitch=v.pitch
     fast=strike
-    if(held||strike)peak=Math.max(peak,v.wind,v.jolt)
+    if(held||strike)peak=Math.max(peak,v.wind)
     for(const e of p.events){
       if(e.type==='control'){
         if(e.id==='spool'){
@@ -37,7 +37,7 @@ export function grip(ctx:Context,p:Player){
       }
     }
     let cast=0,accuracy=0
-    if(armed&&!held&&t-release<.5&&(t-last<.46||t-release>.15||!p.seat)){
+    if(armed&&!held&&t-release<.5&&(t-last<.46||t-release>.25||!p.seat)){
       cast=t-last<.46?power:peak||.66
       accuracy=Math.max(0,1-Math.abs(release-last+.05)*2.5)
       armed=false;peak=0

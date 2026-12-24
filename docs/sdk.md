@@ -76,7 +76,7 @@ p.haptic([18,36,22])
 | wheel | wheel ±1, clockwise positive, dead zone about 2 degrees, full around 80 degrees. |
 | pointer | x/y normalized ±1, right/down positive. Aim at the center and recentre. One Euro smoothing and slow small-angle yaw correction at rest. |
 | orientation | q as [x,y,z,w] in calibrated device space. Use quaternion.fromArray and multiply by your prop grip offset. |
-| swing, flick | live wind 0–1 and spin ±1. Stroke events have type, onset in phone milliseconds, duration in ms, peak activity (max of acceleration in m/s² and angular speed in degrees/s divided by 33), adaptive power 0–1, spin and direction [right,top,out of glass] in the screen frame. Flick selects short strokes under 270 ms. Requesting both can deliver both. |
+| swing, flick | live wind 0–1 and spin ±1. Stroke events have type, onset in phone milliseconds, duration in ms, peak activity (max of acceleration in m/s² and angular speed in degrees/s divided by 33), adaptive power 0–1, spin and direction [right,top,out of glass] in the screen frame. Acceleration is corrected on iPhones, which report it reversed. Wind-up, hit and follow-through make one event. The next needs a brief lull or 450 ms, and moves far weaker than the last few are skipped for about two seconds. Flick selects short strokes under 270 ms. Requesting both can deliver both. |
 | dial | accumulated clockwise radians in dial, signed detent index at 24 per turn. |
 | steady, jolt, shake | matching scalar 0–1. Steady is high at rest, jolt is instantaneous, shake is smoothed. |
 | reelCircle | reel in signed turns of the tilt vector. Clockwise positive. |
@@ -108,7 +108,7 @@ node tools/play.mjs video tilthouse --port 4300 --frames 360 --width 1280 --heig
 
 Chromium comes from the Mac Playwright cache or CHROMIUM. Video needs ffmpeg. Output is under $PANE_SCRATCH_DIR/<slug> or .pane/scratch/<slug>. Override the parent with --out. Never publish the lobby QR capture.
 
-The harness starts the site and relay, pairs separate phone contexts, captures lobby and presses Play. Phone 2 types the code. Others use the QR URL. With zero phones it starts keyboard mode. Add --no-sensors for touch fallback or --hub to aim and select a game with the first phone. check also measures 120 animation frames, checks browser errors and compares GL resource counts across three remounts. This is a smoke test. Assert actual game behavior yourself.
+The harness starts the site and relay, pairs separate phone contexts, captures lobby and presses Play. Phone 2 types the code. Others use the QR URL. With zero phones it starts keyboard mode. Add --no-sensors for touch fallback, --iphone to send acceleration with the sign iPhones use, or --hub to aim and select a game with the first phone. check also measures 120 animation frames, checks browser errors and compares GL resource counts across three remounts. This is a smoke test. Assert actual game behavior yourself.
 
 ```js
 // play.script.mjs, entered after mount

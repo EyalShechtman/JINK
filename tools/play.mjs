@@ -34,16 +34,20 @@ try{
     p.setDefaultTimeout(10000)
     p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
     p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon')){errors.push(m.text());console.error(m.location().url.split('#')[0],m.text().slice(0,200))}})
-    if(phone&&!args.includes('--no-sensors'))await p.addInitScript(()=>{
+    if(phone&&!args.includes('--no-sensors'))await p.addInitScript(iphone=>{
       let current={alpha:0,beta:0,gamma:0}
       window.sample=(data={})=>{
         const {a=[0,0,0],g=[0,0,0],...pose}=data
         Object.assign(current,pose)
         window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',current))
-        window.dispatchEvent(new DeviceMotionEvent('devicemotion',{acceleration:{x:a[0],y:a[1],z:a[2]},rotationRate:{alpha:g[0],beta:g[1],gamma:g[2]},interval:16}))
+        const [b,c]=[current.beta,current.gamma].map(v=>v*Math.PI/180)
+        // iPhones report every acceleration with the opposite sign.
+        const axes=v=>{const [x,y,z]=v.map(n=>iphone?-n:n);return {x,y,z}}
+        const up=[-Math.cos(b)*Math.sin(c),Math.sin(b),Math.cos(b)*Math.cos(c)]
+        window.dispatchEvent(new DeviceMotionEvent('devicemotion',{acceleration:axes(a),accelerationIncludingGravity:axes(a.map((v,i)=>v+9.81*up[i])),rotationRate:{alpha:g[0],beta:g[1],gamma:g[2]},interval:16}))
       }
       setInterval(()=>window.sample(),16)
-    })
+    },args.includes('--iphone'))
     return p
   }
   const host=await page(+opt('width',1440),+opt('height',900)),phones=[]
