@@ -1,11 +1,13 @@
 import * as T from 'three'
 import {Vector3 as V,Quaternion as Q} from 'three'
 import {disposeTree,type Context} from '../../sdk'
-import {describeCut,pose,sweep,grip,split,phrase,crossing,direction,exchange} from './physics'
+import {describeCut,pose,sweep,grip,split,phrase,crossing,direction,exchange,braced,settled} from './physics'
 import {dojo,fighter,paper,washi,sword,setSword} from './art'
 const rush='Lantern Rush',folds='The Five Folds',duel='Blade Duel'
 const lessons=['Catch the blade upright','Lean against the slant','Follow the counter arrow','Parry just before impact','Read the changing guard']
 const names=['Fox','Heron','Tiger','Hare','Paper Dragon']
+// A parry needs a blade that has nearly stopped, so waving through the strike does not count.
+const still=1.7,slice=2.5
 const gold='#ffc353',cream='#fff1cc',ink='#15172e'
 export function mount(ctx:Context){
   const {players,keyboard,audio,ui,reduced}=ctx,{scene,draw}=dojo(ctx)
@@ -24,7 +26,7 @@ export function mount(ctx:Context){
     const trail:V[]=[]
     const avatar=mode===duel?fighter(scene,i,p.color):undefined
     const body=avatar?.root??new T.Group()
-    return {p,i,body,avatar,blade,trail,last:pose(new Q()),age:0,cool:0,guardAge:2,wins:0,posture:4,lunge:0,init:false}
+    return {p,i,body,avatar,blade,trail,last:pose(new Q()),age:0,cool:0,guardAge:2,set:0,wins:0,posture:4,lunge:0,init:false}
   })
   function spawn(kind:string,x:number,y:number,mark:number|null=null){
     const shells=paper(kind,level),obj=washi(shells.flat())
@@ -110,7 +112,7 @@ export function mount(ctx:Context){
     const bladeLine=(a:typeof f)=>new V(0,1,0).applyQuaternion(a.blade.quaternion)
     const forward=bladeLine(f),guard=bladeLine(other)
     const clash=crossing(f.blade.position,f.blade.position.clone().addScaledVector(forward,4.4),other.blade.position,other.blade.position.clone().addScaledVector(guard,4.4))
-    const verdict=exchange(forward,clash?guard:forward,s.speed,s.edge,other.guardAge)
+    const verdict=exchange(forward,clash?guard:forward,s.speed,s.edge,other.set<settled?1:other.guardAge)
     if(verdict==='miss')return
     f.cool=.51;f.lunge=.32;burst(new V(0,.1,0))
     const victim=verdict==='perfect'?f:other
@@ -136,7 +138,7 @@ export function mount(ctx:Context){
       q.setFromUnitVectors(pose(new Q()).axis,axis)
     }
     const current=pose(q)
-    f.cool-=dt;f.age+=dt;f.guardAge+=dt;f.lunge=Math.max(0,f.lunge-dt)
+    f.cool-=dt;f.age+=dt;f.guardAge+=dt;f.set+=dt;f.lunge=Math.max(0,f.lunge-dt)
     if(mode===duel){
       const side=i?-1:1
       f.body.position.set(-side*(3.35-f.lunge*3),-1.28+.08*Math.sin(ctx.now()*4+i),0)
@@ -156,12 +158,13 @@ export function mount(ctx:Context){
     f.age=0;f.last=current
     if(!p.seat&&!keyboard.mouse.down)return
     if(s.speed>1.4)f.guardAge=0
+    if(s.speed>still)f.set=0
     if(s.speed<1.35)return
     if(s.edge<.27){say('Turn the edge',.45);return}
     if(f.cool<=0)audio.tone(280,.11,.028,72,'triangle')
     if(!active){active=true;sync()}
     if(mode===duel){duelHit(f,s);return}
-    if(mode===folds&&!open)return
+    if(mode===folds&&(!open||s.speed<slice))return
     for(const k of [...targets]){
       const plane=s.contact(k.obj.position,k.kind==='master'?1:.79)
       if(!plane)continue
@@ -220,7 +223,9 @@ export function mount(ctx:Context){
     if(period-beat<.32)audio.intensity(0)
     if(beat<period)return
     const f=fighters[0]
-    if(crossing(grip,f.last.tip,enemySword.position,center.addScaledVector(axis,2))){
+    const crossed=crossing(grip,f.last.tip,enemySword.position,center.addScaledVector(axis,2))
+    const against=braced(f.last.axis,side,slant,1)
+    if(crossed&&braced(f.last.axis,side,slant,f.set)){
       const clean=f.guardAge<.32
       if(clean){perfect++;slow=1.15}
       open=clean?2.25:1.25;beat=0;flash=.29
@@ -230,7 +235,7 @@ export function mount(ctx:Context){
     }else{
       health--;beat=0;burst(new V());f.p.haptic(40)
       if(!health)finish('Folded by '+names[level])
-      else say('Cross their blade')
+      else say(crossed&&against?'Hold still to parry':'Cross their blade')
     }
   }
   function tag(s:string,x:number,y:number,size=32,col=cream){
@@ -311,7 +316,7 @@ export function mount(ctx:Context){
         tag((level+1)+' / 5    '+names[level]+'    '+enemy,255,61)
         tag('Guard    '+health,1220,61,35,gold)
         if(active&&rest<=0){
-          tag(open>0?'Cut now':beat>2.25-level*.245?'Cross now!':lessons[level],800,121,31,gold)
+          tag(open>0?'Cut now':beat>2-level*.245?'Cross and hold!':lessons[level],800,121,31,gold)
           c.fillStyle=ink;c.fillRect(606,157,388,10)
           c.fillStyle=open?gold:'#ed4327';c.fillRect(606,157,388*(open?Math.min(1,open/1.25):beat/(2.6-level*.245)),10)
         }

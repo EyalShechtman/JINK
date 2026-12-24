@@ -4,7 +4,7 @@ import {gesture} from '../../sdk/catalog'
 import {course,feet} from './course'
 import {warm} from '../nightlanes/warm'
 import {ribbon} from '../nightlanes/ribbon'
-import {choose,clubs,daily,distance,floor,holes,move,ranges,start,strike} from './physics'
+import {carry,choose,clubs,daily,distance,floor,holes,move,ranges,start,strike,tees} from './physics'
 import {address,angle,clamp} from './swing'
 
 export function mount(ctx:Context){
@@ -65,7 +65,7 @@ export function mount(ctx:Context){
   type Lane=typeof lanes[number]
   const active=(a:Lane)=>!a.done&&(rush()||turn===a.i)
   function setup(a:Lane){
-    a.origin={...a.b};a.club=choose(distance(a.b,hole));a.line=Math.atan2(holes[hole].x-a.b.x,holes[hole].length-a.b.z);a.offset=a.p.input.x;a.aim=0
+    a.origin={...a.b};a.club=a.b.z?choose(distance(a.b,hole)):tees[hole][0];a.line=Math.atan2(holes[hole].x-a.b.x,holes[hole].length-a.b.z);a.offset=a.p.input.x;a.aim=0
     a.held=false;a.clock=0;a.age=0;a.flying=a.landed=false;a.wait=0
     a.p.face({reset:true})
   }
@@ -116,7 +116,7 @@ export function mount(ctx:Context){
     const shape=Math.abs(face)<.065?' and square':face<0?' draw':' fade'
     a.report=pace+shape+'  ·  '+Math.round(power*100)+'%'
     a.released=!a.p.buttons.hold?.down;a.flying=true;a.age=0;a.held=false;a.shots++;a.total++;locked=true;fly=0
-    strike(a.b,a.club,a.line,power,face)
+    strike(a.b,a.club,a.line,carry(hole,a.club,power,!a.b.z),face)
     a.p.haptic([18,28,8]);a.p.face({hit:true})
     audio.hit(.42+power*.5);audio.tone(a.club?680:930,.14,.09,325,'triangle')
     if(!reduced)bits.burst(a.ball.position,11,0xa1d643,2)

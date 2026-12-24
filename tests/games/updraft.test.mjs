@@ -60,3 +60,17 @@ test('holding tuck against the river cannot generate speed',()=>{
   for(let i=0;i<120;i++)journey(f,{...level,tuck:true},1/60,2,1)
   assert.ok(f.v<17&&f.y===1)
 })
+test('the same delivery scores more when it lands sooner',()=>{
+  for(const [mode,ring] of [[0,0],[1,rings.length-1]]){
+    const finish=time=>{
+      const p=plane()
+      Object.assign(p,mode?{...rings.at(-1),ring}:{...landing,mail:boxes.length})
+      journey(p,level,1/60,mode,time)
+      assert.equal(p.done,time)
+      return p.points
+    }
+    assert.ok(finish(40)>finish(60)&&finish(60)>finish(110)&&finish(200)>=0)
+    // Skimming earns 56 a second at most, less than the clock takes away.
+    assert.ok(finish(40)-finish(41)>56)
+  }
+})

@@ -72,3 +72,16 @@ test('wobbling casts, delayed swing packets and reeling in either direction',()=
   }
  }
 })
+test('a better cast hooks a bigger fish of the same kind',()=>{
+ const size=accuracy=>{
+  let sum=0
+  for(let day=0;day<200;day++){
+   const f=fisher(800)
+   step(f,{...blank,cast:.66,accuracy},1/60,tide(day,1),1,false)
+   assert.ok(f.size>0)
+   sum+=f.size/(12+f.id*3)
+  }
+  return sum/200
+ }
+ assert.ok(size(1)>size(.5)*1.2&&size(.5)>size(0)*1.2)
+})

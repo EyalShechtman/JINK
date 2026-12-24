@@ -36,3 +36,10 @@ test('a neutral wheel cannot beat the sprinter by holding Go',()=>{
   for(let t=1;t<=60*150;t++)race(cars,[gas],0,t/60,1/60)
   assert.ok(cars[0].rank>1)
 })
+test('a car that never steers ends in the bottom half of every course',()=>{
+  for(const r of lengths.keys()){
+    const cars=Array.from({length:6},(_,i)=>car(i))
+    for(let t=1;t<=60*180;t++)race(cars,[gas],r,t/60,1/60)
+    assert.ok(cars[0].rank>=4,`course ${r}: ${cars[0].rank}`)
+  }
+})

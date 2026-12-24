@@ -5,6 +5,7 @@ import {animals,roundMotion} from '../remote/protocol.js'
 import {circle,sensor} from './sdk/motion'
 import {gesture,logo,meta} from './sdk/catalog'
 import {connect} from './sdk/link'
+import {cues} from './sdk/cue'
 import type {Animal,Control,Layout,Motion,EventFrame,Mode} from './sdk/types'
 
 const main=document.querySelector('main')!, form=document.querySelector('form')!
@@ -24,13 +25,14 @@ const send=(e:EventFrame)=>link.send(0,e)
 const has=(mode:Mode)=>layout?.modes.includes(mode)
 const rotated=()=>!!layout?.landscape&&innerHeight>innerWidth
 function center(){read=sensor();tracker.reset()}
-function tone(hz:number,duration:number){
-  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+const cue=cues()
+function tone(hz:number,duration:number,delay=0){
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay
   o.frequency.value=hz
-  g.gain.value=.28
+  g.gain.setValueAtTime(.28,t)
   g.gain.exponentialRampToValueAtTime(.001,t+duration)
   o.connect(g).connect(audio.destination)
-  o.start();o.stop(t+duration)
+  o.start(t);o.stop(t+duration)
 }
 async function wake(){
   try{if(!lock||lock.released) lock=await navigator.wakeLock.request('screen')}catch{}
@@ -226,10 +228,13 @@ function receive(_:number,e:EventFrame){
   }
   if(e.type==='sound')tone(e.hz,e.duration)
   if(e.type==='haptic'){
-    if(!navigator.vibrate?.(e.pattern))tone(115,.1)
-    main.classList.add('flash')
-    clearTimeout(flash)
-    flash=window.setTimeout(()=>main.classList.remove('flash'),100)
+    const {flash:lit,tones}=cue(e.pattern,performance.now(),!!navigator.vibrate?.(e.pattern))
+    for(const t of tones)tone(t.hz,t.duration,t.at)
+    if(lit){
+      main.classList.add('flash')
+      clearTimeout(flash)
+      flash=window.setTimeout(()=>main.classList.remove('flash'),100)
+    }
   }
 }
 form.onsubmit=e=>{

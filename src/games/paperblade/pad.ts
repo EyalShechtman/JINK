@@ -7,7 +7,7 @@ export function face(a:FaceAPI):Face{
   return {event(s){
     if(s.mode)mode=String(s.mode)
     if(s.active!==undefined)active=!!s.active
-    if(s.cut){flash=.19;a.noise(.12,.14);a.tone(950,.28,.18,155)}
+    if(s.cut){if(flash<-.15)flash=.19;a.noise(.12,.14);a.tone(950,.28,.18,155)}
   },dispose(){section.style.display=''},frame(dt){
     time+=dt;flash-=dt;wait+=dt
     const {width:w,height:h,ctx:c,buttons,motion:{q}}=a,u=Math.min(w,h)

@@ -35,11 +35,16 @@ export function arena(humans:number,random:()=>number){
     order.forEach((t,i)=>t.score+=[5,3,2,1][i]||0)
     phase=mode===2?'done':'break';time=4
   }
+  const lapse=cars.map(()=>0)
   function ai(t:Racer):Input{
     const targets=cars.filter(c=>c!==t&&!c.fall&&!c.bird)
     const dist=(c:{x:number,z:number})=>Math.hypot(c.x-t.x,c.z-t.z)
     const predicted=tile(t.x+t.vx*.38,t.z+t.vz*.38)
-    const edge=predicted<0||panels[predicted].fall||panels[predicted].warn
+    const danger=predicted<0||panels[predicted].fall||panels[predicted].warn
+    // Computer drivers mostly drive on into danger, and only now and then catch it in time.
+    if(danger&&lapse[t.i]<=0&&random()<.6)lapse[t.i]=2
+    lapse[t.i]-=1/60
+    const edge=danger&&lapse[t.i]<=0
     let goal=targets.sort((a,b)=>dist(a)-dist(b))[0] as {x:number,z:number}|undefined
     if(!mode&&goal&&dist(goal)<1.8){
       const angle=t.i*1.6+time*.75
@@ -49,7 +54,9 @@ export function arena(humans:number,random:()=>number){
     if(mode===2)goal=spots.filter((_,i)=>panels[i].paint!==t.i&&!panels[i].fall).sort((a,b)=>dist(a)-dist(b))[0]
     if(!goal||edge)goal=spots[31]
     const d=Math.max(.3,dist(goal))
-    return {x:(goal.x-t.x)/d,z:(goal.z-t.z)/d,dash:!edge&&d>2&&d<5&&random()<.018,hop:!!edge&&random()<.02,brake:false}
+    // They drive at less than full stick, and ease off again when they hunt the crown.
+    const m=mode===1?.48:.8
+    return {x:m*(goal.x-t.x)/d,z:m*(goal.z-t.z)/d,dash:!edge&&d>2&&d<5&&random()<(mode===1?.006:.018),hop:!!edge&&random()<.02,brake:false}
   }
   function paint(t:Racer,r:number){
     for(const [i,s] of spots.entries())if(Math.hypot(s.x-t.x,s.z-t.z)<r&&!panels[i].fall)panels[i].paint=t.i

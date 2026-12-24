@@ -22,7 +22,7 @@ export function run(mod:Module,root:HTMLElement,meta:Meta,players:Player[],finis
   seed=Number(new URLSearchParams(location.search).get('seed')??42),clock=()=>performance.now()){
   const controller=new AbortController(),signal=controller.signal
   const screen=display(root),audio=mixer(),ui=hud(root)
-  const key='jink-best-'+meta.slug
+  const key='jink-best-'+meta.slug+(meta.scoring?'-'+meta.scoring:'')
   let elapsed=0,previous=clock(),acc=0,paused=false,done=false,frame=0
   let stepping=false
   const best=()=>Number(localStorage.getItem(key))||0

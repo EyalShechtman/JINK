@@ -19,5 +19,6 @@ export default {
   ],
   "keys": "Space to cast and strike · Hold to reel · Arrows lean",
   "poster": "/media/nightcatch.jpg",
+  "scoring": 2,
   "video": "/media/nightcatch.mp4"
 } satisfies Meta

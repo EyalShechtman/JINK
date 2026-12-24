@@ -7,7 +7,7 @@ import {path,roles,jobs,names,clamp} from './rules'
 export function face(a:FaceAPI):Face{
  const d=dial()
  let echo=0
- let e:FaceState={v:0,role:0,job:0,angle:0,gate:4,dir:1,count:0,hold:0,n:1},prev=0,flash=0,mode=2,t=0,sync=0
+ let e:FaceState={v:0,role:0,job:0,angle:0,gate:4,dir:1,count:0,hold:0,n:1},prev=0,flash=0,rim=0,quiet=0,gate=0,mode=2,t=0,sync=0
  const held=new Set<string>()
  function press(id:string){
   const down=!!a.buttons[id]?.down,edge=down&&!held.has(id)
@@ -34,7 +34,11 @@ export function face(a:FaceAPI):Face{
    const step=Math.round(angle),dist=distance(step,+e.gate),click=v===0&&role===0
    if(prev!==step&&click){
     if(mode!==1){a.noise(.024,.13);a.tone(dist===0?1460:dist===1?920:770,dist===0?.16:.065,.3,dist===0?1100:520)}
-    if(mode!==0)flash=dist===0?.39:dist===1?.146:.05
+    // At most three rim flashes in a second, however fast the dial turns or trembles.
+    if(mode!==0&&t>=(dist?quiet:gate)){
+     flash=dist===0?.39:dist===1?.146:.05;rim=dist;quiet=t+(dist?.5:1)
+     if(!dist)gate=quiet
+    }
     a.haptic(dist===0?[25,30,28]:8)
    }
    if(click&&dist===0&&mode!==1&&step!==prev)echo=.065
@@ -95,7 +99,7 @@ export function face(a:FaceAPI):Face{
    if(!e.active&&e.leader)button('job',jobs[job].loot+'   ›',cx,h-43,W*.91,paper)
    else text(e.wait?String(e.wait):jobs[job].place,cx,h-42,21,mint,W)
    if(flash){
-    c.strokeStyle=dist===0?mint:dist===1?gold:paper;c.lineWidth=dist===0?32:13;c.strokeRect(0,0,w,h)
+    c.strokeStyle=rim===0?mint:rim===1?gold:paper;c.lineWidth=rim===0?32:13;c.strokeRect(0,0,w,h)
    }
   }
  }

@@ -25,6 +25,14 @@ export function sweep(a:Pose,b:Pose,dt:number){
     }}
 }
 export function parry(a:V,b:V){return Math.abs(a.dot(b))<.79}
+export const settled=.03
+// A guard is a blade that has been nearly still for set seconds, anywhere from upright to square
+// against the slant. side is the way the strike leans.
+export function braced(axis:V,side:number,slant:number,set:number){
+  if(set<settled)return false
+  const lean=-side*Math.atan2(axis.x,axis.y)
+  return lean>-.2&&lean<slant+.2
+}
 export function direction(angle:number,mark:number){return Math.cos(angle-mark)>.53}
 
 export type Facet={points:V[],color:number,cap?:boolean}

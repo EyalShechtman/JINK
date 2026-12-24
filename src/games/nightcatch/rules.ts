@@ -33,7 +33,7 @@ export function step(f:Fisher,u:Input,dt:number,r:()=>number,phase:number,rain:b
   f.x=clamp(f.home+f.roll*745+(r()-.5)*220*(1-u.accuracy),100,1500)
   f.y=653-251*f.power;f.left=1
   f.id=shoal(r,f.lure,phase,rain,f.power,f.x)
-  f.size=Math.round((12+f.id*3)*(r()+.74+f.accuracy*.25)*(f.id===23?2:1))
+  f.size=Math.round((12+f.id*3)*(r()*.6+.5+f.accuracy*.8)*(f.id===23?2:1))
   f.delay=1.6+r()*3.1-u.accuracy*.6;change('flight')
  }else if(f.state==='flight'&&f.age>.76){change('wait');f.splash=.7}
  else if(f.state==='wait'&&f.age>f.delay)change('bite')
